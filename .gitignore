@@ -1,0 +1,27 @@
+# Build output
+/build/
+/out/
+/dist/
+
+# Object files and binaries
+*.o
+*.a
+*.so
+*.elf
+*.bin
+*.iso
+*.img
+*.map
+
+# Debug and test artifacts
+*.log
+/test-results/
+/coverage/
+
+# Editor and OS files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
