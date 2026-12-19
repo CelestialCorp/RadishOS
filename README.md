@@ -1,19 +1,30 @@
 # RadishOS
 
-RadishOS è un progetto di sistema operativo in fase iniziale di progettazione e sviluppo.
+RadishOS è un progetto di sistema operativo sperimentale per x86-64.
 
 ## Stato del progetto
 
-Il repository è stato inizializzato. Le specifiche, le decisioni architetturali e la roadmap verranno documentate progressivamente prima dell'implementazione dei relativi componenti.
+È stata avviata la milestone M1 con un primo canary freestanding del kernel.
+La pipeline produce un ELF64 x86-64 usando Clang e LLD; il target non è ancora
+avviabile e non include ancora il protocollo Limine.
 
-## Struttura e roadmap
+## Build
 
-La struttura prevista è organizzata per milestone (M0, M1, …). Le directory e i componenti verranno aggiunti quando richiesti dalla milestone corrispondente, evitando di anticipare implementazioni non ancora progettate.
+Prerequisiti e istruzioni: [docs/development/build.md](docs/development/build.md).
+
+```sh
+make
+make verify
+```
 
 - Documentazione: `docs/`
-- Codice del kernel: `kernel/` (da introdurre nelle milestone previste)
-- Test: `tests/` (da introdurre con l'infrastruttura di test)
+- Codice iniziale del kernel: `kernel/`
+- Script linker: `boot/linker/`
+- Informazioni toolchain: `toolchain/README.md`
+
+La versione ufficiale di LLVM/Clang/LLD resta da fissare esplicitamente.
 
 ## Contributi e sicurezza
 
-Consulta [CONTRIBUTING.md](CONTRIBUTING.md) e [SECURITY.md](SECURITY.md) quando saranno disponibili.
+Consulta [AGENTS.md](AGENTS.md). Le guide di contributo e sicurezza verranno
+aggiunte quando saranno definite.
