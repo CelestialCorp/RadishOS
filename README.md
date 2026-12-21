@@ -27,7 +27,7 @@ La verifica controlla il formato ELF, l'architettura, l'assenza di interprete
 dinamico, il simbolo globale `_start`, la corrispondenza con l'entry point ELF
 e l'assenza di segmenti LOAD contemporaneamente scrivibili ed eseguibili.
 
-- Documentazione: `docs/`
+- Documentazione: [docs/README.md](docs/README.md)
 - Codice canary: `kernel/`
 - Script linker del canary: `boot/linker/`
 - Informazioni toolchain: [toolchain/README.md](toolchain/README.md)
@@ -36,13 +36,13 @@ La famiglia LLVM/Clang + LLD è approvata; le versioni ufficiali e il metodo
 ripetibile di pinning restano da fissare. Le versioni installate sull'host non
 devono essere interpretate come pin ufficiale.
 
-## Contribuire e segnalare problemi
+## Policy del progetto
 
-- [CONTRIBUTING.md](CONTRIBUTING.md): processo di sviluppo, PR e review.
-- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md): standard di partecipazione.
-- [SECURITY.md](SECURITY.md): segnalazione privata di vulnerabilità.
-- [THIRD_PARTY.md](THIRD_PARTY.md): inventario e obblighi delle dipendenze.
-- [AGENTS.md](AGENTS.md): istruzioni per gli agenti AI.
+- [Contribuzione e review](CONTRIBUTING.md)
+- [Sicurezza](SECURITY.md)
+- [Componenti di terze parti](THIRD_PARTY.md)
+- [Codice di condotta](CODE_OF_CONDUCT.md)
+- [Changelog](CHANGELOG.md)
 
-La licenza del progetto non è ancora stata scelta. Consulta ADR 0016; la
-visibilità pubblica del repository non implica autorizzazione al riuso.
+La licenza del repository non è ancora stata scelta: consultare ADR 0016.
+La visibilità pubblica del repository non equivale a una licenza di riutilizzo.

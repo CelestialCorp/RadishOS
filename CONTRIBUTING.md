@@ -23,11 +23,11 @@ The current GitHub ruleset requires a pull request, linear history, and resolved
 
 ## Three review outcomes
 
-The project uses three review outcomes, as approved by the project founder. The following labels are the proposed operational vocabulary until the founder confirms the exact labels:
+The project uses the three review outcomes approved by the project founder and formalized in ADR 0015:
 
-- **Approve:** no blocking issue remains in the reviewed scope.
-- **Request changes:** one or more actionable issues must be resolved before the change is accepted.
-- **Comment:** feedback or a question that does not itself block acceptance.
+- **Approve:** the change is acceptable within the reviewed scope.
+- **Request changes:** actionable corrections are required before integration.
+- **Comment:** observations or questions that do not by themselves constitute approval or a blocking request.
 
 A review must distinguish blocking findings from suggestions. Approval does not waive tests, security requirements, or milestone acceptance criteria. A comment is not an approval.
 
@@ -52,4 +52,4 @@ Do not commit build output, generated images, local logs, or machine-specific fi
 
 ## Current limitations
 
-The project has not yet selected a repository license. Until a license is approved and a `LICENSE` file is added, do not assume that repository visibility grants permission to reuse, redistribute, or incorporate its contents.
+The project has not yet selected a repository license. Until an approved license is added, do not assume that repository visibility grants permission to reuse, redistribute, or incorporate its contents.

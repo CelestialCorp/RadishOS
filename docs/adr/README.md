@@ -18,36 +18,38 @@ Non usare stati intermedi come "Accepted in principle": registrare come Accepted
 
 | ADR | File | Stato | Perimetro |
 | --- | --- | --- | --- |
-| 0006 | [0006-user-space-drivers.md](0006-user-space-drivers.md) | Deferred | Scelta kernel-space/user-space rinviata a valutazione dedicata. |
-| 0013 | [0013-toolchain.md](0013-toolchain.md) | Accepted | Famiglia LLVM/Clang + LLD approvata; versioni e distribuzione aperte. |
+| 0006 | [0006-user-space-drivers.md](0006-user-space-drivers.md) | Deferred | La scelta kernel-space/user-space è rinviata; nessuna alternativa selezionata. |
+| 0013 | [0013-toolchain.md](0013-toolchain.md) | Accepted | Famiglia LLVM/Clang + LLD; versioni e distribuzione ancora aperte. |
 | 0014 | [0014-posix-portability-v0.md](0014-posix-portability-v0.md) | Accepted | Profilo di portabilità v0 guidato dalle applicazioni; nessuna conformità generale. |
-| 0015 | [0015-review-process.md](0015-review-process.md) | Accepted (perimetro limitato) | Tre esiti di review e protezione PR di main; configurazione effettiva documentata. |
-| 0016 | [0016-project-license.md](0016-project-license.md) | Open | Licenza del progetto non ancora scelta; nessun riuso autorizzato per inferenza dalla visibilità pubblica. |
+| 0015 | [0015-review-process.md](0015-review-process.md) | Accepted | Tre esiti di review e protezione di main; configurazione osservata e limiti documentati. |
+| 0016 | [0016-project-license.md](0016-project-license.md) | Open | Licenza del repository non ancora scelta. |
+
+Gli ADR elencati sopra sono i file attualmente presenti. Il loro stato si applica soltanto al perimetro descritto in ciascun documento.
 
 ## Decisioni approvate dal fondatore
 
 | Tema | Decisione approvata | Limite |
 | --- | --- | --- |
-| Toolchain | LLVM/Clang + LLD; versioni esatte da fissare. | Famiglia approvata; versione, digest e distribuzione aperti. |
-| Driver | Rinviare la scelta kernel-space/user-space a una valutazione dedicata. | Nessuna collocazione definitiva approvata. |
+| Toolchain | LLVM/Clang + LLD; versioni esatte da fissare. | Non è approvato un numero di versione o un digest. |
+| Driver | Rinviare la scelta kernel-space/user-space a una valutazione dedicata. | Nessuna collocazione definitiva dei driver è approvata. |
 | IOMMU | Non blocca M0–M4; requisiti di sicurezza da definire per M5. | Non implica isolamento DMA prima dell'IOMMU. |
 | POSIX | Profilo di portabilità v0 guidato dalle applicazioni. | Non è conformità POSIX generale. |
-| Test | T1–T5 sono la baseline della strategia M0/M1. | Gate e milestone specifici devono rispettare le dipendenze; T5 dipende da IDT/eccezioni in M2. |
-| GitHub review | Tre esiti di review e protezione di `main` prima dello sviluppo condiviso. | La ruleset corrente richiede PR e thread risolti, ma zero approvazioni obbligatorie e nessuno status check. |
+| Test | T1–T5 sono la baseline della strategia M0/M1. | Gate e milestone devono essere specificati; T5 dipende da IDT/eccezioni in M2. |
+| GitHub review | Tre esiti di review e protezione di `main` prima dello sviluppo condiviso. | ADR 0015 documenta i tre esiti e la configurazione corrente; status checks e approvazioni obbligatorie non sono attivi. |
 
 ## Temi ADR pianificati — file non ancora creati
 
 | ID pianificato | Tema | Nota |
 | --- | --- | --- |
-| 0001 | Obiettivi e non-obiettivi | Tema previsto dalla struttura M0. |
-| 0002 | Piattaforma x86-64 | Tema previsto dalla struttura M0. |
+| 0001 | Obiettivi e non-obiettivi | Tema M0 ancora da formalizzare. |
+| 0002 | Piattaforma x86-64 | Tema M0 ancora da formalizzare. |
 | 0003 | Architettura kernel | Non scegliere monolitico/microkernel per inferenza. |
-| 0004 | Sicurezza capability-based | Modello concettuale da validare. |
+| 0004 | Sicurezza capability-based | Modello concettuale da validare; M5. |
 | 0005 | IPC-first | Motivazione e confini da formalizzare. |
 | 0007 | Bootloader Limine | Revisione e commit della specifica da fissare. |
 | 0008 | Layout indirizzi kernel | Proposta higher-half non rilocabile ancora da approvare. |
 | 0009 | Initrd uSTAR | Tema previsto per M5. |
-| 0010 | Harness test QEMU e host-side | La baseline T1–T5 è approvata; dettagli esecutivi ancora da formalizzare. |
+| 0010 | Harness test QEMU e host-side | Baseline T1–T5 approvata; dettagli esecutivi da formalizzare. |
 | 0011 | Versionamento ABI | Tema previsto per M5. |
 | 0012 | Sintassi assembly NASM/GAS | Scelta prevista per M1. |
 

@@ -59,6 +59,35 @@ Questi criteri sono una proposta di consolidamento basata sulle revisioni tecnic
 - [ ] Le regole di review sono documentate e la protezione di `main` è attiva e verificata prima dello sviluppo condiviso.
 - [ ] La documentazione descrive lo stato reale del repository, non la struttura futura come se fosse già implementata.
 
+## Audit dei deliverable M0 rispetto alla struttura di progetto
+
+La struttura di riferimento assegna a M0 anche documenti e policy di repository. Stato osservato dopo la tranche di formalizzazione:
+
+| Deliverable M0 | Stato |
+| --- | --- |
+| README.md, AGENTS.md, .gitignore, .editorconfig | Presenti |
+| LICENSE | Assente: scelta licenza aperta in ADR 0016; non creare file senza approvazione |
+| CONTRIBUTING.md | Presente; collegato ad ADR 0015 |
+| CODE_OF_CONDUCT.md | Presente |
+| SECURITY.md | Presente; canale privato dipende dalle funzionalità GitHub disponibili |
+| THIRD_PARTY.md | Presente; inventario iniziale, versioni tool ancora da fissare |
+| CHANGELOG.md | Presente; sezione Unreleased |
+| docs/spec/architecture.md | Presente; panoramica non vincolante |
+| docs/spec/design-principles.md | Presente |
+| docs/spec/kernel-boundaries.md | Presente; confini concettuali, architettura non decisa |
+| docs/spec/device-ownership.md | Presente |
+| docs/spec/boot-process.md | Presente; contratto proposto, scelte Limine/layout aperte |
+| docs/spec/cpu-requirements.md | Presente come draft; baseline CPU ancora da approvare |
+| docs/spec/error-handling.md | Presente come policy iniziale |
+| docs/spec/memory-layout.md | Presente come proposta non approvata |
+| docs/spec/testing-strategy.md | Presente |
+| docs/development/coding-style.md | Presente; convenzioni iniziali |
+| kernel/README.md e kernel/arch/x86_64/README.md | Presenti come descrizioni di perimetro |
+
+I deliverable non sono tutti completi solo perché il file esiste: ogni documento conserva il proprio stato (draft, proposta, rinviato o approvato). Le ADR 0001–0005 e 0007–0008 restano temi da formalizzare; non inventare decisioni per riempire l'indice.
+
+La licenza è l'unico deliverable root M0 intenzionalmente non creato: richiede una scelta esplicita del fondatore.
+
 ## Stato del repository e delle prove
 
 Il canary freestanding è presente nel branch `feature/m1-kernel-canary`. È un artefatto host-side di verifica della pipeline compiler/linker, non un'immagine Limine e non prova un boot del kernel.
