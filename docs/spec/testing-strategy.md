@@ -34,10 +34,10 @@ e confronta i file con `cmp`.
 **Proposta di gate M0:** T2 deve essere eseguibile e superato.
 
 ## T3 — Boot positivo QEMU
-Gate M1: boot Limine reale, marcatori seriali ordinati, timeout ed exit status host-side definiti. L'harness usa il dispositivo QEMU `isa-debug-exit` su x86-64; non presume semihosting. Il marker positivo è `RADISHOS:BOOT:PASS` e il valore scritto alla porta di test produce exit status host 33.
+Gate M1: boot Limine reale, marcatori seriali ordinati, timeout ed exit status host-side definiti. L'harness usa il dispositivo QEMU `isa-debug-exit` su x86-64; non presume semihosting. Il marker positivo è `RADISHOS:BOOT:PASS` e il valore scritto alla porta di test produce exit status host 33. **Esito CI 21-12-2026: PASS** sul commit `862f0158539b2e3c3fb78fe35f386e124cd7da02` (push run 50770662427 e PR run 50770669616). Il percorso QEMU verificato è BIOS; l'ISO è ibrida BIOS/UEFI, ma il boot UEFI non è stato testato.
 
 ## T4 — Boot negativo controllato
-Gate M1: build di test con errore intenzionalmente iniettato; il log deve contenere `RADISHOS:BOOT:FAIL:INJECTED` e QEMU deve terminare con exit status host 35. Questo controlla la capacità dell'harness di riconoscere un fallimento, non simula una corruzione del protocollo o un rifiuto del bootloader.
+Gate M1: build di test con errore intenzionalmente iniettato; il log deve contenere `RADISHOS:BOOT:FAIL:INJECTED` e QEMU deve terminare con exit status host 35. Questo controlla la capacità dell'harness di riconoscere un fallimento, non simula una corruzione del protocollo o un rifiuto del bootloader. **Esito CI 21-12-2026: PASS** sul commit `862f0158539b2e3c3fb78fe35f386e124cd7da02` (exit status 35 e marker atteso).
 
 ## T5 — Gestione controllata eccezione
 Gate M2: dipende da IDT ed eccezioni. Resta nella baseline T1–T5, ma non è
@@ -63,4 +63,4 @@ QEMU non era disponibile negli ambienti precedenti; T3–T5 restano non eseguiti
 
 ## Evidenze M1 — Blocco 4
 
-L'implementazione T3/T4 è stata aggiunta al workflow. Fino alla conclusione di una run CI sul commit che contiene queste modifiche, lo stato rimane **in attesa di verifica**. Il solo fatto che gli script e i target esistano non costituisce un test superato.
+L'implementazione T3/T4 è stata eseguita con esito positivo nelle due run CI sul commit `862f0158539b2e3c3fb78fe35f386e124cd7da02`: push 50770662427 e pull_request 50770669616, entrambe SUCCESS. L'artifact `radishos-m1-boot-evidence` (ID 17424396657) conserva log seriali, ELF e ISO. La CI resta informativa e T5 resta assegnato a M2.
