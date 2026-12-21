@@ -17,12 +17,12 @@ Questa directory raccoglie specifiche, decisioni architetturali (ADR), roadmap e
 ## Decisioni e pianificazione
 
 - [Indice ADR](adr/README.md): stati e perimetro delle decisioni.
-- [Roadmap M0](roadmap/m0-foundation.md).
+- [Roadmap M0](roadmap/m0-foundation.md).\n- [Roadmap M1 — build e primo boot](roadmap/m1-boot.md).\n- [ADR 0007 — Limine](adr/0007-bootloader-limine.md) — proposta.\n
 
 ## Guide disponibili
 
 - [Convenzioni di codice](development/coding-style.md).
-- [Build del kernel canary](development/build.md).
+- [Build del kernel canary](development/build.md).\n- [Build e avvio QEMU](development/run-qemu.md) — harness M1 in verifica.\n
 - [Toolchain](../toolchain/README.md).
 - [Responsabilità del kernel](../kernel/README.md).
 
