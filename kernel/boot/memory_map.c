@@ -2,6 +2,7 @@
 
 #include <kernel/limits.h>
 #include "limine_requests.h"
+#include "debug/serial.h"
 
 static memory_region_t regions[KERNEL_MEMORY_MAP_MAX_ENTRIES];
 static size_t region_count;
@@ -25,10 +26,13 @@ static memory_region_type_t translate_type(uint64_t type)
 
 kernel_error_t memory_map_init(void)
 {
+    serial_write("RADISHOS:BOOT:MEMMAP:COUNT_VALID\n");
     region_count = 0;
     usable_bytes = 0;
 
+    serial_write("RADISHOS:BOOT:MEMMAP:BEGIN\n");
     struct limine_memmap_response *response = limine_memmap_request.response;
+    serial_write("RADISHOS:BOOT:MEMMAP:RESPONSE_READ\n");
     if (response == 0 || response->entries == 0 || response->entry_count == 0)
         return KERNEL_ERROR_UNAVAILABLE;
     if (response->entry_count > KERNEL_MEMORY_MAP_MAX_ENTRIES)
