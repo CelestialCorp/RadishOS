@@ -9,6 +9,7 @@ La CI installa Clang/LLD candidati, GNU binutils/Make, QEMU x86-64, xorriso, NAS
 ```bash
 make clean
 make all verify
+make boot-kernel verify-boot
 
 make boot-kernel
 make boot-image
@@ -25,7 +26,7 @@ Gli artefatti vengono creati sotto build/ e non devono essere versionati.
 - make qemu-test crea due ISO di test, avvia QEMU e verifica log seriali ed exit code.
 - Il test negativo inietta deliberatamente un errore nel kernel di test. Dimostra che l'harness distingue PASS da FAIL; non dimostra che Limine rifiuti ogni kernel malformato.
 
-QEMU usa il dispositivo isa-debug-exit solo nelle build di test. Il kernel destinato al normale avvio non scrive su quella porta.
+Il kernel stampa bootloader, modalità paging, offset HHDM, numero di regioni e memoria usable copiata in strutture statiche kernel. QEMU usa il dispositivo isa-debug-exit solo nelle build di test. Il kernel destinato al normale avvio non scrive su quella porta.
 
 
 ## Ultima verifica CI
