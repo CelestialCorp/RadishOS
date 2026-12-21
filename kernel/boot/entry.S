@@ -5,10 +5,21 @@
 
 _start:
     cli
+    cld
+    leaq kernel_stack_top(%rip), %rsp
+    andq $-16, %rsp
+    xorq %rbp, %rbp
     call kernel_main
 .Lhalt:
+    cli
     hlt
     jmp .Lhalt
 .size _start, .-_start
+
+.section .bss.stack,"aw",@nobits
+.balign 16
+kernel_stack_bottom:
+    .skip 65536
+kernel_stack_top:
 
 .section .note.GNU-stack,"",@progbits
