@@ -51,6 +51,7 @@ kernel_error_t boot_info_init(void)
         copy_string(boot_info.bootloader_version,
                     sizeof(boot_info.bootloader_version), "unknown");
     }
+    serial_write("RADISHOS:BOOT:INFO:LOADER_COPIED\n");
 
     serial_write("RADISHOS:BOOT:INFO:MEMMAP_BEGIN\n");
     kernel_error_t result = memory_map_init();
