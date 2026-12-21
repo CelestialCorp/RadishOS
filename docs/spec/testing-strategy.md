@@ -24,10 +24,14 @@ Il canary deve essere compilato con la tripla target esplicita e senza dipendenz
 - ELF class ELF64;
 - machine x86-64;
 - assenza di interprete dinamico;
-- simboli/entry point attesi;
-- program header e sezioni coerenti con il linker script del test.
+- simbolo globale di funzione `_start` presente;
+- entry point ELF uguale all'indirizzo del simbolo `_start`;
+- sezione `.text` presente;
+- nessun program header LOAD con permessi contemporaneamente W e E.
 
-**Proposta di gate M0:** T1 deve essere eseguibile e superato con versioni esatte della toolchain registrate. L'attuale target Makefile contiene controlli ELF64, machine e assenza di INTERP, ma la sua esecuzione non è stata verificata in questa sessione.
+Questi controlli caratterizzano il canary di pipeline e non dimostrano il rispetto del futuro layout Limine higher-half. I requisiti specifici dell'immagine di boot saranno verificati separatamente in M1.
+
+**Proposta di gate M0:** T1 deve essere eseguibile e superato con versioni esatte della toolchain registrate. Il target `make verify` implementa ora i controlli ELF, simbolo/entry point e segmenti LOAD non RWX; il nuovo target deve ancora essere eseguito e la prova archiviata.
 
 ## T2 — Riproducibilità della build
 
@@ -80,7 +84,7 @@ Il test deve fissare l'eccezione di prova, il marcatore seriale, il comportament
 
 | Test | Milestone di definizione | Milestone gate | Stato |
 | --- | --- | --- | --- |
-| T1 | M0 | M0 | Da eseguire e archiviare |
+| T1 | M0 | M0 | Nuovi controlli implementati; da eseguire e archiviare |
 | T2 | M0 | M0 | Da automatizzare, eseguire e archiviare |
 | T3 | M0/M1 | M1 | Richiede boot Limine reale |
 | T4 | M0/M1 | M1 | Richiede caso negativo automatizzato |
@@ -88,4 +92,8 @@ Il test deve fissare l'eccezione di prova, il marcatore seriale, il comportament
 
 ## Stato delle prove
 
-Nessuna prova di build, riproducibilità o esecuzione QEMU è allegata a questo documento. Il contenuto definisce la specifica di test; l'esito resta NON ESEGUITO fino all'archiviazione di comandi, log, exit code e hash.
+Le verifiche precedenti del canary hanno prodotto build valide in due ambienti (Clang/LLD 17.0.0 e 17.0.6) e hash identici tra due build pulite in ciascun resoconto. La precedente regola `make verify` non controllava però il simbolo/entry point né i segmenti RWX: tali verifiche non sono sufficienti per dichiarare T1 superato secondo questa versione della specifica.
+
+Il target `make verify` è stato rafforzato; il risultato della nuova versione non è ancora stato eseguito/archiviato. T1 resta quindi NON CHIUSO. La riproducibilità osservata è evidenza preliminare per T2, non chiusura del gate finché versione ufficiale e procedura sono fissate.
+
+QEMU non era disponibile negli ambienti di verifica citati. T3, T4 e T5 restano non eseguiti.
