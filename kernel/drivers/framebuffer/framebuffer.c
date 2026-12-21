@@ -20,7 +20,7 @@ bool framebuffer_init(framebuffer_info_t *info)
         fb->pitch == 0 || fb->bpp == 0 || fb->bpp > 64)
         return false;
 
-    if (fb->width > UINT64_MAX / fb->bpp)
+    if (fb->width > (UINT64_MAX - 7u) / fb->bpp)
         return false;
     uint64_t minimum_pitch = (fb->width * fb->bpp + 7u) / 8u;
     if (fb->pitch < minimum_pitch)
