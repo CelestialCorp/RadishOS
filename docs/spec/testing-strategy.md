@@ -27,7 +27,7 @@ Il canary deve essere compilato con la tripla target esplicita e senza dipendenz
 - simboli/entry point attesi;
 - program header e sezioni coerenti con il linker script del test.
 
-**Gate M0:** T1 deve essere eseguibile e superato con versioni esatte della toolchain registrate. L'attuale target Makefile contiene controlli ELF64, machine e assenza di INTERP, ma la sua esecuzione non è stata verificata in questa sessione.
+**Proposta di gate M0:** T1 deve essere eseguibile e superato con versioni esatte della toolchain registrate. L'attuale target Makefile contiene controlli ELF64, machine e assenza di INTERP, ma la sua esecuzione non è stata verificata in questa sessione.
 
 ## T2 — Riproducibilità della build
 
@@ -42,7 +42,7 @@ La procedura deve:
 
 Le opzioni Clang da valutare e fissare nel profilo riproducibile includono `-ffile-prefix-map`, `-ffile-compilation-dir` e `-Wdate-time` trattato come errore. La loro adozione effettiva deve essere verificata con la toolchain scelta.
 
-**Gate M0:** T2 deve essere eseguibile e superato; un confronto tra build non pulite o con ambienti non identificati non è prova valida.
+**Proposta di gate M0:** T2 deve essere eseguibile e superato; un confronto tra build non pulite o con ambienti non identificati non è prova valida.
 
 ## T3 — Boot positivo in QEMU
 
