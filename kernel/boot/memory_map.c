@@ -25,6 +25,9 @@ static memory_region_type_t translate_type(uint64_t type)
 
 kernel_error_t memory_map_init(void)
 {
+    region_count = 0;
+    usable_bytes = 0;
+
     struct limine_memmap_response *response = limine_memmap_request.response;
     if (response == 0 || response->entries == 0 || response->entry_count == 0)
         return KERNEL_ERROR_UNAVAILABLE;
