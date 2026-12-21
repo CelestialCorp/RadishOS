@@ -26,3 +26,10 @@ Gli artefatti vengono creati sotto build/ e non devono essere versionati.
 - Il test negativo inietta deliberatamente un errore nel kernel di test. Dimostra che l'harness distingue PASS da FAIL; non dimostra che Limine rifiuti ogni kernel malformato.
 
 QEMU usa il dispositivo isa-debug-exit solo nelle build di test. Il kernel destinato al normale avvio non scrive su quella porta.
+
+
+## Ultima verifica CI
+
+Il 21 dicembre 2026, sul commit 862f0158539b2e3c3fb78fe35f386e124cd7da02, T1, T2, T3 e T4 hanno superato le run push 50770662427 e pull_request 50770669616. I log e gli artefatti sono conservati nell'artifact GitHub Actions radishos-m1-boot-evidence (ID 17424396657).
+
+T3 ha verificato il boot BIOS in QEMU. L'ISO generata contiene anche il percorso UEFI, ma non è stata ancora eseguita una prova QEMU con firmware UEFI. Il controllo T4 usa un errore intenzionalmente iniettato e non rappresenta una prova di rifiuto del bootloader.
