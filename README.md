@@ -10,10 +10,9 @@ con kernel higher-half, richieste Limine, output seriale e generazione ISO.
 Il boot BIOS T3/T4 è stato verificato in QEMU; il Blocco 5 consolida ora
 le interfacce di boot, la memory map, la diagnostica e la build modulare.
 
-Il lavoro sul canary è stato mantenuto nel branch
-`feature/m1-kernel-canary` per verificare gli strumenti e preparare
-l'integrazione successiva. Questo lavoro esplorativo non dichiara M1 avviata
-né sostituisce i criteri di uscita M0.
+Il canary T1/T2 e il kernel M1 avviabile sono mantenuti nel branch
+`feature/m1-kernel-canary`. L'implementazione M1 è in corso e non sostituisce
+i criteri di uscita M0, che restano aperti fino alla loro verifica e approvazione.
 
 ## Build del kernel e primo boot M1
 
