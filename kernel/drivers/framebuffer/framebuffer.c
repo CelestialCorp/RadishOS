@@ -4,7 +4,9 @@
 
 bool framebuffer_init(framebuffer_info_t *info)
 {
-    if (info == 0) return false;
+    if (info == 0)
+        return false;
+
     *info = (framebuffer_info_t){0};
 
     struct limine_framebuffer_response *response =
@@ -15,7 +17,13 @@ bool framebuffer_init(framebuffer_info_t *info)
 
     struct limine_framebuffer *fb = response->framebuffers[0];
     if (fb->address == 0 || fb->width == 0 || fb->height == 0 ||
-        fb->pitch == 0 || fb->bpp == 0)
+        fb->pitch == 0 || fb->bpp == 0 || fb->bpp > 64)
+        return false;
+
+    if (fb->width > UINT64_MAX / fb->bpp)
+        return false;
+    uint64_t minimum_pitch = (fb->width * fb->bpp + 7u) / 8u;
+    if (fb->pitch < minimum_pitch)
         return false;
 
     info->available = true;
