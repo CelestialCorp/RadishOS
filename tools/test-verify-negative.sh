@@ -15,9 +15,9 @@ grep -q '^ENTRY(kernel_main)$' "$TMP_DIR/kernel-negative.ld"
 
 NEGATIVE_CANARY_LDFLAGS="-nostdlib -static -z max-page-size=0x1000 -T $TMP_DIR/kernel-negative.ld"
 echo "T1 negative control: deliberately link with kernel_main as ELF entry"
-make --no-print-directory CLANG="$CLANG_BIN" LLD="$LLD_BIN" READELF="$READELF_BIN" CANARY_LDFLAGS="$NEGATIVE_LDFLAGS" BUILD_DIR="$TMP_DIR/build" all
+make --no-print-directory CLANG="$CLANG_BIN" LLD="$LLD_BIN" READELF="$READELF_BIN" CANARY_LDFLAGS="$NEGATIVE_CANARY_LDFLAGS" BUILD_DIR="$TMP_DIR/build" all
 
-if make --no-print-directory CLANG="$CLANG_BIN" LLD="$LLD_BIN" READELF="$READELF_BIN" CANARY_LDFLAGS="$NEGATIVE_LDFLAGS" BUILD_DIR="$TMP_DIR/build" verify; then
+if make --no-print-directory CLANG="$CLANG_BIN" LLD="$LLD_BIN" READELF="$READELF_BIN" CANARY_LDFLAGS="$NEGATIVE_CANARY_LDFLAGS" BUILD_DIR="$TMP_DIR/build" verify; then
   echo "T1 negative control: FAIL (invalid entry point was accepted)" >&2
   exit 1
 fi
