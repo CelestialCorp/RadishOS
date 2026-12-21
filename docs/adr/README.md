@@ -22,7 +22,7 @@ Non usare stati intermedi come "Accepted in principle": registrare come Accepted
 | 0013 | [0013-toolchain.md](0013-toolchain.md) | Accepted | Famiglia LLVM/Clang + LLD; versioni e distribuzione ancora aperte. |
 | 0014 | [0014-posix-portability-v0.md](0014-posix-portability-v0.md) | Accepted | Profilo di portabilità v0 guidato dalle applicazioni; nessuna conformità generale. |
 | 0015 | [0015-review-process.md](0015-review-process.md) | Accepted | Tre esiti di review e protezione di main; configurazione osservata e limiti documentati. |
-| 0016 | [0016-project-license.md](0016-project-license.md) | Open | Licenza del repository non ancora scelta. |
+| 0016 | [0016-project-license.md](0016-project-license.md) | Open | Licenza del repository non ancora scelta. |\n| 0007 | [0007-bootloader-limine.md](0007-bootloader-limine.md) | Proposed | Limine v12.12.0, base revision 6 e protocollo higher-half proposti per M1. |
 
 Gli ADR elencati sopra sono i file attualmente presenti. Il loro stato si applica soltanto al perimetro descritto in ciascun documento.
 
