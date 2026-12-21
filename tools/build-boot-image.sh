@@ -31,7 +31,9 @@ if [[ -z "$(find "$LIMINE_SOURCE" -type f -name limine -perm -u+x -print -quit 2
     test -d "$LIMINE_SOURCE"
     (
         cd "$LIMINE_SOURCE"
-        ./configure --enable-bios --enable-bios-cd --enable-uefi-x86-64 --enable-uefi-cd
+        CC_FOR_TARGET="${CC_FOR_TARGET:-clang-23}" \
+            LD_FOR_TARGET="${LD_FOR_TARGET:-ld.lld-23}" \
+            ./configure --enable-bios --enable-bios-cd --enable-uefi-x86-64 --enable-uefi-cd
         make -j"$(nproc)"
     )
 fi
