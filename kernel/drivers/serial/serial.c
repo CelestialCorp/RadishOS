@@ -1,6 +1,7 @@
 #include "serial.h"
 
 #define COM1 0x3F8u
+#define SERIAL_TX_POLL_LIMIT 1000000u
 
 static inline void outb(uint16_t port, uint8_t value)
 {
@@ -27,16 +28,24 @@ void serial_init(void)
 
 static void serial_putc(char value)
 {
-    while ((inb(COM1 + 5) & 0x20) == 0)
+    for (unsigned int attempt = 0; attempt < SERIAL_TX_POLL_LIMIT; ++attempt) {
+        if ((inb(COM1 + 5) & 0x20) != 0) {
+            outb(COM1, (uint8_t)value);
+            return;
+        }
         __asm__ volatile ("pause");
-    outb(COM1, (uint8_t)value);
+    }
+    /* Early diagnostic output is best-effort; never deadlock on a missing UART. */
 }
 
 void serial_write(const char *text)
 {
-    if (text == 0) return;
+    if (text == 0)
+        return;
+
     while (*text != '\0') {
-        if (*text == '\n') serial_putc('\r');
+        if (*text == '\n')
+            serial_putc('\r');
         serial_putc(*text++);
     }
 }
