@@ -5,10 +5,14 @@ verify-negative:
 reproducible:
 	CLANG="$(CLANG)" LLD="$(LLD)" READELF="$(READELF)" bash tools/test-reproducible-build.sh
 
-$(BUILD_DIR)/test-libk: tests/host/libk/test_libk.c libk/string.c libk/memory.c | $(BUILD_DIR)
-	$(CLANG) -std=c17 -Wall -Wextra -Werror -Ilibk $^ -o $@
+$(BUILD_DIR)/test-libk-string: tests/host/libk/test_string.c tests/host/common/test.h libk/string.c libk/string.h | $(BUILD_DIR)
+	$(CLANG) -std=c17 -Wall -Wextra -Werror -Itests/host/common -Ilibk tests/host/libk/test_string.c libk/string.c -o $@
 
-test-libk: $(BUILD_DIR)/test-libk
-	$(BUILD_DIR)/test-libk
+$(BUILD_DIR)/test-libk-memory: tests/host/libk/test_memory.c tests/host/common/test.h libk/memory.c libk/memory.h | $(BUILD_DIR)
+	$(CLANG) -std=c17 -Wall -Wextra -Werror -Itests/host/common -Ilibk tests/host/libk/test_memory.c libk/memory.c -o $@
+
+test-libk: $(BUILD_DIR)/test-libk-string $(BUILD_DIR)/test-libk-memory
+	$(BUILD_DIR)/test-libk-string
+	$(BUILD_DIR)/test-libk-memory
 
 test: verify verify-negative test-libk
