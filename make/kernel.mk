@@ -1,0 +1,67 @@
+# T1/T2 canary — intentionally separate from the Limine boot kernel.
+CANARY_OBJECTS := $(BUILD_DIR)/entry.o $(BUILD_DIR)/canary.o
+
+$(BUILD_DIR)/entry.o: kernel/boot/entry.S | $(BUILD_DIR)
+	$(CLANG) $(COMMON_ASFLAGS) -c $< -o $@
+
+$(BUILD_DIR)/canary.o: kernel/canary.c | $(BUILD_DIR)
+	$(CLANG) $(COMMON_CFLAGS) -c $< -o $@
+
+$(BUILD_DIR)/kernel.elf: $(CANARY_OBJECTS) boot/linker/kernel.ld
+	$(LLD) $(CANARY_LDFLAGS) -o $@ $(CANARY_OBJECTS)
+
+all: $(BUILD_DIR)/kernel.elf
+
+verify: $(BUILD_DIR)/kernel.elf
+	$(READELF) -h $< | grep -Eq 'Class:[[:space:]]+ELF64'
+	$(READELF) -h $< | grep -Eq 'Machine:[[:space:]]+Advanced Micro Devices X86-64'
+	! $(READELF) -l $< | grep -q INTERP
+	$(READELF) -SW $< | grep -Eq '[[:space:]]\.text[[:space:]]'
+	$(READELF) -Ws $< | awk '$$8 == "_start" && $$4 == "FUNC" && $$5 == "GLOBAL" { print "0x" $$2; found = 1 } END { if (!found) exit 1 }' > $(BUILD_DIR)/entry-symbol.txt
+	$(READELF) -h $< | awk '/Entry point address:/ { print $$4 }' > $(BUILD_DIR)/entry-header.txt
+	symbol_addr="$$(cat $(BUILD_DIR)/entry-symbol.txt)"; header_addr="$$(cat $(BUILD_DIR)/entry-header.txt)"; test "$$((symbol_addr))" -eq "$$((header_addr))"
+	$(READELF) -lW $< | awk '$$1 == "LOAD" { flags = ""; for (i = 7; i <= NF; i++) flags = flags $$i; if (flags ~ /W/ && flags ~ /E/) bad = 1 } END { exit bad }'
+	@echo "ELF verification: PASS"
+
+# M1 boot kernel modules.
+BOOT_C_SOURCES := kernel/boot/limine_requests.c kernel/boot/boot_info.c \
+                  kernel/boot/memory_map.c kernel/debug/serial.c \
+                  kernel/debug/log.c kernel/debug/format.c \
+                  kernel/panic.c libk/string.c libk/memory.c libk/assert.c
+BOOT_C_OBJECTS := $(patsubst %.c,$(BUILD_DIR)/m1/%.o,$(BOOT_C_SOURCES))
+BOOT_ASM_OBJECTS := $(BUILD_DIR)/m1/kernel/boot/entry.o
+
+$(BUILD_DIR)/m1/%.o: %.c | $(BUILD_DIR)
+	@mkdir -p $(dir $@)
+	$(CLANG) $(BOOT_CFLAGS) -c $< -o $@
+
+$(BUILD_DIR)/m1/kernel/boot/entry.o: kernel/boot/entry.S | $(BUILD_DIR)
+	@mkdir -p $(dir $@)
+	$(CLANG) $(BOOT_ASFLAGS) -c $< -o $@
+
+$(BUILD_DIR)/m1/kernel/kernel.o: kernel/kernel.c | $(BUILD_DIR)
+	@mkdir -p $(dir $@)
+	$(CLANG) $(BOOT_CFLAGS) -c $< -o $@
+
+$(BUILD_DIR)/m1/kernel/kernel-test.o: kernel/kernel.c | $(BUILD_DIR)
+	@mkdir -p $(dir $@)
+	$(CLANG) $(BOOT_CFLAGS) -DRADISHOS_QEMU_TEST=1 -c $< -o $@
+
+$(BUILD_DIR)/m1/kernel/kernel-negative.o: kernel/kernel.c | $(BUILD_DIR)
+	@mkdir -p $(dir $@)
+	$(CLANG) $(BOOT_CFLAGS) -DRADISHOS_QEMU_TEST=1 -DRADISHOS_TEST_FORCE_FAILURE=1 -c $< -o $@
+
+$(BUILD_DIR)/kernel-boot.elf: $(BOOT_ASM_OBJECTS) $(BOOT_C_OBJECTS) $(BUILD_DIR)/m1/kernel/kernel.o boot/linker/limine-kernel.ld
+	$(LLD) $(BOOT_LDFLAGS) -o $@ $(BOOT_ASM_OBJECTS) $(BOOT_C_OBJECTS) $(BUILD_DIR)/m1/kernel/kernel.o
+
+$(BUILD_DIR)/kernel-test.elf: $(BOOT_ASM_OBJECTS) $(BOOT_C_OBJECTS) $(BUILD_DIR)/m1/kernel/kernel-test.o boot/linker/limine-kernel.ld
+	$(LLD) $(BOOT_LDFLAGS) -o $@ $(BOOT_ASM_OBJECTS) $(BOOT_C_OBJECTS) $(BUILD_DIR)/m1/kernel/kernel-test.o
+
+$(BUILD_DIR)/kernel-negative.elf: $(BOOT_ASM_OBJECTS) $(BOOT_C_OBJECTS) $(BUILD_DIR)/m1/kernel/kernel-negative.o boot/linker/limine-kernel.ld
+	$(LLD) $(BOOT_LDFLAGS) -o $@ $(BOOT_ASM_OBJECTS) $(BOOT_C_OBJECTS) $(BUILD_DIR)/m1/kernel/kernel-negative.o
+
+.PHONY: boot-kernel verify-boot
+boot-kernel: $(BUILD_DIR)/kernel-boot.elf
+
+verify-boot: $(BUILD_DIR)/kernel-test.elf
+	READELF="$(READELF)" BUILD_DIR="$(BUILD_DIR)" bash tools/verify-boot-elf.sh $<
