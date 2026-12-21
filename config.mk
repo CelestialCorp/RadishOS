@@ -13,6 +13,6 @@ COMMON_ASFLAGS := --target=$(TARGET) -ffreestanding -fno-pic -fno-pie -mno-red-z
 CANARY_LDFLAGS := -nostdlib -static -z max-page-size=0x1000 -T boot/linker/kernel.ld
 BOOT_CFLAGS := $(COMMON_CFLAGS) -Iinclude -Ikernel -Ilibk \
                -fno-asynchronous-unwind-tables -fno-unwind-tables
-BOOT_ASFLAGS := $(COMMON_ASFLAGS)
+BOOT_ASFLAGS := $(COMMON_ASFLAGS) -Iinclude
 BOOT_LDFLAGS := -nostdlib -static -z max-page-size=0x1000 -z noexecstack \
                 -T boot/linker/limine-kernel.ld
