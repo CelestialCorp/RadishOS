@@ -50,25 +50,6 @@ struct limine_memmap_request {
     struct limine_memmap_response *response;
 };
 
-extern volatile uint64_t limine_base_revision[3];
-extern volatile struct limine_bootloader_info_request limine_bootloader_info_request;
-extern volatile struct limine_hhdm_request limine_hhdm_request;
-extern volatile struct limine_paging_mode_request limine_paging_mode_request;
-extern volatile struct limine_memmap_request limine_memmap_request;
-
-#endif
-
-struct limine_framebuffer;
-struct limine_framebuffer_response {
-    uint64_t revision;
-    uint64_t framebuffer_count;
-    struct limine_framebuffer **framebuffers;
-};
-struct limine_framebuffer_request {
-    uint64_t id[4];
-    uint64_t revision;
-    struct limine_framebuffer_response *response;
-};
 struct limine_framebuffer {
     void *address;
     uint64_t width, height, pitch;
@@ -84,4 +65,22 @@ struct limine_framebuffer {
     void *modes;
     uint64_t upright_rotation;
 };
+struct limine_framebuffer_response {
+    uint64_t revision;
+    uint64_t framebuffer_count;
+    struct limine_framebuffer **framebuffers;
+};
+struct limine_framebuffer_request {
+    uint64_t id[4];
+    uint64_t revision;
+    struct limine_framebuffer_response *response;
+};
+
+extern volatile uint64_t limine_base_revision[3];
+extern volatile struct limine_bootloader_info_request limine_bootloader_info_request;
+extern volatile struct limine_hhdm_request limine_hhdm_request;
+extern volatile struct limine_paging_mode_request limine_paging_mode_request;
+extern volatile struct limine_memmap_request limine_memmap_request;
 extern volatile struct limine_framebuffer_request limine_framebuffer_request;
+
+#endif
