@@ -1,8 +1,8 @@
 #include "assert.h"
 
-#include "kernel/panic.h"
-#include "kernel/debug/log.h"
-#include "kernel/debug/serial.h"
+#include "panic.h"
+#include "debug/log.h"
+#include "debug/serial.h"
 
 __attribute__((noreturn)) void kassert_fail(const char *expression,
                                              const char *file,
