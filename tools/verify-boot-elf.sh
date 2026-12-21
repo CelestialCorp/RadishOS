@@ -26,4 +26,11 @@ grep -Eq '^0xffffffff8[0-9a-fA-F]{7}$' <<<"$header_addr"
     END { exit bad }
 '
 
+for symbol in limine_base_revision limine_bootloader_info_request limine_hhdm_request limine_paging_mode_request limine_memmap_request limine_framebuffer_request; do
+    "$READELF_BIN" -Ws "$ELF" | awk -v wanted="$symbol" '$8 == wanted && $5 == "GLOBAL" { found = 1 } END { exit !found }' || {
+        echo "Missing Limine request symbol: $symbol" >&2
+        exit 1
+    }
+done
+
 echo "Limine ELF verification: PASS"
