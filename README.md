@@ -36,8 +36,13 @@ La famiglia LLVM/Clang + LLD è approvata; le versioni ufficiali e il metodo
 ripetibile di pinning restano da fissare. Le versioni installate sull'host non
 devono essere interpretate come pin ufficiale.
 
-## Contributi e sicurezza
+## Contribuire e segnalare problemi
 
-Consulta [AGENTS.md](AGENTS.md). Le policy M0 di contribuzione e sicurezza
-sono ancora da completare; i documenti mancanti non vanno considerati già
-disponibili solo perché previsti nella struttura futura.
+- [CONTRIBUTING.md](CONTRIBUTING.md): processo di sviluppo, PR e review.
+- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md): standard di partecipazione.
+- [SECURITY.md](SECURITY.md): segnalazione privata di vulnerabilità.
+- [THIRD_PARTY.md](THIRD_PARTY.md): inventario e obblighi delle dipendenze.
+- [AGENTS.md](AGENTS.md): istruzioni per gli agenti AI.
+
+La licenza del progetto non è ancora stata scelta. Consulta ADR 0016; la
+visibilità pubblica del repository non implica autorizzazione al riuso.
