@@ -33,6 +33,9 @@ if [[ -z "$(find "$LIMINE_SOURCE" -type f -name limine -perm -u+x -print -quit 2
         cd "$LIMINE_SOURCE"
         CC_FOR_TARGET="${CC_FOR_TARGET:-clang-23}" \
             LD_FOR_TARGET="${LD_FOR_TARGET:-ld.lld-23}" \
+            OBJCOPY_FOR_TARGET="${OBJCOPY_FOR_TARGET:-llvm-objcopy-23}" \
+            OBJDUMP_FOR_TARGET="${OBJDUMP_FOR_TARGET:-llvm-objdump-23}" \
+            READELF_FOR_TARGET="${READELF_FOR_TARGET:-llvm-readelf-23}" \
             ./configure --enable-bios --enable-bios-cd --enable-uefi-x86-64 --enable-uefi-cd
         make -j"$(nproc)"
     )
