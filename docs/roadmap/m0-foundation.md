@@ -63,13 +63,15 @@ Questi criteri sono una proposta di consolidamento basata sulle revisioni tecnic
 
 Il canary freestanding è presente nel branch `feature/m1-kernel-canary`. È un artefatto host-side di verifica della pipeline compiler/linker, non un'immagine Limine e non prova un boot del kernel.
 
-Sono state raccolte due verifiche indipendenti di build in ambienti differenti:
-- Ambiente locale della sessione di coordinamento: Clang/LLD 17.0.0; `make` e `make verify` hanno terminato con exit code 0.
-- Ambiente della revisione Perplexity: Clang/LLD 17.0.6; `make` e `make verify` hanno terminato con esito positivo.
+Verifica aggiornata del canary, eseguita il 21 dicembre 2026 sul contenuto del branch:
+- Ambiente: Clang 17.0.0, LLD 17.0.0, GNU Make 4.4.1 e GNU readelf 2.44.
+- `make clean && make && make verify`: exit code 0; `ELF verification: PASS`.
+- Due build pulite in directory distinte hanno prodotto entrambe SHA-256 `e06665e75189de72ba83cb43e9a285affa7207ae674f104f8e60dc2bb92c2b9c`; `cmp` ha restituito exit code 0.
+- Test negativo con linker entry temporaneamente impostato a `kernel_main`: `make verify` ha restituito exit code non-zero, correttamente.
 
-In entrambi i resoconti due build pulite hanno prodotto l'hash SHA-256 `e06665e75189de72ba83cb43e9a285affa7207ae674f104f8e60dc2bb92c2b9c`. Questo è un riscontro utile, ma non chiude T1/T2: le versioni ufficiali non sono ancora fissate e la precedente verifica T1 non controllava il simbolo/entry point né i segmenti RWX. Il target `verify` è stato quindi rafforzato; la nuova versione deve essere eseguita e il risultato archiviato.
+Questi risultati dimostrano che i controlli aggiornati del canary funzionano nell'ambiente indicato. Non chiudono automaticamente i gate M0: la versione ufficiale LLVM/Clang/LLD e il metodo di pinning non sono ancora fissati, e la proposta di rendere T1/T2 gate M0 deve ancora essere approvata. Il risultato non dimostra il boot Limine higher-half.
 
-QEMU non era disponibile negli ambienti di verifica citati. T3, T4 e T5 restano non eseguiti. Il boot Limine reale non è stato dimostrato.
+QEMU non era disponibile nell'ambiente di verifica citato. T3, T4 e T5 restano non eseguiti. Il boot Limine reale non è stato dimostrato.
 
 Non si riporta qui un conteggio statico dei commit ahead/behind: è un dato volatile e va rilevato dal confronto GitHub al momento della revisione.
 
