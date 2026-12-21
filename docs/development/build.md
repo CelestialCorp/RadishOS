@@ -1,56 +1,47 @@
-# Build del kernel canary
+# Build RadishOS
 
-## Prerequisiti
-- LLVM/Clang e LLD. La versione candidata per la CI è in `toolchain/versions.mk`; non è il pin ufficiale finché non viene approvata dal fondatore.
-- GNU Make.
-- GNU readelf (GNU binutils).
+## Struttura della build
 
-## Verifica della toolchain candidata
-```sh
-CLANG=clang-23 LLD=ld.lld-23 READELF=readelf tools/check-toolchain.sh
-```
-Il controllo rifiuta versioni Clang/LLD diverse dalla candidata.
+Il Makefile principale include configurazione e frammenti modulari:
 
-## Compilazione
+- `config.mk`: toolchain, target, flag e directory di build.
+- `make/common.mk`: regole condivise e pulizia.
+- `make/toolchain.mk`: informazioni e verifica della toolchain.
+- `make/kernel.mk`: canary T1/T2 e kernel M1.
+- `make/run.mk`: generazione ISO e avvio QEMU.
+- `make/test.mk`: test negativi, riproducibilità e test host libk.
+
+La toolchain LLVM/Clang + LLD è la famiglia approvata; 23.1.8 rimane una
+versione candidata, non il pin ufficiale approvato.
+
+## Compilazione e verifiche
+
 ```sh
 make clean
-make CLANG=clang-23 LLD=ld.lld-23 READELF=readelf
-make CLANG=clang-23 LLD=ld.lld-23 READELF=readelf verify
-```
-L'artefatto è `build/kernel.elf`; `build/` non va versionata.
-
-## T1 — Verifica canary
-```sh
-CLANG=clang-23 LLD=ld.lld-23 READELF=readelf make verify
-```
-Controlla ELF64, x86-64, assenza di interprete dinamico, sezione `.text`,
-simbolo globale `_start`, corrispondenza entry point e assenza di segmenti LOAD RWX.
-
-## Controllo negativo T1
-
-Per verificare che un entry point errato venga rifiutato:
-
-```sh
-CLANG=clang-23 LLD=ld.lld-23 READELF=readelf make verify-negative
+make check-toolchain
+make all verify
+make boot-kernel verify-boot
+make test
+make test-libk
+make boot-image
+make qemu-test
 ```
 
-Lo script modifica soltanto una copia temporanea del linker script e richiede
-che `make verify` rifiuti l'ELF con entry point `kernel_main`.
+`make` costruisce il canary freestanding T1/T2 in `build/kernel.elf`.
+`make boot-kernel` costruisce il kernel M1 in `build/kernel-boot.elf`.
+`make boot-image` crea l'ISO standard. `make qemu-test` crea le ISO positive
+e negative, quindi esegue T3/T4.
 
-## T2 — Riproducibilità
-```sh
-CLANG=clang-23 LLD=ld.lld-23 READELF=readelf SOURCE_DATE_EPOCH=0 tools/test-reproducible-build.sh
-```
-Costruisce in due directory pulite, confronta SHA-256 e byte con `cmp`.
-Gli artefatti restano in `build/t2-a` e `build/t2-b`.
+## T1/T2
 
-## CI
-`.github/workflows/build.yml` esegue T1/T2 su push, PR verso `main` e
-avvio manuale. Archivia log, versioni pacchetto ed ELF per 30 giorni.
-È inizialmente informativa: non modifica la ruleset e non rende obbligatorio
-alcuno status check. Il runner Ubuntu e i pacchetti host non sono ancora
-fissati tramite snapshot immutabile.
+`verify` controlla formato ELF, architettura, entry point e permessi LOAD.
+`verify-negative` altera il linker script del solo canary e verifica che
+l'entry point errato venga rifiutato.
+`reproducible` esegue due build pulite e confronta SHA-256 e byte.
 
-## Ambito
-Il canary verifica la pipeline compiler/linker. Non è un'immagine Limine,
-non dimostra un boot reale e non esegue T3, T4 o T5.
+## Test host libk
+
+`test-libk` compila le primitive freestanding string/memoria con il compilatore
+host e le esegue come test isolato. Non collega la libc al kernel.
+
+T5 non è implementato in M1: dipende da IDT ed eccezioni M2.
