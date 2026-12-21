@@ -11,8 +11,12 @@ $(BUILD_DIR)/test-libk-string: tests/host/libk/test_string.c tests/host/common/t
 $(BUILD_DIR)/test-libk-memory: tests/host/libk/test_memory.c tests/host/common/test.h libk/memory.c libk/memory.h | $(BUILD_DIR)
 	$(CLANG) -std=c17 -Wall -Wextra -Werror -Itests/host/common -Ilibk tests/host/libk/test_memory.c libk/memory.c -o $@
 
-test-libk: $(BUILD_DIR)/test-libk-string $(BUILD_DIR)/test-libk-memory
+$(BUILD_DIR)/test-libk-format: tests/host/libk/test_format.c tests/host/common/test.h libk/format.c libk/format.h libk/string.c libk/string.h | $(BUILD_DIR)
+	$(CLANG) -std=c17 -Wall -Wextra -Werror -Itests/host/common -Ilibk tests/host/libk/test_format.c libk/format.c libk/string.c -o $@
+
+test-libk: $(BUILD_DIR)/test-libk-string $(BUILD_DIR)/test-libk-memory $(BUILD_DIR)/test-libk-format
 	$(BUILD_DIR)/test-libk-string
 	$(BUILD_DIR)/test-libk-memory
+	$(BUILD_DIR)/test-libk-format
 
 test: verify verify-negative test-libk
