@@ -49,10 +49,10 @@ gate M0/M1 salvo modifica esplicita della roadmap.
 ## Allocazione
 | Test | Definizione | Gate | Stato |
 | --- | --- | --- | --- |
-| T1 | M0 | M0 proposto | Da eseguire in CI con candidata |
-| T2 | M0 | M0 proposto | Script automatizzato; da eseguire in CI |
-| T3 | M0/M1 | M1 | Harness QEMU aggiunto; esito da verificare in CI |
-| T4 | M0/M1 | M1 | Errore iniettato nell'harness; esito da verificare in CI |
+| T1 | M0 | M0 proposto | PASS storico; nuova build in verifica CI |
+| T2 | M0 | M0 proposto | PASS storico; nuova build in verifica CI |
+| T3 | M0/M1 | M1 | BIOS/QEMU PASS nel Blocco 4; regressione dopo Blocco 5 in verifica |
+| T4 | M0/M1 | M1 | PASS nel Blocco 4; regressione dopo Blocco 5 in verifica |
 | T5 | M0/M2 | M2 | Dipende da IDT/eccezioni |
 
 ## Evidenze precedenti
@@ -64,3 +64,10 @@ QEMU non era disponibile negli ambienti precedenti; T3–T5 restano non eseguiti
 ## Evidenze M1 — Blocco 4
 
 L'implementazione T3/T4 è stata eseguita con esito positivo nelle due run CI sul commit `862f0158539b2e3c3fb78fe35f386e124cd7da02`: push 50770662427 e pull_request 50770669616, entrambe SUCCESS. L'artifact `radishos-m1-boot-evidence` (ID 17424396657) conserva log seriali, ELF e ISO. La CI resta informativa e T5 resta assegnato a M2.
+
+
+## Test host libk — supporto M1
+
+`make test-libk` esegue test host isolati per `kstrcmp`, `kstrlen`,
+`kmemcpy`, `kmemset` e `kmemcmp`. Questo target non modifica la baseline
+T1–T5 approvata dal fondatore e non sostituisce test sul kernel avviato.
