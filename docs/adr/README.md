@@ -46,7 +46,7 @@ Gli ADR elencati sopra sono i file attualmente presenti. Il loro stato si applic
 | 0003 | Architettura kernel | Non scegliere monolitico/microkernel per inferenza. |
 | 0004 | Sicurezza capability-based | Modello concettuale da validare; M5. |
 | 0005 | IPC-first | Motivazione e confini da formalizzare. |
-| 0007 | Bootloader Limine | Revisione e commit della specifica da fissare. |
+
 | 0008 | Layout indirizzi kernel | Proposta higher-half non rilocabile ancora da approvare. |
 | 0009 | Initrd uSTAR | Tema previsto per M5. |
 | 0010 | Harness test QEMU e host-side | Baseline T1–T5 approvata; dettagli esecutivi da formalizzare. |
