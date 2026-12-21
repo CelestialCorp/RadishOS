@@ -31,7 +31,7 @@ jobs:
           CLANG: clang-23
           LLD: ld.lld-23
           READELF: readelf
-        run: tools/check-toolchain.sh
+        run: bash tools/check-toolchain.sh
       - name: Build T1 and run T2 reproducibility
         shell: bash
         env:
@@ -51,11 +51,14 @@ jobs:
             dpkg-query -W -f='${Package}=${Version}\n' clang-23 lld-23 binutils make
             echo
             echo "=== Toolchain ==="
-            tools/check-toolchain.sh
+            bash tools/check-toolchain.sh
             echo
             echo "=== T1 ==="
             make all verify
             sha256sum build/kernel.elf
+            echo
+            echo "=== T1 negative control ==="
+            make verify-negative
             echo
             echo "=== T2 ==="
             tools/test-reproducible-build.sh

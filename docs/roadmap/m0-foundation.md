@@ -49,6 +49,7 @@ servizi/VFS/device manager (M6).
 - LLVM/Clang/LLD 23.1.8 è una candidata Proposed in `toolchain/versions.mk`, non un pin approvato.
 - `tools/check-toolchain.sh` rifiuta versioni Clang/LLD diverse.
 - `tools/test-reproducible-build.sh` automatizza due build pulite e confronto hash.
+- `tools/test-verify-negative.sh` prova che l'entry point ELF errato venga rifiutato.
 - `.github/workflows/build.yml` esegue T1/T2 e archivia log e artefatti.
 - CI non è ancora uno status check obbligatorio; ruleset `main` non modificata.
 - Runner Ubuntu e pacchetti host non sono ancora fissati con snapshot immutabile.

@@ -11,7 +11,7 @@ ASFLAGS := --target=$(TARGET) -ffreestanding -fno-pic -fno-pie -mno-red-zone
 LDFLAGS := -nostdlib -static -z max-page-size=0x1000 \
            -T boot/linker/kernel.ld
 
-.PHONY: all clean verify toolchain-info check-toolchain reproducible
+.PHONY: all clean verify verify-negative toolchain-info check-toolchain reproducible
 all: $(BUILD_DIR)/kernel.elf
 
 $(BUILD_DIR):
@@ -35,7 +35,7 @@ verify: $(BUILD_DIR)/kernel.elf
 	$(READELF) -SW $< | grep -Eq '[[:space:]]\.text[[:space:]]'
 	$(READELF) -Ws $< | awk '$$8 == "_start" && $$4 == "FUNC" && $$5 == "GLOBAL" { print "0x" $$2; found = 1 } END { if (!found) exit 1 }' > $(BUILD_DIR)/entry-symbol.txt
 	$(READELF) -h $< | awk '/Entry point address:/ { print $$4 }' > $(BUILD_DIR)/entry-header.txt
-	test "$(printf '%d' "$(cat $(BUILD_DIR)/entry-symbol.txt)")" = "$(printf '%d' "$(cat $(BUILD_DIR)/entry-header.txt)")"
+	symbol_addr="$$(cat $(BUILD_DIR)/entry-symbol.txt)"; header_addr="$$(cat $(BUILD_DIR)/entry-header.txt)"; test "$$((symbol_addr))" -eq "$$((header_addr))"
 	$(READELF) -lW $< | awk '$$1 == "LOAD" { flags = ""; for (i = 7; i <= NF; i++) flags = flags $$i; if (flags ~ /W/ && flags ~ /E/) bad = 1 } END { exit bad }'
 	@echo "ELF verification: PASS"
 
@@ -47,6 +47,9 @@ toolchain-info:
 clean:
 	rm -rf $(BUILD_DIR)
 
+
+verify-negative:
+	CLANG="$(CLANG)" LLD="$(LLD)" READELF="$(READELF)" bash tools/test-verify-negative.sh
 
 check-toolchain:
 	CLANG="$(CLANG)" LLD="$(LLD)" READELF="$(READELF)" bash tools/check-toolchain.sh

@@ -17,6 +17,14 @@ nessun LOAD contemporaneamente W ed E. Non dimostra il futuro layout Limine.
 La versione candidata è in `toolchain/versions.mk`; resta Proposed fino
 all'approvazione del fondatore.
 
+## T1 — Controllo negativo dell'entry point
+
+Lo script `tools/test-verify-negative.sh` ricompila temporaneamente il canary
+con `kernel_main` come ELF entry point. `make verify` deve fallire perché
+l'entry point non coincide con il simbolo globale `_start`. Se la verifica
+accetta l'ELF errato, il test negativo fallisce. La prova non modifica il
+linker script versionato.
+
 ## T2 — Riproducibilità
 Due build pulite con stesso commit e strumenti devono produrre artefatti
 identici. `tools/test-reproducible-build.sh` usa due directory pulite,

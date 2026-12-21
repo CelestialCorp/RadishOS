@@ -26,6 +26,17 @@ CLANG=clang-23 LLD=ld.lld-23 READELF=readelf make verify
 Controlla ELF64, x86-64, assenza di interprete dinamico, sezione `.text`,
 simbolo globale `_start`, corrispondenza entry point e assenza di segmenti LOAD RWX.
 
+## Controllo negativo T1
+
+Per verificare che un entry point errato venga rifiutato:
+
+```sh
+CLANG=clang-23 LLD=ld.lld-23 READELF=readelf make verify-negative
+```
+
+Lo script modifica soltanto una copia temporanea del linker script e richiede
+che `make verify` rifiuti l'ELF con entry point `kernel_main`.
+
 ## T2 — Riproducibilità
 ```sh
 CLANG=clang-23 LLD=ld.lld-23 READELF=readelf SOURCE_DATE_EPOCH=0 tools/test-reproducible-build.sh
