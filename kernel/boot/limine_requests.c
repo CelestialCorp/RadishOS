@@ -38,7 +38,13 @@ volatile struct limine_memmap_request limine_memmap_request = {
       0x67cf3d9d378a806f, 0xe304acdfc50c3c62 }, 0, 0
 };
 
-__attribute__((used, section(".limine_requests"), aligned(8)))\nvolatile struct limine_framebuffer_request limine_framebuffer_request = {\n    { LIMINE_COMMON_MAGIC_0, LIMINE_COMMON_MAGIC_1,\n      0x9d5827dcd881dd75, 0xa3148604f6fab11b }, 0, 0\n};\n\n__attribute__((used, section(".limine_requests_end"), aligned(8)))
+__attribute__((used, section(".limine_requests"), aligned(8)))
+volatile struct limine_framebuffer_request limine_framebuffer_request = {
+    { LIMINE_COMMON_MAGIC_0, LIMINE_COMMON_MAGIC_1,
+      0x9d5827dcd881dd75, 0xa3148604f6fab11b }, 0, 0
+};
+
+__attribute__((used, section(".limine_requests_end"), aligned(8)))
 static volatile uint64_t requests_end[] = {
     0xadc0e0531bb10d03, 0x9572709f31764c62
 };
