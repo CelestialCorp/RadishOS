@@ -49,19 +49,29 @@ Questa lista è l'unico elenco di decisioni del fondatore riportato in questo do
 Questi criteri sono una proposta di consolidamento basata sulle revisioni tecniche; non ampliano le sei decisioni già approvate. M0 sarà pronta per approvazione del fondatore quando:
 
 - [ ] Ogni documento M0 previsto nella struttura di progetto esiste e contiene requisiti verificabili, oppure è esplicitamente marcato come rinviato con motivazione.
-- [ ] Ogni ADR ha stato, contesto, decisione o motivazione del rinvio, conseguenze e riferimenti.
+- [ ] Ogni ADR effettivamente creato ha stato, contesto, decisione o motivazione del rinvio, conseguenze e riferimenti. I temi ADR pianificati ma non ancora creati sono identificati come tali.
 - [ ] Le sei decisioni del fondatore sono riportate senza ampliamenti; ogni altra scelta è proposta o aperta.
 - [ ] La toolchain ha versioni esatte fissate e un metodo ripetibile per installarle/verificarle.
 - [ ] Il contratto Limine indica revisione di base, commit della specifica, richieste, layout, stato iniziale e requisiti di memoria.
-- [ ] la proposta di usare T1 e T2 come gate M0 è approvata, ed entrambi sono eseguibili e superati in un ambiente dichiarato, con comandi, exit code, log e hash degli artefatti.
+- [ ] La proposta di usare T1 e T2 come gate M0 è approvata, ed entrambi sono eseguibili e superati in un ambiente dichiarato, con comandi, exit code, log e hash degli artefatti.
 - [ ] T3–T5 sono assegnati a milestone coerenti con le dipendenze tecniche.
 - [ ] La matrice IRQ/MMIO/DMA distingue robustezza, confinamento logico e isolamento hardware; non dichiara protezione DMA senza IOMMU.
 - [ ] Le regole di review sono documentate e la protezione di `main` è attiva e verificata prima dello sviluppo condiviso.
 - [ ] La documentazione descrive lo stato reale del repository, non la struttura futura come se fosse già implementata.
 
-## Stato iniziale del repository
+## Stato del repository e delle prove
 
-Al momento della stesura, il lavoro di canary M1 è presente nel branch `feature/m1-kernel-canary`, che contiene nove commit in più rispetto a `main`. Il canary produce una pipeline ELF secondo la documentazione del branch, ma non è ancora un'immagine avviabile tramite Limine. Non è stato eseguito un build in questa sessione: nessun test è dichiarato superato.
+Il canary freestanding è presente nel branch `feature/m1-kernel-canary`. È un artefatto host-side di verifica della pipeline compiler/linker, non un'immagine Limine e non prova un boot del kernel.
+
+Sono state raccolte due verifiche indipendenti di build in ambienti differenti:
+- Ambiente locale della sessione di coordinamento: Clang/LLD 17.0.0; `make` e `make verify` hanno terminato con exit code 0.
+- Ambiente della revisione Perplexity: Clang/LLD 17.0.6; `make` e `make verify` hanno terminato con esito positivo.
+
+In entrambi i resoconti due build pulite hanno prodotto l'hash SHA-256 `e06665e75189de72ba83cb43e9a285affa7207ae674f104f8e60dc2bb92c2b9c`. Questo è un riscontro utile, ma non chiude T1/T2: le versioni ufficiali non sono ancora fissate e la precedente verifica T1 non controllava il simbolo/entry point né i segmenti RWX. Il target `verify` è stato quindi rafforzato; la nuova versione deve essere eseguita e il risultato archiviato.
+
+QEMU non era disponibile negli ambienti di verifica citati. T3, T4 e T5 restano non eseguiti. Il boot Limine reale non è stato dimostrato.
+
+Non si riporta qui un conteggio statico dei commit ahead/behind: è un dato volatile e va rilevato dal confronto GitHub al momento della revisione.
 
 ## Regola di avanzamento
 
