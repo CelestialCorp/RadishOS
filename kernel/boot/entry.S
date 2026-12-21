@@ -1,3 +1,5 @@
+#include <kernel/config.h>
+
 .section .text.boot,"ax",@progbits
 .global _start
 .type _start,@function
@@ -19,7 +21,7 @@ _start:
 .section .bss.stack,"aw",@nobits
 .balign 16
 kernel_stack_bottom:
-    .skip 65536
+    .skip RADISHOS_BOOT_STACK_SIZE
 kernel_stack_top:
 
 .section .note.GNU-stack,"",@progbits
