@@ -1,4 +1,4 @@
-name: Build and reproducibility
+name: Build, reproducibility and QEMU boot
 on:
   push:
     branches: [main, feature/m1-kernel-canary]
@@ -12,9 +12,9 @@ concurrency:
   cancel-in-progress: true
 jobs:
   canary:
-    name: T1 canary and T2 reproducibility
+    name: T1/T2 build plus T3/T4 QEMU boot
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -35,14 +35,15 @@ jobs:
             "clang-23=$LLVM_DEB_VERSION" \
             "lld-23=$LLVM_DEB_VERSION" \
             "binutils=$HOST_BINUTILS_DEB_VERSION" \
-            "make=$HOST_MAKE_DEB_VERSION"
+            "make=$HOST_MAKE_DEB_VERSION" \
+            gcc nasm mtools xorriso qemu-system-x86
       - name: Verify candidate toolchain version
         env:
           CLANG: clang-23
           LLD: ld.lld-23
           READELF: readelf
         run: bash tools/check-toolchain.sh
-      - name: Build T1 and run T2 reproducibility
+      - name: Build and test T1-T4
         shell: bash
         env:
           CLANG: clang-23
@@ -58,7 +59,7 @@ jobs:
             echo "Commit: $(git rev-parse HEAD)"
             echo "Runner: $(uname -a)"
             echo "Package versions:"
-            dpkg-query -W -f='${Package}=${Version}\n' clang-23 lld-23 binutils make
+            dpkg-query -W -f='${Package}=${Version}\n' clang-23 lld-23 binutils make gcc nasm mtools xorriso qemu-system-x86
             echo
             echo "=== Toolchain ==="
             bash tools/check-toolchain.sh
@@ -72,16 +73,25 @@ jobs:
             echo
             echo "=== T2 ==="
             tools/test-reproducible-build.sh
+            echo
+            echo "=== T3/T4: Limine and QEMU ==="
+            qemu-system-x86_64 --version
+            make qemu-test
+            sha256sum build/radishos-test.iso build/radishos-negative.iso
           } 2>&1 | tee build/ci-evidence.txt
-      - name: Upload build evidence
+      - name: Upload build and boot evidence
         if: always()
         uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08
         with:
-          name: radishos-m0-build-evidence
+          name: radishos-m1-boot-evidence
           path: |
             build/ci-evidence.txt
             build/kernel.elf
-            build/t2-a/kernel.elf
-            build/t2-b/kernel.elf
+            build/kernel-test.elf
+            build/kernel-negative.elf
+            build/radishos-test.iso
+            build/radishos-negative.iso
+            build/qemu-positive.log
+            build/qemu-negative.log
           if-no-files-found: warn
           retention-days: 30
