@@ -146,3 +146,12 @@ Il kernel M1 non installa ancora una GDT propria, non usa risposte Limine e non 
 T4 usa una build con errore intenzionalmente iniettato per dimostrare che l'harness riconosce un esito negativo. Non è un test che dimostri il rifiuto da parte di Limine di ogni immagine malformata.
 
 **Stato delle prove:** il codice e il workflow sono stati aggiunti; T3/T4 non sono dichiarati PASS finché la CI non restituisce exit code, log seriali e artefatti verificabili.
+
+
+## Evidenza di primo boot — 21 dicembre 2026
+
+Il percorso BIOS di M1 è stato avviato con Limine v12.12.0 in QEMU. Il test positivo ha prodotto il marker seriale RADISHOS:BOOT:PASS e l'exit status host 33. Il test negativo con errore iniettato ha prodotto RADISHOS:BOOT:FAIL:INJECTED e l'exit status host 35.
+
+Run CI push 50770662427 e pull_request 50770669616: entrambe SUCCESS sul commit 862f0158539b2e3c3fb78fe35f386e124cd7da02. L'artifact radishos-m1-boot-evidence, ID 17424396657, contiene ELF, ISO e log.
+
+Il test dimostra l'avvio BIOS/QEMU e il controllo del percorso seriale; non dimostra ancora il boot UEFI. Base revision 6 e layout higher-half restano proposte e non decisioni approvate dal fondatore.
