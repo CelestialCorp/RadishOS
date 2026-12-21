@@ -44,16 +44,16 @@ Questa lista è l'unico elenco di decisioni del fondatore riportato in questo do
 - User mode, syscall, IPC, capability, initrd e sicurezza DMA/IOMMU: M5.
 - Servizi, VFS e device manager: M6.
 
-## Criteri di uscita
+## Criteri di uscita proposti
 
-M0 è pronta per approvazione solo quando:
+Questi criteri sono una proposta di consolidamento basata sulle revisioni tecniche; non ampliano le sei decisioni già approvate. M0 sarà pronta per approvazione del fondatore quando:
 
 - [ ] Ogni documento M0 previsto nella struttura di progetto esiste e contiene requisiti verificabili, oppure è esplicitamente marcato come rinviato con motivazione.
 - [ ] Ogni ADR ha stato, contesto, decisione o motivazione del rinvio, conseguenze e riferimenti.
 - [ ] Le sei decisioni del fondatore sono riportate senza ampliamenti; ogni altra scelta è proposta o aperta.
 - [ ] La toolchain ha versioni esatte fissate e un metodo ripetibile per installarle/verificarle.
 - [ ] Il contratto Limine indica revisione di base, commit della specifica, richieste, layout, stato iniziale e requisiti di memoria.
-- [ ] T1 e T2 sono eseguibili e superati in un ambiente dichiarato, con comandi, exit code, log e hash degli artefatti.
+- [ ] la proposta di usare T1 e T2 come gate M0 è approvata, ed entrambi sono eseguibili e superati in un ambiente dichiarato, con comandi, exit code, log e hash degli artefatti.
 - [ ] T3–T5 sono assegnati a milestone coerenti con le dipendenze tecniche.
 - [ ] La matrice IRQ/MMIO/DMA distingue robustezza, confinamento logico e isolamento hardware; non dichiara protezione DMA senza IOMMU.
 - [ ] Le regole di review sono documentate e la protezione di `main` è attiva e verificata prima dello sviluppo condiviso.
