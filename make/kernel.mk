@@ -27,7 +27,7 @@ verify: $(BUILD_DIR)/kernel.elf
 BOOT_C_SOURCES := kernel/boot/limine_requests.c kernel/boot/boot_info.c \
                   kernel/boot/memory_map.c kernel/drivers/serial/serial.c \
                   kernel/drivers/framebuffer/framebuffer.c kernel/debug/log.c kernel/debug/format.c \
-                  kernel/panic.c libk/string.c libk/memory.c libk/assert.c
+                  kernel/panic.c libk/string.c libk/memory.c libk/format.c libk/assert.c
 BOOT_C_OBJECTS := $(patsubst %.c,$(BUILD_DIR)/m1/%.o,$(BOOT_C_SOURCES))
 BOOT_ASM_OBJECTS := $(BUILD_DIR)/m1/kernel/boot/entry.o
 
