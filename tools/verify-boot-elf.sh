@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+READELF_BIN="${READELF:-readelf}"
+ELF="${1:-build/kernel-test.elf}"
+
+test -f "$ELF"
+"$READELF_BIN" -h "$ELF" | grep -Eq 'Class:[[:space:]]+ELF64'
+"$READELF_BIN" -h "$ELF" | grep -Eq 'Machine:[[:space:]]+Advanced Micro Devices X86-64'
+! "$READELF_BIN" -l "$ELF" | grep -q INTERP
+"$READELF_BIN" -SW "$ELF" | grep -Eq '[[:space:]]\.limine_requests[[:space:]]'
+"$READELF_BIN" -Ws "$ELF" | grep -Eq '[[:space:]]_start$'
+"$READELF_BIN" -h "$ELF" | grep -Eq 'Entry point address:[[:space:]]+0xffffffff8[0-9a-fA-F]{7}'
+
+"$READELF_BIN" -lW "$ELF" | awk '
+    $1 == "LOAD" {
+        flags = ""
+        for (i = 7; i <= NF; i++) flags = flags $i
+        if (flags ~ /W/ && flags ~ /E/) bad = 1
+    }
+    END { exit bad }
+'
+
+echo "Limine ELF verification: PASS"
