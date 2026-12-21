@@ -34,34 +34,33 @@ e confronta i file con `cmp`.
 **Proposta di gate M0:** T2 deve essere eseguibile e superato.
 
 ## T3 — Boot positivo QEMU
-Gate M1: boot Limine reale, marcatori seriali ordinati, timeout ed exit status
-host-side definiti. Su x86-64 valutare `isa-debug-exit`; non presumere
-semihosting.
+Gate M1: boot Limine reale, marcatori seriali ordinati, timeout ed exit status host-side definiti. L'harness usa il dispositivo QEMU `isa-debug-exit` su x86-64; non presume semihosting. Il marker positivo è `RADISHOS:BOOT:PASS` e il valore scritto alla porta di test produce exit status host 33.
 
 ## T4 — Boot negativo controllato
-Gate M1: caso negativo, configurazione, evidenza attesa, timeout e PASS/FAIL
-deterministici documentati e automatizzati.
+Gate M1: build di test con errore intenzionalmente iniettato; il log deve contenere `RADISHOS:BOOT:FAIL:INJECTED` e QEMU deve terminare con exit status host 35. Questo controlla la capacità dell'harness di riconoscere un fallimento, non simula una corruzione del protocollo o un rifiuto del bootloader.
 
 ## T5 — Gestione controllata eccezione
 Gate M2: dipende da IDT ed eccezioni. Resta nella baseline T1–T5, ma non è
 gate M0/M1 salvo modifica esplicita della roadmap.
 
 ## Automazione CI
-`.github/workflows/build.yml` esegue T1/T2 su PR verso `main`, push sui
-branch configurati e avvio manuale. Log, versioni pacchetto ed ELF sono
-conservati come artifact per 30 giorni. La CI è informativa finché non viene
-approvato uno status check obbligatorio. Non esegue QEMU e non dichiara T3–T5.
+`.github/workflows/build.yml` esegue T1–T4 su PR verso `main`, push sui branch configurati e avvio manuale. Log, versioni pacchetto, ELF, ISO e log seriali sono conservati come artifact per 30 giorni. La CI è informativa finché non viene approvato uno status check obbligatorio. T5 resta fuori dalla CI M1 perché dipende da IDT/eccezioni in M2.
 
 ## Allocazione
 | Test | Definizione | Gate | Stato |
 | --- | --- | --- | --- |
 | T1 | M0 | M0 proposto | Da eseguire in CI con candidata |
 | T2 | M0 | M0 proposto | Script automatizzato; da eseguire in CI |
-| T3 | M0/M1 | M1 | Richiede boot Limine |
-| T4 | M0/M1 | M1 | Richiede caso negativo automatizzato |
+| T3 | M0/M1 | M1 | Harness QEMU aggiunto; esito da verificare in CI |
+| T4 | M0/M1 | M1 | Errore iniettato nell'harness; esito da verificare in CI |
 | T5 | M0/M2 | M2 | Dipende da IDT/eccezioni |
 
 ## Evidenze precedenti
 Il canary ha superato T1 e T2 in precedenti ambienti con Clang/LLD 17.0.0
 e 17.0.6. Sono prove storiche, non approvano 23.1.8 e non chiudono i gate.
 QEMU non era disponibile negli ambienti precedenti; T3–T5 restano non eseguiti.
+
+
+## Evidenze M1 — Blocco 4
+
+L'implementazione T3/T4 è stata aggiunta al workflow. Fino alla conclusione di una run CI sul commit che contiene queste modifiche, lo stato rimane **in attesa di verifica**. Il solo fatto che gli script e i target esistano non costituisce un test superato.
