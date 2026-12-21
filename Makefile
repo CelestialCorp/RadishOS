@@ -35,7 +35,7 @@ verify: $(BUILD_DIR)/kernel.elf
 	$(READELF) -SW $< | grep -Eq '[[:space:]]\.text[[:space:]]'
 	$(READELF) -Ws $< | awk '$$8 == "_start" && $$4 == "FUNC" && $$5 == "GLOBAL" { print "0x" $$2; found = 1 } END { if (!found) exit 1 }' > $(BUILD_DIR)/entry-symbol.txt
 	$(READELF) -h $< | awk '/Entry point address:/ { print $$4 }' > $(BUILD_DIR)/entry-header.txt
-	test "$$(cat $(BUILD_DIR)/entry-symbol.txt)" = "$$(cat $(BUILD_DIR)/entry-header.txt)"
+	test "$(printf '%d' "$(cat $(BUILD_DIR)/entry-symbol.txt)")" = "$(printf '%d' "$(cat $(BUILD_DIR)/entry-header.txt)")"
 	$(READELF) -lW $< | awk '$$1 == "LOAD" { flags = ""; for (i = 7; i <= NF; i++) flags = flags $$i; if (flags ~ /W/ && flags ~ /E/) bad = 1 } END { exit bad }'
 	@echo "ELF verification: PASS"
 
