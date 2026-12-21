@@ -111,10 +111,10 @@ Questa sequenza descrive il percorso M1 consolidato. L'installazione della GDT p
 - [ ] Delimitatori di richiesta presenti e mantenuti nel binario; nessuna sezione `.limine_reqs`.
 - [ ] Program header senza segmenti RWX.
 - [ ] Stack iniziale usato secondo protocollo e stack kernel predisposto prima del riuso di memoria reclaimable.
-- [ ] GDT di proprietà del kernel installata prima del riuso della memoria bootloader che la ospita.
-- [ ] Risposte Limine copiate/consumate prima del riuso delle relative regioni reclaimable.
-- [ ] Modalità di paging richiesta e risposta verificata.
-- [ ] Mappa di memoria e HHDM trattati secondo il protocollo.
+- [ ] **Prerequisito prima di qualsiasi reclaim futuro:** GDT di proprietà del kernel installata e verificata (non eseguito in M1).
+- [x] Metadati bootloader e memory map copiati in buffer kernel statici; nessun reclaim è eseguito in M1.
+- [x] Modalità paging x86-64 a quattro livelli richiesta e risposta verificata.
+- [x] Memory map copiata e tipizzata; offset HHDM acquisito senza assunzioni su un valore costante.
 - [ ] Framebuffer opzionale e seriale implementata dal kernel.
 - [ ] Avvio QEMU ripetibile con log seriale e risultato macchina leggibile.
 
@@ -129,7 +129,7 @@ Questa sequenza descrive il percorso M1 consolidato. L'installazione della GDT p
 Nessuna di queste proposte diventa decisione architetturale finché il fondatore non la approva e viene registrata in un ADR.
 
 
-## Stato dell'implementazione M1 — Blocco 4
+## Stato dell'implementazione M1 — Blocchi 4 e 5
 
 Il branch contiene ora un percorso di boot separato dal canary T1/T2:
 
@@ -155,3 +155,21 @@ Il percorso BIOS di M1 è stato avviato con Limine v12.12.0 in QEMU. Il test pos
 Run CI push 50770662427 e pull_request 50770669616: entrambe SUCCESS sul commit 862f0158539b2e3c3fb78fe35f386e124cd7da02. L'artifact radishos-m1-boot-evidence, ID 17424396657, contiene ELF, ISO e log.
 
 Il test dimostra l'avvio BIOS/QEMU e il controllo del percorso seriale; non dimostra ancora il boot UEFI. Base revision 6 e layout higher-half restano proposte e non decisioni approvate dal fondatore.
+
+
+## Blocco 5 — normalizzazione delle informazioni di boot
+
+Il codice M1 ora richiede e valida bootloader info (opzionale), HHDM, paging mode
+x86-64 a quattro livelli e memory map. Le entry della memory map vengono
+validate (puntatori, lunghezze, overflow, capacità massima) e copiate in un
+array statico kernel. I dati stringa del bootloader vengono copiati in buffer
+kernel. Nessun puntatore alle risposte Limine viene conservato dall'interfaccia
+normalizzata. Non viene liberata memoria bootloader-reclaimable.
+
+Il framebuffer è richiesto come funzionalità opzionale: il kernel ne verifica
+i metadati e li registra se disponibili; la seriale resta il canale primario.
+Non è ancora presente un renderer.
+
+La GDT iniziale non viene sostituita in M1 e non si abilita l'IDT/interrupt.
+Prima di qualsiasi futuro reclaim, M2 dovrà installare e verificare una GDT
+kernel-owned e predisporre l'IDT secondo il contratto CPU.
