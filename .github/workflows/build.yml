@@ -42,6 +42,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p build
+          make clean
+          mkdir -p build
           {
             echo "Commit: $(git rev-parse HEAD)"
             echo "Runner: $(uname -a)"
@@ -52,7 +54,6 @@ jobs:
             tools/check-toolchain.sh
             echo
             echo "=== T1 ==="
-            make clean
             make all verify
             sha256sum build/kernel.elf
             echo

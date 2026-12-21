@@ -11,7 +11,7 @@ ASFLAGS := --target=$(TARGET) -ffreestanding -fno-pic -fno-pie -mno-red-zone
 LDFLAGS := -nostdlib -static -z max-page-size=0x1000 \
            -T boot/linker/kernel.ld
 
-.PHONY: all clean verify toolchain-info
+.PHONY: all clean verify toolchain-info check-toolchain reproducible
 all: $(BUILD_DIR)/kernel.elf
 
 $(BUILD_DIR):
@@ -46,3 +46,10 @@ toolchain-info:
 
 clean:
 	rm -rf $(BUILD_DIR)
+
+
+check-toolchain:
+	CLANG="$(CLANG)" LLD="$(LLD)" READELF="$(READELF)" bash tools/check-toolchain.sh
+
+reproducible:
+	CLANG="$(CLANG)" LLD="$(LLD)" READELF="$(READELF)" bash tools/test-reproducible-build.sh
