@@ -26,24 +26,23 @@ static memory_region_type_t translate_type(uint64_t type)
 
 kernel_error_t memory_map_init(void)
 {
-    serial_write("RADISHOS:BOOT:MEMMAP:COUNT_VALID\n");
-    region_count = 0;
-    usable_bytes = 0;
-
     serial_write("RADISHOS:BOOT:MEMMAP:BEGIN\n");
     struct limine_memmap_response *response = limine_memmap_request.response;
     serial_write("RADISHOS:BOOT:MEMMAP:RESPONSE_READ\n");
+
     if (response == 0 || response->entries == 0 || response->entry_count == 0)
         return KERNEL_ERROR_UNAVAILABLE;
     if (response->entry_count > KERNEL_MEMORY_MAP_MAX_ENTRIES)
         return KERNEL_ERROR_CAPACITY;
+    serial_write("RADISHOS:BOOT:MEMMAP:COUNT_VALID\n");
 
     /*
-     * Validate and calculate before publishing any entries. A malformed
+     * Validate the complete source before publishing any entries. A malformed
      * response must never leave a partially visible normalized map.
      */
     uint64_t total_usable = 0;
     for (uint64_t i = 0; i < response->entry_count; ++i) {
+        serial_write("RADISHOS:BOOT:MEMMAP:VALIDATE_ENTRY\n");
         const struct limine_memmap_entry *entry = response->entries[i];
         if (entry == 0 || entry->length == 0 ||
             entry->base > UINT64_MAX - entry->length)
@@ -56,6 +55,7 @@ kernel_error_t memory_map_init(void)
         }
     }
 
+    serial_write("RADISHOS:BOOT:MEMMAP:COPY_BEGIN\n");
     for (uint64_t i = 0; i < response->entry_count; ++i) {
         const struct limine_memmap_entry *entry = response->entries[i];
         regions[i] = (memory_region_t) {
@@ -67,6 +67,7 @@ kernel_error_t memory_map_init(void)
 
     region_count = (size_t)response->entry_count;
     usable_bytes = total_usable;
+    serial_write("RADISHOS:BOOT:MEMMAP:COPIED\n");
     return KERNEL_OK;
 }
 
