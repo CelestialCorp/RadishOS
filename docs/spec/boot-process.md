@@ -19,7 +19,7 @@ Prima di implementare il boot, il repository deve registrare:
 - versione/commit del bootloader Limine utilizzato nei test;
 - hash degli artefatti di bootloader eventualmente vendorizzati.
 
-La revisione di base non deve essere dedotta dalla versione del bootloader. La specifica deve essere fissata a un commit immutabile. Il commit della specifica non è ancora stato fissato in questo documento: non si attribuisce quindi un hash non verificato.
+La revisione di base non deve essere dedotta dalla versione del bootloader. Il riferimento di lavoro è fissato al commit immutabile 877c2d4c50e170575f8b8e7fbf7b8fa89b1dc157 del repository limine-protocol. Il bootloader di test è Limine v12.12.0; l'archivio sorgente è verificato tramite SHA-256 registrato in toolchain/versions.mk. Base revision 6 e versione del bootloader restano proposte, non decisioni approvate dal fondatore.
 
 ## Richieste del protocollo
 
@@ -127,3 +127,22 @@ Questa sequenza è un obiettivo di implementazione M1, non una descrizione del c
 - Eventuali richieste Limine aggiuntive strettamente necessarie a M1.
 
 Nessuna di queste proposte diventa decisione architetturale finché il fondatore non la approva e viene registrata in un ADR.
+
+
+## Stato dell'implementazione M1 — Blocco 4
+
+Il branch contiene ora un percorso di boot separato dal canary T1/T2:
+
+- kernel M1 in kernel/kernel.c;
+- entry assembly che disabilita gli interrupt, pulisce DF, passa a uno stack BSS di proprietà del kernel da 64 KiB e allinea RSP prima della chiamata C;
+- tag base revision 6 e delimitatori di richiesta Limine nella sezione mantenuta .limine_requests;
+- linker script dedicato con VMA higher-half, segmenti RX/R/RW distinti e nessun segmento RWX intenzionale;
+- UART COM1 in polling per la diagnostica;
+- configurazione Limine e script per creare un'immagine ISO ibrida BIOS/UEFI;
+- harness QEMU per T3 positivo e T4 negativo controllato.
+
+Il kernel M1 non installa ancora una GDT propria, non usa risposte Limine e non restituisce memoria reclaimable. La GDT iniziale resta quindi intatta e il kernel non tenta di riutilizzare memoria del bootloader. L'IDT resta non definita e gli interrupt restano disabilitati: eccezioni, IDT e interrupt appartengono a M2.
+
+T4 usa una build con errore intenzionalmente iniettato per dimostrare che l'harness riconosce un esito negativo. Non è un test che dimostri il rifiuto da parte di Limine di ogni immagine malformata.
+
+**Stato delle prove:** il codice e il workflow sono stati aggiunti; T3/T4 non sono dichiarati PASS finché la CI non restituisce exit code, log seriali e artefatti verificabili.
