@@ -31,7 +31,7 @@ Il canary deve essere compilato con la tripla target esplicita e senza dipendenz
 
 Questi controlli caratterizzano il canary di pipeline e non dimostrano il rispetto del futuro layout Limine higher-half. I requisiti specifici dell'immagine di boot saranno verificati separatamente in M1.
 
-**Proposta di gate M0:** T1 deve essere eseguibile e superato con versioni esatte della toolchain registrate. Il target `make verify` implementa ora i controlli ELF, simbolo/entry point e segmenti LOAD non RWX; il nuovo target deve ancora essere eseguito e la prova archiviata.
+**Proposta di gate M0:** T1 deve essere eseguibile e superato con versioni esatte della toolchain registrate. Il target `make verify` implementa i controlli ELF, simbolo/entry point e segmenti LOAD non RWX. La verifica locale del 21 dicembre 2026 è passata con Clang/LLD 17.0.0, GNU Make 4.4.1 e GNU readelf 2.44; il gate M0 resta aperto finché il pin ufficiale non viene approvato e la prova non viene registrata nel profilo canonico.
 
 ## T2 — Riproducibilità della build
 
@@ -90,10 +90,17 @@ Il test deve fissare l'eccezione di prova, il marcatore seriale, il comportament
 | T4 | M0/M1 | M1 | Richiede caso negativo automatizzato |
 | T5 | M0/M2 | M2 | Dipende da IDT ed eccezioni |
 
-## Stato delle prove
+## Stato delle prove — 21 dicembre 2026
 
-Le verifiche precedenti del canary hanno prodotto build valide in due ambienti (Clang/LLD 17.0.0 e 17.0.6) e hash identici tra due build pulite in ciascun resoconto. La precedente regola `make verify` non controllava però il simbolo/entry point né i segmenti RWX: tali verifiche non sono sufficienti per dichiarare T1 superato secondo questa versione della specifica.
+Verifica eseguita sul contenuto del branch `feature/m1-kernel-canary` con Clang 17.0.0, LLD 17.0.0, GNU Make 4.4.1 e GNU readelf 2.44:
+- `make clean && make && make verify`: exit code 0; `ELF verification: PASS`.
+- Due build pulite in directory distinte (`build-a` e `build-b`): entrambe completate con exit code 0.
+- SHA-256 di entrambe: `e06665e75189de72ba83cb43e9a285affa7207ae674f104f8e60dc2bb92c2b9c`.
+- `cmp build-a/kernel.elf build-b/kernel.elf`: exit code 0.
+- Test negativo con linker entry temporaneamente impostato a `kernel_main`: `make verify` ha restituito exit code non-zero, come richiesto.
 
-Il target `make verify` è stato rafforzato; il risultato della nuova versione non è ancora stato eseguito/archiviato. T1 resta quindi NON CHIUSO. La riproducibilità osservata è evidenza preliminare per T2, non chiusura del gate finché versione ufficiale e procedura sono fissate.
+**Esito tecnico T1 del canary:** PASS nell'ambiente indicato per i controlli specificati in questo documento. **Esito tecnico T2 del canary:** PASS per due build pulite con lo stesso ambiente e input.
 
-QEMU non era disponibile negli ambienti di verifica citati. T3, T4 e T5 restano non eseguiti.
+Questi risultati non chiudono automaticamente i gate M0: la versione ufficiale LLVM/Clang/LLD non è ancora fissata, il metodo di distribuzione/pinning non è approvato e la proposta di rendere T1/T2 gate M0 deve ancora essere approvata. Non confondere il test del canary con la verifica dell'immagine Limine higher-half.
+
+QEMU non era disponibile nell'ambiente di verifica. T3, T4 e T5 restano non eseguiti.
