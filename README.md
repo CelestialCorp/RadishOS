@@ -7,15 +7,15 @@ RadishOS è un progetto sperimentale di sistema operativo per x86-64.
 **M0 è in lavorazione e non è ancora chiusa.** Il repository mantiene un canary
 freestanding host-side per T1/T2 e ora contiene anche un percorso M1 separato,
 con kernel higher-half, richieste Limine, output seriale e generazione ISO.
-L'avvio reale T3/T4 resta in verifica CI: la presenza del codice non equivale
-a un boot già dimostrato.
+Il boot BIOS T3/T4 è stato verificato in QEMU; il Blocco 5 consolida ora
+le interfacce di boot, la memory map, la diagnostica e la build modulare.
 
 Il lavoro sul canary è stato mantenuto nel branch
 `feature/m1-kernel-canary` per verificare gli strumenti e preparare
 l'integrazione successiva. Questo lavoro esplorativo non dichiara M1 avviata
 né sostituisce i criteri di uscita M0.
 
-## Build del canary e primo boot M1
+## Build del kernel e primo boot M1
 
 Prerequisiti e istruzioni: [docs/development/build.md](docs/development/build.md).
 
@@ -37,9 +37,10 @@ La famiglia LLVM/Clang + LLD è approvata; la candidata 23.1.8 resta Proposed.
 Anche Limine 12.12.0, base revision 6 e il layout higher-half restano proposte
 in attesa di approvazione del fondatore.
 
-Per il percorso M1: consultare [guida QEMU](docs/development/run-qemu.md) e
-[roadmap M1](docs/roadmap/m1-boot.md). I target boot-image e qemu-test non
-sostituiscono le prove CI richieste.
+Per il percorso M1: consultare [guida build](docs/development/build.md),
+[guida QEMU](docs/development/run-qemu.md), [test](docs/development/testing.md)
+e [roadmap M1](docs/roadmap/m1-boot.md). La build è suddivisa in config.mk
+e frammenti make/*.mk.
 
 ## Policy del progetto
 
