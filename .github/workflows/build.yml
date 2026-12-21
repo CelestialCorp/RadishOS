@@ -1,0 +1,73 @@
+name: Build and reproducibility
+on:
+  push:
+    branches: [main, feature/m1-kernel-canary]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: radishos-build-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  canary:
+    name: T1 canary and T2 reproducibility
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Install LLVM apt repository
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://apt.llvm.org/llvm-snapshot.gpg.key | gpg --dearmor | sudo tee /usr/share/keyrings/llvm-archive-keyring.gpg >/dev/null
+          echo "deb [signed-by=/usr/share/keyrings/llvm-archive-keyring.gpg] https://apt.llvm.org/noble/ llvm-toolchain-noble-23 main" | sudo tee /etc/apt/sources.list.d/llvm-23.list >/dev/null
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang-23 lld-23 binutils make
+      - name: Verify candidate toolchain version
+        env:
+          CLANG: clang-23
+          LLD: ld.lld-23
+          READELF: readelf
+        run: tools/check-toolchain.sh
+      - name: Build T1 and run T2 reproducibility
+        shell: bash
+        env:
+          CLANG: clang-23
+          LLD: ld.lld-23
+          READELF: readelf
+          SOURCE_DATE_EPOCH: "0"
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          {
+            echo "Commit: $(git rev-parse HEAD)"
+            echo "Runner: $(uname -a)"
+            echo "Package versions:"
+            dpkg-query -W -f='${Package}=${Version}\n' clang-23 lld-23 binutils make
+            echo
+            echo "=== Toolchain ==="
+            tools/check-toolchain.sh
+            echo
+            echo "=== T1 ==="
+            make clean
+            make all verify
+            sha256sum build/kernel.elf
+            echo
+            echo "=== T2 ==="
+            tools/test-reproducible-build.sh
+          } 2>&1 | tee build/ci-evidence.txt
+      - name: Upload build evidence
+        if: always()
+        uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08
+        with:
+          name: radishos-m0-build-evidence
+          path: |
+            build/ci-evidence.txt
+            build/kernel.elf
+            build/t2-a/kernel.elf
+            build/t2-b/kernel.elf
+          if-no-files-found: warn
+          retention-days: 30

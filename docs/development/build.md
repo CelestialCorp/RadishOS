@@ -1,37 +1,45 @@
 # Build del kernel canary
 
 ## Prerequisiti
+- LLVM/Clang e LLD. La versione candidata per la CI è in `toolchain/versions.mk`; non è il pin ufficiale finché non viene approvata dal fondatore.
+- GNU Make.
+- GNU readelf (GNU binutils).
 
-- Clang
-- LLD (ld.lld)
-- GNU Make
-- GNU readelf
-
-La versione ufficiale della toolchain deve ancora essere fissata; vedere
-[toolchain/README.md](../../toolchain/README.md).
+## Verifica della toolchain candidata
+```sh
+CLANG=clang-23 LLD=ld.lld-23 READELF=readelf tools/check-toolchain.sh
+```
+Il controllo rifiuta versioni Clang/LLD diverse dalla candidata.
 
 ## Compilazione
-
-Dalla root del repository:
-
 ```sh
 make clean
-make
-make verify
+make CLANG=clang-23 LLD=ld.lld-23 READELF=readelf
+make CLANG=clang-23 LLD=ld.lld-23 READELF=readelf verify
 ```
+L'artefatto è `build/kernel.elf`; `build/` non va versionata.
 
-L'artefatto generato è `build/kernel.elf`. La directory `build/` è locale e
-non deve essere versionata.
-
-È possibile indicare esplicitamente gli eseguibili:
-
+## T1 — Verifica canary
 ```sh
-make CLANG=clang LLD=ld.lld READELF=readelf
+CLANG=clang-23 LLD=ld.lld-23 READELF=readelf make verify
 ```
+Controlla ELF64, x86-64, assenza di interprete dinamico, sezione `.text`,
+simbolo globale `_start`, corrispondenza entry point e assenza di segmenti LOAD RWX.
 
-## Ambito della verifica
+## T2 — Riproducibilità
+```sh
+CLANG=clang-23 LLD=ld.lld-23 READELF=readelf SOURCE_DATE_EPOCH=0 tools/test-reproducible-build.sh
+```
+Costruisce in due directory pulite, confronta SHA-256 e byte con `cmp`.
+Gli artefatti restano in `build/t2-a` e `build/t2-b`.
 
-Questo primo target verifica soltanto la compilazione freestanding e la
-produzione di un ELF64 x86-64 senza interprete dinamico. Non è ancora un'immagine
-avviabile: non contiene richieste Limine, configurazione bootloader o output
-seriale. Il boot in QEMU verrà aggiunto dopo aver fissato il contratto Limine.
+## CI
+`.github/workflows/build.yml` esegue T1/T2 su push, PR verso `main` e
+avvio manuale. Archivia log, versioni pacchetto ed ELF per 30 giorni.
+È inizialmente informativa: non modifica la ruleset e non rende obbligatorio
+alcuno status check. Il runner Ubuntu e i pacchetti host non sono ancora
+fissati tramite snapshot immutabile.
+
+## Ambito
+Il canary verifica la pipeline compiler/linker. Non è un'immagine Limine,
+non dimostra un boot reale e non esegue T3, T4 o T5.
