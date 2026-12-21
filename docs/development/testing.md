@@ -14,6 +14,6 @@ make qemu-test
 - T2 confronta due build pulite del canary.
 - T3 avvia l'immagine M1 in QEMU e controlla il marker seriale.
 - T4 verifica che l'harness riconosca l'errore intenzionale del kernel test.
-- `test-libk` compila ed esegue test host isolati delle primitive string/memoria.
+- `test-libk` compila ed esegue test host isolati delle primitive stringa, memoria e formattazione intera.
 
 T5 non è implementato in M1: dipende da IDT/eccezioni in M2.
