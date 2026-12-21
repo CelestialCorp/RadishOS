@@ -26,10 +26,15 @@ SECTIONS
     } :text
 
     . = ALIGN(0x1000);
+    .limine_requests : AT(KERNEL_LMA + (ADDR(.limine_requests) - KERNEL_VMA))
+    {
+        KEEP(*(.limine_requests))
+    } :rodata
+
+    . = ALIGN(0x1000);
     .rodata : AT(KERNEL_LMA + (ADDR(.rodata) - KERNEL_VMA))
     {
         _rodata_start = .;
-        KEEP(*(.limine_requests))
         *(.rodata .rodata.*)
         _rodata_end = .;
     } :rodata
