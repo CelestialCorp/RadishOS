@@ -57,3 +57,31 @@ extern volatile struct limine_paging_mode_request limine_paging_mode_request;
 extern volatile struct limine_memmap_request limine_memmap_request;
 
 #endif
+
+struct limine_framebuffer;
+struct limine_framebuffer_response {
+    uint64_t revision;
+    uint64_t framebuffer_count;
+    struct limine_framebuffer **framebuffers;
+};
+struct limine_framebuffer_request {
+    uint64_t id[4];
+    uint64_t revision;
+    struct limine_framebuffer_response *response;
+};
+struct limine_framebuffer {
+    void *address;
+    uint64_t width, height, pitch;
+    uint16_t bpp;
+    uint8_t memory_model;
+    uint8_t red_mask_size, red_mask_shift;
+    uint8_t green_mask_size, green_mask_shift;
+    uint8_t blue_mask_size, blue_mask_shift;
+    uint8_t unused[7];
+    uint64_t edid_size;
+    void *edid;
+    uint64_t mode_count;
+    void *modes;
+    uint64_t upright_rotation;
+};
+extern volatile struct limine_framebuffer_request limine_framebuffer_request;
