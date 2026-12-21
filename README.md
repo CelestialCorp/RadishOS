@@ -1,14 +1,20 @@
 # RadishOS
 
-RadishOS è un progetto di sistema operativo sperimentale per x86-64.
+RadishOS è un progetto sperimentale di sistema operativo per x86-64.
 
 ## Stato del progetto
 
-È stata avviata la milestone M1 con un primo canary freestanding del kernel.
-La pipeline produce un ELF64 x86-64 usando Clang e LLD; il target non è ancora
-avviabile e non include ancora il protocollo Limine.
+**M0 è in lavorazione e non è ancora chiusa.** Il repository contiene un canary
+freestanding per verificare la pipeline compiler/linker. Il canary produce un
+ELF64 x86-64, ma non è un'immagine avviabile: non implementa il protocollo
+Limine e non rappresenta, da solo, l'avvio di M1.
 
-## Build
+Il lavoro sul canary è stato mantenuto nel branch
+`feature/m1-kernel-canary` per verificare gli strumenti e preparare
+l'integrazione successiva. Questo lavoro esplorativo non dichiara M1 avviata
+né sostituisce i criteri di uscita M0.
+
+## Build del canary
 
 Prerequisiti e istruzioni: [docs/development/build.md](docs/development/build.md).
 
@@ -17,14 +23,21 @@ make
 make verify
 ```
 
-- Documentazione: `docs/`
-- Codice iniziale del kernel: `kernel/`
-- Script linker: `boot/linker/`
-- Informazioni toolchain: `toolchain/README.md`
+La verifica controlla il formato ELF, l'architettura, l'assenza di interprete
+dinamico, il simbolo globale `_start`, la corrispondenza con l'entry point ELF
+e l'assenza di segmenti LOAD contemporaneamente scrivibili ed eseguibili.
 
-La versione ufficiale di LLVM/Clang/LLD resta da fissare esplicitamente.
+- Documentazione: `docs/`
+- Codice canary: `kernel/`
+- Script linker del canary: `boot/linker/`
+- Informazioni toolchain: [toolchain/README.md](toolchain/README.md)
+
+La famiglia LLVM/Clang + LLD è approvata; le versioni ufficiali e il metodo
+ripetibile di pinning restano da fissare. Le versioni installate sull'host non
+devono essere interpretate come pin ufficiale.
 
 ## Contributi e sicurezza
 
-Consulta [AGENTS.md](AGENTS.md). Le guide di contributo e sicurezza verranno
-aggiunte quando saranno definite.
+Consulta [AGENTS.md](AGENTS.md). Le policy M0 di contribuzione e sicurezza
+sono ancora da completare; i documenti mancanti non vanno considerati già
+disponibili solo perché previsti nella struttura futura.
