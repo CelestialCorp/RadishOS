@@ -4,6 +4,6 @@
 #define RADISHOS_NAME "RadishOS"
 #define RADISHOS_VERSION "0.1.0-dev"
 #define RADISHOS_ARCH "x86_64"
-#define RADISHOS_BOOT_STACK_SIZE (64u * 1024u)
+#define RADISHOS_BOOT_STACK_SIZE (64 * 1024)
 
 #endif
