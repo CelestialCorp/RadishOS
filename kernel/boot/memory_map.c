@@ -31,32 +31,49 @@ kernel_error_t memory_map_init(void)
     if (response->entry_count > KERNEL_MEMORY_MAP_MAX_ENTRIES)
         return KERNEL_ERROR_CAPACITY;
 
-    region_count = 0;
-    usable_bytes = 0;
+    /*
+     * Validate and calculate before publishing any entries. A malformed
+     * response must never leave a partially visible normalized map.
+     */
+    uint64_t total_usable = 0;
     for (uint64_t i = 0; i < response->entry_count; ++i) {
-        struct limine_memmap_entry *entry = response->entries[i];
+        const struct limine_memmap_entry *entry = response->entries[i];
         if (entry == 0 || entry->length == 0 ||
             entry->base > UINT64_MAX - entry->length)
             return KERNEL_ERROR_CORRUPT_DATA;
 
-        memory_region_type_t type = translate_type(entry->type);
-        regions[region_count++] = (memory_region_t) {
-            .base = entry->base, .length = entry->length, .type = type
-        };
-        if (type == MEMORY_REGION_USABLE) {
-            if (usable_bytes > UINT64_MAX - entry->length)
+        if (translate_type(entry->type) == MEMORY_REGION_USABLE) {
+            if (total_usable > UINT64_MAX - entry->length)
                 return KERNEL_ERROR_OVERFLOW;
-            usable_bytes += entry->length;
+            total_usable += entry->length;
         }
     }
+
+    for (uint64_t i = 0; i < response->entry_count; ++i) {
+        const struct limine_memmap_entry *entry = response->entries[i];
+        regions[i] = (memory_region_t) {
+            .base = entry->base,
+            .length = entry->length,
+            .type = translate_type(entry->type)
+        };
+    }
+
+    region_count = (size_t)response->entry_count;
+    usable_bytes = total_usable;
     return KERNEL_OK;
 }
 
-size_t memory_map_count(void) { return region_count; }
+size_t memory_map_count(void)
+{
+    return region_count;
+}
 
 const memory_region_t *memory_map_get(size_t index)
 {
     return index < region_count ? &regions[index] : 0;
 }
 
-uint64_t memory_map_total_usable_bytes(void) { return usable_bytes; }
+uint64_t memory_map_total_usable_bytes(void)
+{
+    return usable_bytes;
+}
