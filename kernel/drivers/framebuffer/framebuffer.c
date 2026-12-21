@@ -1,6 +1,6 @@
 #include "framebuffer.h"
 
-#include "kernel/boot/limine_requests.h"
+#include "boot/limine_requests.h"
 
 bool framebuffer_init(framebuffer_info_t *info)
 {
