@@ -9,6 +9,11 @@ Libreria freestanding, senza dipendenze dalla libc dell'host.
 - `assert.h`: `KASSERT` e percorso di fallimento verso kernel panic.
 
 Le funzioni usano il prefisso `k` per evitare di esportare accidentalmente
-simboli che collidono con la libc o con builtins del compilatore. Test host
-dedicati verranno collegati al target test quando la suite host M1 sarà
-integrata; il kernel compila queste unità con `-ffreestanding -fno-builtin`.
+simboli che collidono con la libc o con builtins del compilatore. Le unità
+sono compilate nel kernel con `-ffreestanding -fno-builtin`; i test host
+isolano le primitive stringa e memoria in un eseguibile separato.
+
+Le API non definiscono semantiche per puntatori nulli non validi o regioni
+non accessibili: il chiamante deve fornire intervalli validi. `kmemcpy`
+richiede intervalli non sovrapposti; usare una futura API memmove quando
+sarà introdotta, senza presumere che memcpy gestisca la sovrapposizione.
