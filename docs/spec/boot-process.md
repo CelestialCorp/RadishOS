@@ -96,13 +96,13 @@ Il percorso di log minimo deve poter segnalare:
 
 1. Limine carica l'immagine kernel e prepara le risposte richieste.
 2. L'entry assembly riceve il controllo usando lo stack e lo stato CPU garantiti dal protocollo.
-3. Il kernel stabilisce uno stack proprio, installa una GDT propria e valida le risposte Limine prima di dereferenziarle.
-4. Il kernel copia/consuma le informazioni necessarie dalle strutture che si trovano in memoria reclaimable.
-5. Il kernel inizializza il percorso seriale di diagnostica.
-6. Il kernel registra le informazioni essenziali di boot e la mappa di memoria.
-7. Il kernel segnala il completamento dell'inizializzazione minima e resta in uno stato controllato.
+3. L'entry M1 stabilisce lo stack proprio, mantenendo gli interrupt disabilitati.
+4. Il kernel inizializza la seriale e valida le risposte Limine per bootloader, HHDM, paging mode e memory map.
+5. Nome/versione bootloader e tutte le entry della memory map vengono copiate in buffer statici kernel; nessun puntatore alle risposte viene conservato nell'interfaccia normalizzata.
+6. Il kernel non libera memoria bootloader-reclaimable e non cambia la GDT iniziale in M1; ciò evita di riutilizzare pagine mentre la GDT può ancora risiedervi. La GDT propria e il relativo handoff diventano prerequisiti espliciti prima di qualunque reclaim futuro.
+7. Il kernel registra i metadati validati e resta in uno stato controllato.
 
-Questa sequenza è un obiettivo di implementazione M1, non una descrizione del canary attuale. L'installazione di una IDT completa resta parte di M2.
+Questa sequenza descrive il percorso M1 consolidato. L'installazione della GDT propria e di una IDT completa, insieme alle eccezioni, resta assegnata a M2; fino ad allora M1 non libera memoria reclaimable e non abilita interrupt.
 
 ## Criteri di verifica
 
