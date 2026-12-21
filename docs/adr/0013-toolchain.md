@@ -19,11 +19,13 @@ digest o sistema di distribuzione.
 pin approvato. È una release upstream del 15 dicembre 2026 che include Clang
 e LLD e pubblica pacchetti Linux x86-64 con digest SHA-256.
 
-La candidata è in `toolchain/versions.mk`. La CI usa i pacchetti LLVM apt
-per Ubuntu 24.04 e verifica che Clang e LLD riportino esattamente 23.1.8.
-Il digest registrato riguarda l'archivio upstream, non i pacchetti apt.
-Compatibilità con RadishOS non ancora dimostrata finché il workflow non
-completa T1/T2.
+La candidata è in `toolchain/versions.mk`. Per Ubuntu 24.04 la CI installa
+le versioni apt esatte di clang-23, lld-23, binutils e Make registrate nello
+stesso file; controlla inoltre che Clang e LLD riportino 23.1.8. Il digest
+registrato riguarda l'archivio upstream, non i pacchetti apt.
+Compatibilità con RadishOS è stata verificata dal workflow T1/T2 sul commit
+`bf58f2ff164402d899439a01d644a431a0e8e8b0`; il lock apt è una baseline
+candidata e resta soggetto ad approvazione.
 
 ## Dettagli aperti
 - Approvazione o rifiuto della candidata 23.1.8.

@@ -25,7 +25,17 @@ jobs:
           curl -fsSL https://apt.llvm.org/llvm-snapshot.gpg.key | gpg --dearmor | sudo tee /usr/share/keyrings/llvm-archive-keyring.gpg >/dev/null
           echo "deb [signed-by=/usr/share/keyrings/llvm-archive-keyring.gpg] https://apt.llvm.org/noble/ llvm-toolchain-noble-23 main" | sudo tee /etc/apt/sources.list.d/llvm-23.list >/dev/null
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends clang-23 lld-23 binutils make
+          LLVM_DEB_VERSION="$(sed -n 's/^LLVM_DEB_VERSION := //p' toolchain/versions.mk)"
+          HOST_BINUTILS_DEB_VERSION="$(sed -n 's/^HOST_BINUTILS_DEB_VERSION := //p' toolchain/versions.mk)"
+          HOST_MAKE_DEB_VERSION="$(sed -n 's/^HOST_MAKE_DEB_VERSION := //p' toolchain/versions.mk)"
+          test -n "$LLVM_DEB_VERSION"
+          test -n "$HOST_BINUTILS_DEB_VERSION"
+          test -n "$HOST_MAKE_DEB_VERSION"
+          sudo apt-get install -y --no-install-recommends \
+            "clang-23=$LLVM_DEB_VERSION" \
+            "lld-23=$LLVM_DEB_VERSION" \
+            "binutils=$HOST_BINUTILS_DEB_VERSION" \
+            "make=$HOST_MAKE_DEB_VERSION"
       - name: Verify candidate toolchain version
         env:
           CLANG: clang-23
