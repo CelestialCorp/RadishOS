@@ -1,6 +1,6 @@
 # ADR 0013 — Toolchain LLVM/Clang + LLD
 
-- **Stato:** Accepted in principle — famiglia approvata; versioni esatte da fissare.
+- **Stato:** Accepted.
 - **Data:** 2026-12-19
 - **Autorità:** approvazione esplicita del fondatore.
 - **Milestone:** M0 (decisione e pinning); M1 (integrazione build).
@@ -13,7 +13,7 @@ RadishOS richiede una toolchain freestanding per il target iniziale x86-64. La s
 
 Adottare **LLVM/Clang + LLD**. Le versioni esatte devono essere fissate.
 
-Questa decisione approva la famiglia degli strumenti, non un numero di versione specifico, un'immagine container, un digest o un particolare sistema di distribuzione.
+Lo stato Accepted riguarda esclusivamente la famiglia degli strumenti. Non approva un numero di versione specifico, un'immagine container, un digest o un particolare sistema di distribuzione.
 
 ## Dettagli ancora aperti
 
@@ -35,4 +35,4 @@ La proposta di registrare versione esatta, digest dell'ambiente e hash dell'arte
 ## Evidenze
 
 - Approvazione del fondatore nel contesto di progetto RadishOS, 2026-12-19.
-- La presenza di Clang 17.0.0 e LLD 17.0.0 in un precedente ambiente di test è informazione ambientale, non pin approvato.
+- La presenza di Clang/LLD 17.0.0 e 17.0.6 in precedenti ambienti di test è informazione ambientale, non pin approvato.
