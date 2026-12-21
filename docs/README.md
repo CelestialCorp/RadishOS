@@ -22,9 +22,12 @@ Questa directory raccoglie specifiche, decisioni architetturali (ADR), roadmap e
 ## Guide disponibili
 
 - [Convenzioni di codice](development/coding-style.md).
-- [Build del kernel canary](development/build.md).\n- [Build e avvio QEMU](development/run-qemu.md) — harness M1 in verifica.\n
+- [Build del kernel](development/build.md).\n- [Build e avvio QEMU](development/run-qemu.md).
+- [Test M1](development/testing.md).\n
 - [Toolchain](../toolchain/README.md).
 - [Responsabilità del kernel](../kernel/README.md).
+- [Boot info e memory map](../kernel/boot/README.md).
+- [Libreria kernel](../libk/README.md).
 
 ## Sezioni future
 
