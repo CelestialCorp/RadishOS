@@ -19,7 +19,7 @@ Prima di implementare il boot, il repository deve registrare:
 - versione/commit del bootloader Limine utilizzato nei test;
 - hash degli artefatti di bootloader eventualmente vendorizzati.
 
-La revisione di base non deve essere dedotta dalla versione del bootloader. La specifica deve essere fissata a un commit immutabile.
+La revisione di base non deve essere dedotta dalla versione del bootloader. La specifica deve essere fissata a un commit immutabile. Il commit della specifica non è ancora stato fissato in questo documento: non si attribuisce quindi un hash non verificato.
 
 ## Richieste del protocollo
 
@@ -37,28 +37,35 @@ Ogni richiesta deve:
 
 ELF64 x86-64 è una scelta di progetto prevista dal canary, non un requisito universale imposto dal protocollo Limine.
 
-La proposta architetturale da validare è un kernel non rilocabile collocato nella higher half, a partire da un indirizzo virtuale non inferiore a `0xffffffff80000000`. Il linker script corrente a indirizzo fisico/virtuale basso non soddisfa ancora questo contratto e non va riutilizzato come linker script di boot senza una revisione.
+**Proposta architetturale raccomandata:** kernel non rilocabile collegato direttamente nella higher half, con indirizzi virtuali del kernel a partire da `0xffffffff80000000`. Il bootloader deve caricare l'immagine secondo il contratto di indirizzamento della specifica Limine fissata. Non si introduce un relocation slide del kernel nella prima implementazione.
+
+Questa proposta separa nettamente il canary attuale (link a indirizzo basso) dall'immagine di boot M1. Il linker script corrente non deve essere riutilizzato per l'immagine Limine senza una revisione completa.
 
 Il linker script per il boot deve:
 - separare segmenti e permessi di codice, dati read-only e dati scrivibili;
 - evitare segmenti RWX;
 - mantenere le sezioni delle richieste Limine;
-- definire esplicitamente gli indirizzi virtuali e i load address;
+- definire esplicitamente gli indirizzi virtuali e i load address compatibili con il protocollo;
 - essere verificato sui program header dell'ELF prodotto.
 
 Il supporto NX e i permessi dei segmenti devono essere trattati come requisiti del contratto, non come assunzioni implicite.
 
-## Stato iniziale della CPU
+## Stato iniziale della CPU e passaggio di controllo
 
-La entry assembly deve dipendere esclusivamente dalle garanzie dichiarate dalla revisione Limine fissata. Non deve presumere che IDT, TSS o altri stati non garantiti siano già inizializzati.
+L'entry assembly deve dipendere esclusivamente dalle garanzie dichiarate dalla revisione Limine fissata. Non deve presumere che IDT, TSS o altri stati non garantiti siano già inizializzati.
+
+Il contratto di handoff deve esplicitare almeno:
+- **Stack:** usare lo stack iniziale fornito dal bootloader secondo la specifica e, se necessario, richiederne la dimensione tramite la feature prevista. Non assumere uno stack arbitrario né sovrascriverlo prima di aver predisposto uno stack di proprietà del kernel.
+- **GDT:** non conservare riferimenti a una GDT collocata in memoria reclaimable del bootloader. Installare una GDT di proprietà del kernel prima di consentire il riuso di tale memoria.
+- **IDT:** trattare lo stato dell'IDT come non garantito; installare una IDT valida nella milestone M2 prima di abilitare interrupt o dipendere da gestori di eccezione.
+- **Risposte Limine:** identificare quali strutture e buffer risiedono in memoria reclaimable. Copiare o consumare tutte le informazioni necessarie prima di restituire tali regioni all'allocatore fisico.
+- **ABI:** mantenere lo stack allineato secondo l'ABI x86-64 prima di chiamare codice C.
 
 Il kernel deve stabilire il proprio ambiente di esecuzione prima di chiamare codice C:
-- stack iniziale valido e allineato secondo ABI;
+- stack valido e allineato secondo ABI;
 - direzione di esecuzione e simbolo di ingresso definiti dal linker;
 - disciplina esplicita per interrupt e stato CPU;
 - nessun uso di floating point/SIMD nella fase di handoff, salvo inizializzazione esplicita e contratto ABI verificato.
-
-La dimensione dello stack iniziale deve essere una richiesta/parametro esplicito, non un valore casuale o implicito.
 
 ## Paginazione e memoria
 
@@ -70,7 +77,7 @@ Il kernel non deve assumere:
 - che tutti i tipi di memoria siano equivalenti;
 - che il framebuffer sia sempre disponibile.
 
-La mappa di memoria deve essere interpretata secondo i tipi definiti dalla revisione di protocollo adottata. Ogni regione deve conservare il proprio tipo e le proprie restrizioni.
+La mappa di memoria deve essere interpretata secondo i tipi definiti dalla revisione di protocollo adottata. Le regioni marcate reclaimable dal bootloader possono essere riutilizzate solo dopo che il kernel ha smesso di dipendere da ogni oggetto collocato al loro interno.
 
 ## Diagnostica
 
@@ -88,21 +95,24 @@ Il percorso di log minimo deve poter segnalare:
 ## Sequenza di avvio prevista per M1
 
 1. Limine carica l'immagine kernel e prepara le risposte richieste.
-2. L'entry assembly riceve il controllo e stabilisce lo stack previsto.
-3. Il kernel valida le risposte Limine prima di dereferenziarle.
-4. Il kernel inizializza il percorso seriale di diagnostica.
-5. Il kernel registra le informazioni essenziali di boot e la mappa di memoria.
-6. Il kernel segnala il completamento dell'inizializzazione minima e resta in uno stato controllato.
+2. L'entry assembly riceve il controllo usando lo stack e lo stato CPU garantiti dal protocollo.
+3. Il kernel stabilisce uno stack proprio, installa una GDT propria e valida le risposte Limine prima di dereferenziarle.
+4. Il kernel copia/consuma le informazioni necessarie dalle strutture che si trovano in memoria reclaimable.
+5. Il kernel inizializza il percorso seriale di diagnostica.
+6. Il kernel registra le informazioni essenziali di boot e la mappa di memoria.
+7. Il kernel segnala il completamento dell'inizializzazione minima e resta in uno stato controllato.
 
-Questa sequenza è un obiettivo di implementazione M1, non una descrizione del canary attuale.
+Questa sequenza è un obiettivo di implementazione M1, non una descrizione del canary attuale. L'installazione di una IDT completa resta parte di M2.
 
 ## Criteri di verifica
 
-- [ ] Commit della specifica e revisione Limine fissati.
-- [ ] ELF e linker script coerenti con il layout higher-half approvato.
+- [ ] Commit immutabile della specifica e revisione Limine fissati.
+- [ ] Layout non rilocabile higher-half approvato e linker script coerente.
 - [ ] Delimitatori di richiesta presenti e mantenuti nel binario; nessuna sezione `.limine_reqs`.
 - [ ] Program header senza segmenti RWX.
-- [ ] Stack iniziale esplicito e validato.
+- [ ] Stack iniziale usato secondo protocollo e stack kernel predisposto prima del riuso di memoria reclaimable.
+- [ ] GDT di proprietà del kernel installata prima del riuso della memoria bootloader che la ospita.
+- [ ] Risposte Limine copiate/consumate prima del riuso delle relative regioni reclaimable.
 - [ ] Modalità di paging richiesta e risposta verificata.
 - [ ] Mappa di memoria e HHDM trattati secondo il protocollo.
 - [ ] Framebuffer opzionale e seriale implementata dal kernel.
@@ -111,9 +121,9 @@ Questa sequenza è un obiettivo di implementazione M1, non una descrizione del c
 ## Questioni aperte
 
 - Approvazione della base revision 6 e del commit esatto della specifica.
-- Approvazione del layout higher-half e dei dettagli del linker script.
-- Dimensione dello stack iniziale.
+- Approvazione del layout non rilocabile higher-half.
+- Dimensione dello stack iniziale da richiedere.
 - Configurazione QEMU e versione Limine da fissare.
 - Eventuali richieste Limine aggiuntive strettamente necessarie a M1.
 
-Nessuna di queste proposte diventa decisione architetturale finché non viene approvata e registrata in un ADR.
+Nessuna di queste proposte diventa decisione architetturale finché il fondatore non la approva e viene registrata in un ADR.
