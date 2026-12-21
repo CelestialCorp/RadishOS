@@ -34,6 +34,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             "clang-23=$LLVM_DEB_VERSION" \
             "lld-23=$LLVM_DEB_VERSION" \
+            "llvm-23=$LLVM_DEB_VERSION" \
             "binutils=$HOST_BINUTILS_DEB_VERSION" \
             "make=$HOST_MAKE_DEB_VERSION" \
             gcc nasm mtools xorriso qemu-system-x86
@@ -59,7 +60,7 @@ jobs:
             echo "Commit: $(git rev-parse HEAD)"
             echo "Runner: $(uname -a)"
             echo "Package versions:"
-            dpkg-query -W -f='${Package}=${Version}\n' clang-23 lld-23 binutils make gcc nasm mtools xorriso qemu-system-x86
+            dpkg-query -W -f='${Package}=${Version}\n' clang-23 lld-23 llvm-23 binutils make gcc nasm mtools xorriso qemu-system-x86
             echo
             echo "=== Toolchain ==="
             bash tools/check-toolchain.sh
