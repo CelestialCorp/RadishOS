@@ -1,0 +1,9 @@
+#ifndef RADISHOS_KERNEL_CONFIG_H
+#define RADISHOS_KERNEL_CONFIG_H
+
+#define RADISHOS_NAME "RadishOS"
+#define RADISHOS_VERSION "0.1.0-dev"
+#define RADISHOS_ARCH "x86_64"
+#define RADISHOS_BOOT_STACK_SIZE (64u * 1024u)
+
+#endif
