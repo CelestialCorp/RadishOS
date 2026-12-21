@@ -4,6 +4,7 @@
 #include "boot/memory_map.h"
 #include "debug/format.h"
 #include "debug/log.h"
+#include "drivers/framebuffer/framebuffer.h"
 #include "debug/serial.h"
 #include "panic.h"
 
@@ -72,6 +73,19 @@ void kernel_main(void)
     serial_write("\n[INFO] Paging mode: ");
     kprint_u64(info->paging_mode);
     serial_write("\n");
+
+    framebuffer_info_t framebuffer;
+    if (framebuffer_init(&framebuffer)) {
+        serial_write("[INFO] Framebuffer: ");
+        kprint_u64(framebuffer.width);
+        serial_write("x");
+        kprint_u64(framebuffer.height);
+        serial_write("x");
+        kprint_u64(framebuffer.bpp);
+        serial_write("\n");
+    } else {
+        log_info("No usable framebuffer response; serial remains primary");
+    }
 
     if (memory_map_count() == 0 || memory_map_get(0) == 0) {
 #if defined(RADISHOS_QEMU_TEST)
