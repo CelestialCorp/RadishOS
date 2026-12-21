@@ -26,15 +26,23 @@ $(BUILD_DIR)/kernel.o: kernel/kernel.c | $(BUILD_DIR)
 $(BUILD_DIR)/kernel.elf: $(BUILD_DIR)/entry.o $(BUILD_DIR)/kernel.o boot/linker/kernel.ld
 	$(LLD) $(LDFLAGS) -o $@ $(BUILD_DIR)/entry.o $(BUILD_DIR)/kernel.o
 
+# Validate the canary's actual entry contract, not just its ELF class/machine.
+# This is a pipeline canary only; it is not the Limine higher-half image.
 verify: $(BUILD_DIR)/kernel.elf
 	$(READELF) -h $< | grep -Eq 'Class:[[:space:]]+ELF64'
 	$(READELF) -h $< | grep -Eq 'Machine:[[:space:]]+Advanced Micro Devices X86-64'
 	! $(READELF) -l $< | grep -q INTERP
+	$(READELF) -SW $< | grep -Eq '[[:space:]]\.text[[:space:]]'
+	$(READELF) -Ws $< | awk '$$8 == "_start" && $$4 == "FUNC" && $$5 == "GLOBAL" { print "0x" $$2; found = 1 } END { if (!found) exit 1 }' > $(BUILD_DIR)/entry-symbol.txt
+	$(READELF) -h $< | awk '/Entry point address:/ { print $$4 }' > $(BUILD_DIR)/entry-header.txt
+	test "$$(cat $(BUILD_DIR)/entry-symbol.txt)" = "$$(cat $(BUILD_DIR)/entry-header.txt)"
+	$(READELF) -lW $< | awk '$$1 == "LOAD" { flags = ""; for (i = 7; i <= NF; i++) flags = flags $$i; if (flags ~ /W/ && flags ~ /E/) bad = 1 } END { exit bad }'
 	@echo "ELF verification: PASS"
 
 toolchain-info:
 	$(CLANG) --version
 	$(LLD) --version
+	$(READELF) --version
 
 clean:
 	rm -rf $(BUILD_DIR)
