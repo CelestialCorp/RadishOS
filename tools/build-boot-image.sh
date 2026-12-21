@@ -25,7 +25,7 @@ if [[ ! -f "$LIMINE_ARCHIVE" ]]; then
 fi
 echo "$LIMINE_SHA256  $LIMINE_ARCHIVE" | sha256sum --check -
 
-if [[ ! -x "$LIMINE_SOURCE/limine" ]]; then
+if [[ -z "$(find "$LIMINE_SOURCE" -type f -name limine -perm -u+x -print -quit 2>/dev/null)" ]]; then
     rm -rf "$LIMINE_SOURCE"
     tar -xzf "$LIMINE_ARCHIVE" -C "$THIRD_PARTY_DIR"
     test -d "$LIMINE_SOURCE"
