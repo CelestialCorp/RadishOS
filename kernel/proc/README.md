@@ -4,7 +4,7 @@ M4 provides kernel-mode task/thread bookkeeping and a single-CPU scheduler. This
 
 ## Ownership boundaries
 
-- task.*: task identity, address-space reference and owned-thread membership.
+- task.*: task identity, reference-counted lifetime, address-space reference and owned-thread membership.
 - thread.*: thread state, entry point, kernel stack and per-thread architecture state.
 - context.*: C-visible context contract and switch orchestration.
 - scheduler.*: ready queue, current/idle selection, yield and timer preemption.
