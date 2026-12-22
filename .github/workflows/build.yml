@@ -94,7 +94,7 @@ jobs:
             grep -Fq '0017-cpu-baseline.md' docs/adr/README.md
             grep -Fq 'OVMF_CODE_4M.fd' boot/limine/README.md
             grep -Fq 'Stato: COMPLETATA' docs/roadmap/m1-boot.md
-            find tools -type f -name '*.sh' -exec bash -n {} \\;
+            find tools -type f -name "*.sh" -print0 | xargs -0 -r -n1 bash -n
             python3 -c 'import ast, pathlib; [ast.parse(p.read_text()) for p in pathlib.Path("tools/test").glob("*.py")]'
             echo
             echo "=== Source format ==="
