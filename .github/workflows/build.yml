@@ -28,16 +28,18 @@ jobs:
           LLVM_DEB_VERSION="$(sed -n 's/^LLVM_DEB_VERSION := //p' toolchain/versions.mk)"
           HOST_BINUTILS_DEB_VERSION="$(sed -n 's/^HOST_BINUTILS_DEB_VERSION := //p' toolchain/versions.mk)"
           HOST_MAKE_DEB_VERSION="$(sed -n 's/^HOST_MAKE_DEB_VERSION := //p' toolchain/versions.mk)"
+          OVMF_DEB_VERSION="$(sed -n 's/^OVMF_DEB_VERSION := //p' toolchain/versions.mk)"
           test -n "$LLVM_DEB_VERSION"
           test -n "$HOST_BINUTILS_DEB_VERSION"
           test -n "$HOST_MAKE_DEB_VERSION"
+          test -n "$OVMF_DEB_VERSION"
           sudo apt-get install -y --no-install-recommends \
             "clang-23=$LLVM_DEB_VERSION" \
             "lld-23=$LLVM_DEB_VERSION" \
             "llvm-23=$LLVM_DEB_VERSION" \
             "binutils=$HOST_BINUTILS_DEB_VERSION" \
             "make=$HOST_MAKE_DEB_VERSION" \
-            gcc nasm mtools xorriso qemu-system-x86 ovmf
+            gcc nasm mtools xorriso qemu-system-x86 ovmf "ovmf=$OVMF_DEB_VERSION"
       - name: Verify pinned toolchain version
         env:
           CLANG: clang-23
