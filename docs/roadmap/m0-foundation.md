@@ -1,6 +1,6 @@
 # M0 — Fondazioni
 
-**Stato:** chiusura candidata; non dichiarare completata finché T1/T2 non passano sul commit finale e l'audit di repository non è aggiornato.
+**Stato:** gate tecnici superati sul commit bc11ae1425a7ff29264f210e23ea790892ec81ee; resta da ripetere CI sul commit finale dopo questo aggiornamento documentale.
 
 ## Obiettivo
 
@@ -43,11 +43,11 @@ Stabilire i contratti architetturali, le decisioni, le policy e la toolchain nec
 - [x] Toolchain iniziale fissata a LLVM/Clang/LLD 23.1.8 e pacchetti esatti registrati.
 - [x] Contratto Limine e layout iniziale approvati e riferiti a commit immutabile.
 - [x] T1/T2 formalizzati come gate M0.
-- [ ] T1 e T2 PASS sul commit finale della chiusura, con log, versioni e SHA-256 allegati.
+- [x] T1 e T2 PASS sul commit bc11ae1425a7ff29264f210e23ea790892ec81ee; log, versioni e SHA-256 allegati. La CI va ripetuta sul commit finale documentale.
 - [x] T3–T5 allocati alle milestone dipendenti; T5 resta M2.
 - [x] Matrice IRQ/MMIO/DMA non dichiara isolamento DMA non dimostrato.
 - [x] Review interna documentata e protezione main verificata.
-- [ ] CI finale verificata sul commit esatto; nessun esito è dedotto da run storiche.
+- [ ] CI finale verificata sul commit esatto della chiusura documentale; nessun esito è dedotto da run storiche.
 
 ## Limiti espliciti e rinvii
 
@@ -71,6 +71,10 @@ Stabilire i contratti architetturali, le decisioni, le policy e la toolchain nec
 ### Regressione verifier
 
 Nei run 51019531674 (push) e 51019539499 (PR), il verifier aveva un falso positivo: la regex del registro x87 st intercettava la sottostringa st del mnemonico test. La correzione è stata introdotta nel commit 5c4c2ca5c1e9125c7302074e0d4468ff59091e37. In seguito il controllo è stato esteso a tutti i mnemonici che iniziano con f e alle fixture negative SIMD, x87 e PT_INTERP. La verifica locale precedente era su Clang/LLD 17; la CI finale con 23.1.8 è obbligatoria.
+
+### Verifica CI M0/M1 — 22 dicembre 2026
+
+Run push 51022736988: SUCCESS sul commit `bc11ae1425a7ff29264f210e23ea790892ec81ee`. Toolchain LLVM/Clang/LLD 23.1.8 PASS; T1 PASS; controllo negativo T1 PASS; T2 PASS con SHA-256 identico `8b189dadb07187b64e0e6b727fc9b642ff7bb9cb60ca36a0867e0ff1d1bea4b0` per entrambe le build. Verifica ELF PASS per kernel-boot, kernel-test e kernel-negative. Fixture negative SIMD, x87 e PT_INTERP tutte rifiutate. Test host libk string/memory/format PASS. QEMU positivo PASS (exit 33, marker RADISHOS:BOOT:PASS); negativo PASS (exit 35, marker RADISHOS:BOOT:FAIL:INJECTED). Artifact `radishos-m1-boot-evidence`, ID 17532071990. Questo run precede l'ultimo aggiornamento documentale e deve essere ripetuto sul commit finale.
 
 ### M1 storico
 
