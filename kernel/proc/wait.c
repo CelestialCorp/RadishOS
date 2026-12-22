@@ -29,6 +29,10 @@ bool wait_queue_wait(wait_queue_t *queue)
 {
     if(queue==0 || thread_current()==0)return false;
     irq_flags_t flags=irq_save();
+    if((flags&(1ull<<9))==0 || !scheduler_is_started()){
+        irq_restore(flags);
+        return false;
+    }
     wait_queue_block_current_locked(queue);
     irq_restore(flags);
     return true;
