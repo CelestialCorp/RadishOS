@@ -17,7 +17,7 @@ Out of scope: user-mode mappings, demand paging, copy-on-write, swap, slab, proc
 
 ## Technical contract
 
-The implementation follows accepted ADR 0008 (higher-half ELF) and ADR 0017 (four-level paging; NX optional). PMM uses a bitmap sized from the memory map, with metadata stored in usable RAM and excluded from allocation. It reserves the first MiB and linked kernel physical image. Paging retains Limine's active CR3 and creates supervisor-only 4 KiB mappings. VMM only allocates virtual pages after the end of the HHDM span and before the kernel image base, and only maps PMM-owned frames. HHDM is used for page-table access. Address spaces share the upper half and start with an empty lower half. Page faults are fatal in M3. The bootstrap heap allocates contiguous PMM pages through HHDM.
+The implementation follows accepted ADR 0008 (higher-half ELF) and ADR 0017 (four-level paging; NX optional). PMM uses a bitmap sized from the memory map, with metadata stored in usable RAM and excluded from allocation. It reserves the first MiB and linked kernel physical image. Paging retains Limine's active CR3 and creates supervisor-only 4 KiB mappings; user and global-page flags are rejected. VMM only allocates virtual pages after the end of the HHDM span and before the kernel image base, and only maps PMM-owned frames. HHDM is used for page-table access. Address spaces share the upper half and start with an empty lower half; only software-owned lower-half page-table trees are reclaimed on destroy, never leaf data frames. Page faults are fatal in M3. The bootstrap heap allocates contiguous PMM pages through HHDM.
 
 ## Files
 
@@ -39,7 +39,7 @@ The implementation follows accepted ADR 0008 (higher-half ELF) and ADR 0017 (fou
 - PMM: aligned allocation, contiguous allocation, free, duplicate-free rejection, and free-page accounting.
 - HHDM: physical-to-virtual-to-physical round trip and rejection of non-HHDM kernel virtual addresses.
 - Paging/VMM: map, translate, unmap, frame ownership, supervisor-only permissions, and rejection of HHDM/reserved ranges.
-- Address spaces: create, kernel-half inheritance, empty lower half, CR3 switch and restore, destroy.
+- Address spaces: create, kernel-half inheritance, empty lower half, forged-root rejection, active-root destroy rejection, private lower-half mapping, CR3 switch/restore, and teardown without freeing leaf frames.
 - Heap: multi-page allocation, write/read, and release.
 - Fault policy: unhandled vector 14 must report CR2 and enter panic.
 - CI: pinned Clang/LLD build, existing host tests, QEMU BIOS and UEFI, plus all M1/M2 regressions.

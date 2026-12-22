@@ -36,14 +36,16 @@ static bool free_table_children(uint64_t physical, unsigned int level)
 }
 bool address_space_create(address_space_t *space)
 {
-    if (space == 0 || !pmm_is_initialized() || x86_paging_current_root() == 0)
+    uint64_t current_physical = x86_paging_current_root_phys();
+    uint64_t *current = x86_paging_current_root();
+    if (space == 0 || !pmm_is_initialized() || current == 0 ||
+        !x86_paging_root_is_valid(current_physical))
         return false;
     space->valid = false;
     uint64_t physical = pmm_alloc_page();
     if (physical == 0) return false;
     uint64_t *root = (uint64_t *)x86_hhdm_phys_to_virt(physical);
     if (root == 0) { (void)pmm_free_page(physical); return false; }
-    uint64_t *current = x86_paging_current_root();
     for (uint32_t i = 0; i < 256u; ++i) root[i] = 0;
     for (uint32_t i = 256u; i < 512u; ++i) root[i] = current[i];
     space->root_physical = physical;

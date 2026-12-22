@@ -104,7 +104,7 @@ bool x86_paging_map_in_root(uint64_t *root, uint64_t virtual_address,
                             uint64_t physical_address, uint64_t flags)
 {
     const uint64_t allowed = X86_PAGE_WRITE | X86_PAGE_USER |
-        X86_PAGE_WRITE_THROUGH | X86_PAGE_CACHE_DISABLE | X86_PAGE_GLOBAL |
+        X86_PAGE_WRITE_THROUGH | X86_PAGE_CACHE_DISABLE |
         X86_PAGE_NO_EXECUTE;
     if (!initialized || !canonical(virtual_address) ||
         (virtual_address & 0xfffull) != 0 ||

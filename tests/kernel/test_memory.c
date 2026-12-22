@@ -67,6 +67,13 @@ void kernel_memory_test_run(void)
         .root_virtual = x86_paging_current_root(),
         .valid = true
     };
+    address_space_t forged = {
+        .root_physical = 0x400000000000ull,
+        .root_virtual = (uint64_t *)(uintptr_t)0xffff800040000000ull,
+        .valid = true
+    };
+    require(!address_space_switch(&forged), 0x53u);
+    require(!address_space_destroy(&space), 0x5bu);
     require(address_space_switch(&space), 0x4fu);
     require(x86_paging_current_root_phys() == space.root_physical, 0x50u);
     uint64_t secondary_frame = pmm_alloc_page();
