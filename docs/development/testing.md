@@ -23,4 +23,4 @@ T5 non è implementato in M1: dipende da IDT/eccezioni in M2.
 
 Le run 51026485206 e 51026496341 sul commit `086bc0bcf029283f4f2da94c022e2ad666db39b2` hanno confermato T3/T4 BIOS PASS, ma UEFI FAIL prima del boot: il percorso `/usr/share/OVMF/OVMF_CODE.fd` non esisteva nel runner.
 
-Lo script è stato corretto per cercare `OVMF_CODE*.fd` nei percorsi standard, mantenendo l'override `OVMF_CODE`. Il pacchetto OVMF e i pacchetti host usati per la build sono stati fissati in `toolchain/versions.mk`. La CI sul commit che contiene queste correzioni deve ancora essere eseguita: UEFI resta NOT VERIFIED fino a una run PASS con log seriale e artefatto.
+Lo script è stato corretto per usare la coppia OVMF `OVMF_CODE_4M.fd`/`OVMF_VARS_4M.fd`, con copia scrivibile delle variabili. I pacchetti OVMF e host sono fissati in `toolchain/versions.mk`. La verifica successiva sul commit `3ee032cc3c91d5ab05bbc20a5245db45d3461d3b` ha superato sia push run `51031023831` sia PR run `51031038875`: T1/T2, verifiche ELF, test host, T3/T4 BIOS e T3 UEFI PASS. L'artefatto CI ID `17535572541` contiene i log seriali e l'evidenza firmware.
