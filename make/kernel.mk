@@ -51,7 +51,7 @@ $(BUILD_DIR)/m1/%.o: %.c | $(BUILD_DIR)
 
 $(BUILD_DIR)/m1/kernel/boot/entry.o: kernel/boot/entry.S | $(BUILD_DIR)
 	@mkdir -p $(dir $@)
-	$(CLANG) --target=x86_64-unknown-none-elf -march=x86-64 -c $< -o $@
+	$(CLANG) $(BOOT_ASFLAGS) -c $< -o $@
 
 $(BUILD_DIR)/m1/kernel/arch/x86_64/cpu/interrupt-stubs.o: kernel/arch/x86_64/cpu/interrupts.S | $(BUILD_DIR)
 	@mkdir -p $(dir $@)
@@ -59,7 +59,7 @@ $(BUILD_DIR)/m1/kernel/arch/x86_64/cpu/interrupt-stubs.o: kernel/arch/x86_64/cpu
 
 $(BUILD_DIR)/m1/kernel/arch/x86_64/cpu/context-switch.o: kernel/arch/x86_64/cpu/context.s | $(BUILD_DIR)
 	@mkdir -p $(dir $@)
-	$(CLANG) $(BOOT_ASFLAGS) -c $< -o $@
+	$(CLANG) --target=x86_64-unknown-none-elf -march=x86-64 -c $< -o $@
 
 $(BUILD_DIR)/m1/kernel/kernel.o: kernel/kernel.c | $(BUILD_DIR)
 	@mkdir -p $(dir $@)
