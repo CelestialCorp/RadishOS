@@ -1,16 +1,18 @@
 # ADR 0002 — Piattaforma iniziale x86-64
 
-- **Stato:** Proposed.
+- **Stato:** Accepted per la piattaforma iniziale.
 - **Milestone:** M0/M1.
-- **Autorità:** proposta tecnica; non ancora approvata come contratto minimo hardware.
+- **Autorità:** piattaforma x86-64 approvata; minimo modello CPU e feature bitmap restano esplicitamente fuori dal perimetro di questa decisione.
 
 ## Contesto
 
 Il codice e la roadmap correnti hanno come target iniziale x86-64. Il target di compilazione x86_64-unknown-none-elf non definisce da solo il minimo processore supportato.
 
-## Proposta
+## Decisione
 
-Usare x86-64 come piattaforma iniziale del progetto e documentare separatamente il minimo CPU, le feature obbligatorie, la modalità di paging, NX, FPU/SSE e il modello QEMU normativo.
+Usare x86-64 in long mode come unica piattaforma iniziale del progetto. Per il primo boot M1 si richiede paging x86-64 a quattro livelli secondo il contratto Limine accettato in ADR 0007. Il codice early kernel non usa FPU/SIMD e viene compilato con `-mgeneral-regs-only`.
+
+Questa decisione non dichiara ancora un minimo modello CPU commerciale né un profilo completo di feature CPUID. Questi requisiti devono essere fissati e testati in M1 prima di dichiarare una matrice di compatibilità hardware.
 
 ## Questioni aperte
 
@@ -21,4 +23,4 @@ Usare x86-64 come piattaforma iniziale del progetto e documentare separatamente 
 
 ## Conseguenze
 
-Nessuna generazione CPU o feature opzionale viene implicitamente richiesta. Il contratto minimo deve essere approvato e testato prima di dichiarare la compatibilità hardware.
+Nessuna generazione CPU commerciale o feature opzionale viene implicitamente richiesta. Il target di compilazione non equivale a una dichiarazione di compatibilità hardware; il minimo CPU, NX e feature CPUID sono gate M1.
