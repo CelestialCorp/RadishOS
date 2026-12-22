@@ -29,7 +29,10 @@ BOOT_C_SOURCES := kernel/boot/limine_requests.c kernel/boot/boot_info.c \
                   kernel/drivers/framebuffer/framebuffer.c kernel/debug/log.c kernel/debug/format.c \
                   kernel/panic.c libk/string.c libk/memory.c libk/format.c libk/assert.c
 BOOT_C_OBJECTS := $(patsubst %.c,$(BUILD_DIR)/m1/%.o,$(BOOT_C_SOURCES))
-BOOT_ASM_OBJECTS := $(BUILD_DIR)/m1/kernel/boot/entry.o\nBOOT_TEST_C_SOURCES := tests/kernel/test.c tests/kernel/test_serial.c tests/kernel/test_exit.c\nBOOT_TEST_C_OBJECTS := $(patsubst %.c,$(BUILD_DIR)/m1/%.o,$(BOOT_TEST_C_SOURCES))\n
+BOOT_ASM_OBJECTS := $(BUILD_DIR)/m1/kernel/boot/entry.o
+BOOT_TEST_C_SOURCES := tests/kernel/test.c tests/kernel/test_serial.c tests/kernel/test_exit.c
+BOOT_TEST_C_OBJECTS := $(patsubst %.c,$(BUILD_DIR)/m1/%.o,$(BOOT_TEST_C_SOURCES))
+
 $(BUILD_DIR)/m1/%.o: %.c | $(BUILD_DIR)
 	@mkdir -p $(dir $@)
 	$(CLANG) $(BOOT_CFLAGS) -c $< -o $@
