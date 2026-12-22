@@ -8,7 +8,7 @@ RadishOS è un progetto sperimentale di sistema operativo inizialmente destinato
 
 | Milestone | Obiettivo | Stato |
 | --- | --- | --- |
-| M0 — Fondazioni | Contratti architetturali iniziali, ADR, policy, toolchain e gate T1/T2. | In chiusura: CI finale e audit documentale in corso. |
+| M0 — Fondazioni | Contratti architetturali iniziali, ADR, policy, toolchain e gate T1/T2. | COMPLETATA: T1/T2 PASS e workflow push/PR SUCCESS. |
 | M1 — Boot | Build freestanding, Limine, primo kernel avviabile, seriale, QEMU. | In lavorazione su feature/m1-kernel-canary; BIOS/QEMU storico PASS, UEFI non verificato. |
 | M2 — CPU e interrupt | GDT, TSS, IDT, eccezioni, interrupt e timer. | Pianificata. |
 | M3 — Memoria | PMM, VMM, paging e TLB. | Pianificata. |
