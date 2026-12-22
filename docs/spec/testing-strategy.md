@@ -17,7 +17,7 @@ nessun LOAD contemporaneamente W ed E. Non dimostra il futuro layout Limine.
 La versione candidata è in `toolchain/versions.mk`; resta Proposed fino
 all'approvazione del fondatore.
 
-## T1 — Controllo negativo dell'entry point
+### Controllo negativo T1 — entry point
 
 Lo script `tools/test-verify-negative.sh` ricompila temporaneamente il canary
 con `kernel_main` come ELF entry point. `make verify` deve fallire perché
@@ -58,7 +58,7 @@ gate M0/M1 salvo modifica esplicita della roadmap.
 ## Evidenze precedenti
 Il canary ha superato T1 e T2 in precedenti ambienti con Clang/LLD 17.0.0
 e 17.0.6. Sono prove storiche, non approvano 23.1.8 e non chiudono i gate.
-QEMU non era disponibile negli ambienti precedenti; T3–T5 restano non eseguiti.
+T3 e T4 hanno evidenza PASS storica sul commit `862f0158539b2e3c3fb78fe35f386e124cd7da02` (BIOS/QEMU). Tale prova non copre le successive modifiche del Blocco 5: la regressione sul commit corrente deve essere verificata separatamente. T5 non è eseguito perché dipende da IDT/eccezioni in M2.
 
 
 ## Evidenze M1 — Blocco 4
