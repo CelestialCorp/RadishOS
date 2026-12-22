@@ -8,6 +8,7 @@ LLVM_DEB_VERSION := 1:23.1.8~++20261215074230+8bd1f7f0e771-1~exp1~20261215074251
 HOST_BINUTILS_DEB_VERSION := 2.42-4ubuntu2.12
 HOST_MAKE_DEB_VERSION := 4.3-4.1build2
 HOST_PACKAGE_TARGET := ubuntu-24.04
+OVMF_DEB_VERSION := 2024.02-2ubuntu0.10
 
 # Accepted initial M1 bootloader and protocol references for the x86-64 boot path.
 LIMINE_VERSION := 12.12.0
