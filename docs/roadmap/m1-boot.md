@@ -10,9 +10,9 @@ inizializza la diagnostica e termina i test QEMU con esiti deterministici.
 
 ## Perimetro
 
-- Toolchain LLVM/Clang + LLD, con versione candidata distinta dal pin ufficiale finché non approvata.
-- ELF64 x86-64 higher-half secondo la proposta in docs/spec/boot-process.md.
-- Richieste Limine delimitate e base revision 6, ancora proposta.
+- Toolchain ufficiale LLVM/Clang/LLD 23.1.8 (ADR 0013).
+- ELF64 x86-64 higher-half secondo il contratto approvato in docs/spec/boot-process.md e ADR 0008.
+- Richieste Limine delimitate e base revision 6, secondo ADR 0007.
 - Entry assembly con stack di proprietà del kernel e allineamento ABI.
 - UART COM1 in polling, senza IRQ.
 - ISO ibrida BIOS/UEFI; boot BIOS testato, UEFI da verificare.
@@ -64,11 +64,8 @@ reclaimable del bootloader.
 8. Build modulare e primitive libk coperte da test host.
 9. Log, versioni e hash degli artefatti conservati come evidenza CI.
 
-## Questioni ancora proposte
+## Questioni M1 ancora aperte
 
-- Approvazione formale della base revision 6 e del commit di protocollo in toolchain/versions.mk.
-- Approvazione del layout kernel higher-half non rilocabile.
-- Approvazione della versione LLVM/Clang/LLD 23.1.8.
 - Versione e pacchetti host QEMU/xorriso/nasm/mtools: runner Ubuntu non immutabile.
 - Boot UEFI verificato con firmware QEMU.
 - Conferma indipendente delle interfacce e della struttura M1.
