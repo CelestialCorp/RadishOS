@@ -6,7 +6,7 @@ This file records external tools, code, specifications, and runtime components u
 
 ## Current toolchain and host tools
 
-The project has approved the LLVM/Clang + LLD toolchain family. Exact versions and distribution are not yet pinned.
+The project has approved the LLVM/Clang + LLD toolchain family. LLVM/Clang/LLD 23.1.8 and the Ubuntu 24.04 apt package versions are recorded as a tested candidate lock in `toolchain/versions.mk`; they remain Proposed pending founder approval. The runner image and host-tool environment are not pinned to an immutable snapshot.
 
 The current canary build also uses GNU Make for build orchestration and GNU `readelf` for ELF inspection. Versions installed on a developer machine are environment facts, not approved project-wide pins.
 
