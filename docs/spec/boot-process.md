@@ -148,7 +148,7 @@ Il branch contiene ora un percorso di boot separato dal canary T1/T2:
 - configurazione Limine e script per creare un'immagine ISO ibrida BIOS/UEFI;
 - harness QEMU per T3 positivo e T4 negativo controllato.
 
-Il kernel M1 non installa ancora una GDT propria, non usa risposte Limine e non restituisce memoria reclaimable. La GDT iniziale resta quindi intatta e il kernel non tenta di riutilizzare memoria del bootloader. L'IDT resta non definita e gli interrupt restano disabilitati: eccezioni, IDT e interrupt appartengono a M2.
+Il kernel M1 non installa ancora una GDT propria e non restituisce memoria reclaimable. Usa le risposte Limine necessarie, ne valida i contenuti e copia i metadati richiesti in strutture statiche kernel senza conservarne i puntatori. La GDT iniziale resta intatta e il kernel non tenta di riutilizzare memoria del bootloader. L'IDT resta non definita e gli interrupt restano disabilitati: eccezioni, IDT e interrupt appartengono a M2.
 
 T4 usa una build con errore intenzionalmente iniettato per dimostrare che l'harness riconosce un esito negativo. Non è un test che dimostri il rifiuto da parte di Limine di ogni immagine malformata.
 
