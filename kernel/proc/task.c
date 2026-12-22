@@ -10,6 +10,7 @@ bool task_system_init(void)
 {
     kernel_task=(task_t){0};
     kernel_task.id=0;
+    kernel_task.references=1;
     kernel_task.kernel_task=true;
     next_task_id=1;
     spinlock_init(&task_lock);
@@ -46,7 +47,7 @@ bool task_release(task_t *task)
 {
     if(!initialized || task==0)return false;
     irq_flags_t flags=spinlock_lock(&task_lock);
-    if(task->references==0){
+    if(task->references<=1){
         spinlock_unlock(&task_lock,flags);
         return false;
     }
@@ -59,14 +60,16 @@ bool task_destroy(task_t *task)
     if(!initialized || task==0)return false;
     irq_flags_t flags=spinlock_lock(&task_lock);
     if(task==&kernel_task || task->kernel_task || task->destroying ||
-       task->threads!=0 || task->references!=0){
+       task->threads!=0 || task->references!=1){
         spinlock_unlock(&task_lock,flags);
         return false;
     }
     task->destroying=true;
+    task->references=0;
     spinlock_unlock(&task_lock,flags);
     if(heap_free(task))return true;
     flags=spinlock_lock(&task_lock);
+    task->references=1;
     task->destroying=false;
     spinlock_unlock(&task_lock,flags);
     return false;
