@@ -35,7 +35,7 @@ Wait queues hold blocked threads. Wake removes a thread from exactly one queue a
 
 ## Task/address-space relationship
 
-task_create returns one caller-owned task reference. task_acquire/task_release protect shared task pointers; task_destroy succeeds only when no references and no threads remain. Thread creation takes a temporary reference until it has attached the new thread. Task metadata stores a non-owning reference to an M3 address-space object. M4 does not add user mappings or user execution. Task teardown must not invalidate an address space still referenced by its threads.
+task_create returns one owner reference. task_acquire/task_release protect additional shared references; task_destroy consumes the final owner reference and succeeds only when no threads or additional references remain. Thread creation takes a temporary reference until it has attached the new thread. Task metadata stores a non-owning reference to an M3 address-space object. M4 does not add user mappings or user execution. Task teardown must not invalidate an address space still referenced by its threads.
 
 ## FPU/SSE
 
