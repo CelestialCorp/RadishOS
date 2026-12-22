@@ -158,5 +158,11 @@ bool pmm_free_contiguous(uint64_t physical, uint64_t count)
     return true;
 }
 bool pmm_free_page(uint64_t physical) { return pmm_free_contiguous(physical, 1u); }
+bool pmm_is_allocated_page(uint64_t physical)
+{
+    if (!initialized || (physical & PAGE_MASK) != 0 ||
+        physical / KERNEL_PAGE_SIZE >= page_count) return false;
+    return bit_is_used(physical / KERNEL_PAGE_SIZE) && page_is_usable(physical);
+}
 uint64_t pmm_free_pages(void) { return initialized ? free_pages : 0; }
 uint64_t pmm_total_pages(void) { return initialized ? page_count : 0; }

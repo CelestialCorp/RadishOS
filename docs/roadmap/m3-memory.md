@@ -17,7 +17,7 @@ Out of scope: user-mode mappings, demand paging, copy-on-write, swap, slab, proc
 
 ## Technical contract
 
-The implementation follows accepted ADR 0008 (higher-half ELF) and ADR 0017 (four-level paging; NX optional). PMM uses a bitmap sized from the memory map, with metadata stored in usable RAM and excluded from allocation. It reserves the first MiB and linked kernel physical image. Paging retains Limine's active CR3 and creates supervisor-only 4 KiB mappings. HHDM is used for page-table access. Address spaces share the upper half and start with an empty lower half. Page faults are fatal in M3. The bootstrap heap allocates contiguous PMM pages through HHDM.
+The implementation follows accepted ADR 0008 (higher-half ELF) and ADR 0017 (four-level paging; NX optional). PMM uses a bitmap sized from the memory map, with metadata stored in usable RAM and excluded from allocation. It reserves the first MiB and linked kernel physical image. Paging retains Limine's active CR3 and creates supervisor-only 4 KiB mappings. VMM only allocates virtual pages after the end of the HHDM span and before the kernel image base, and only maps PMM-owned frames. HHDM is used for page-table access. Address spaces share the upper half and start with an empty lower half. Page faults are fatal in M3. The bootstrap heap allocates contiguous PMM pages through HHDM.
 
 ## Files
 

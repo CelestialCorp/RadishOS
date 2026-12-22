@@ -31,15 +31,18 @@ void kernel_memory_test_run(void)
     const uint64_t test_virtual = 0xffffc00000000000ull;
     physical = pmm_alloc_page();
     require(physical != 0, 0x37u);
-    require(vmm_map_page(test_virtual, physical, X86_PAGE_WRITE), 0x38u);
+    require(!vmm_map_page(x86_hhdm_offset() + KERNEL_PAGE_SIZE,
+                          physical, X86_PAGE_WRITE), 0x38u);
+    require(!vmm_map_page(test_virtual, KERNEL_PAGE_SIZE, X86_PAGE_WRITE), 0x47u);
+    require(vmm_map_page(test_virtual, physical, X86_PAGE_WRITE), 0x48u);
     uint64_t translated = 0, flags = 0;
     require(vmm_translate(test_virtual + 17u, &translated, &flags) &&
             translated == physical + 17u &&
-            (flags & X86_PAGE_PRESENT) != 0, 0x39u);
+            (flags & X86_PAGE_PRESENT) != 0, 0x49u);
     uint64_t unmapped = 0;
-    require(vmm_unmap_page(test_virtual, &unmapped) && unmapped == physical, 0x3au);
-    require(!vmm_translate(test_virtual, &translated, 0), 0x3bu);
-    require(pmm_free_page(physical), 0x3cu);
+    require(vmm_unmap_page(test_virtual, &unmapped) && unmapped == physical, 0x4au);
+    require(!vmm_translate(test_virtual, &translated, 0), 0x4bu);
+    require(pmm_free_page(physical), 0x4cu);
 
     address_space_t space = {0};
     require(address_space_create(&space), 0x3du);

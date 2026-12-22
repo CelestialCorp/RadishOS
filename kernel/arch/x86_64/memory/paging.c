@@ -23,6 +23,19 @@ static bool table_empty(volatile uint64_t *table)
         if ((table[i] & X86_PAGE_PRESENT) != 0) return false;
     return true;
 }
+static void rollback_empty_owned_tables(volatile uint64_t **tables,
+                                           const uint64_t *table_phys,
+                                           const uint32_t *indices,
+                                           int max_child_level)
+{
+    for (int level = max_child_level; level >= 1; --level) {
+        uint64_t parent_entry = tables[level - 1][indices[level - 1]];
+        if ((parent_entry & PTE_SOFTWARE_OWNED) == 0 ||
+            !table_empty(tables[level])) break;
+        tables[level - 1][indices[level - 1]] = 0;
+        (void)pmm_free_page(table_phys[level]);
+    }
+}
 static bool create_child(volatile uint64_t *parent, uint32_t index,
                          volatile uint64_t **child, uint64_t *child_phys)
 {
@@ -88,6 +101,7 @@ bool x86_paging_map_in_root(uint64_t *root, uint64_t virtual_address,
         (virtual_address & 0xfffull) != 0 ||
         (physical_address & 0xfffull) != 0 ||
         (physical_address & ~X86_PAGE_ADDRESS_MASK) != 0 ||
+        !pmm_is_allocated_page(physical_address) ||
         (flags & ~allowed) != 0 || (flags & X86_PAGE_USER) != 0 ||
         ((flags & X86_PAGE_NO_EXECUTE) != 0 && !nx_available))
         return false;
@@ -102,10 +116,15 @@ bool x86_paging_map_in_root(uint64_t *root, uint64_t virtual_address,
     tables[0] = (volatile uint64_t *)root;
     for (uint32_t level = 0; level < 3u; ++level) {
         if (!create_child(tables[level], indices[level],
-                          &tables[level + 1u], &table_phys[level + 1u]))
+                          &tables[level + 1u], &table_phys[level + 1u])) {
+            rollback_empty_owned_tables(tables, table_phys, indices, (int)level);
             return false;
+        }
     }
-    if ((tables[3][indices[3]] & X86_PAGE_PRESENT) != 0) return false;
+    if ((tables[3][indices[3]] & X86_PAGE_PRESENT) != 0) {
+        rollback_empty_owned_tables(tables, table_phys, indices, 3);
+        return false;
+    }
     tables[3][indices[3]] = physical_address | X86_PAGE_PRESENT | flags;
     if (root == x86_paging_current_root()) x86_tlb_invalidate_page(virtual_address);
     return true;
@@ -138,13 +157,7 @@ bool x86_paging_unmap_in_root(uint64_t *root, uint64_t virtual_address,
     *physical_address = leaf & X86_PAGE_ADDRESS_MASK;
     tables[3][indices[3]] = 0;
     if (root == x86_paging_current_root()) x86_tlb_invalidate_page(virtual_address);
-    for (int level = 3; level >= 1; --level) {
-        uint64_t parent_entry = tables[level - 1][indices[level - 1]];
-        if ((parent_entry & PTE_SOFTWARE_OWNED) == 0 ||
-            !table_empty(tables[level])) break;
-        tables[level - 1][indices[level - 1]] = 0;
-        (void)pmm_free_page(table_phys[level]);
-    }
+    rollback_empty_owned_tables(tables, table_phys, indices, 3);
     return true;
 }
 bool x86_paging_translate_in_root(uint64_t *root, uint64_t virtual_address,

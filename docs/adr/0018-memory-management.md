@@ -12,7 +12,7 @@ M3 needs a concrete memory-management contract before implementation. The existi
 2. Use 4 KiB page-table leaves for M3 mapping operations; recognize existing 2 MiB and 1 GiB mappings when translating.
 3. Validate the bootloader-provided HHDM offset and use it for physical-memory access; never hard-code the offset.
 4. Implement PMM with a bitmap sized from the maximum physical address in the boot memory map. Store the bitmap in usable RAM and reserve its backing pages, the first MiB, and the linked kernel image.
-5. Keep page mappings supervisor-only in M3. VMM operates on the active address space; address-space objects copy upper-half kernel mappings and start with an empty lower half.
+5. Keep page mappings supervisor-only in M3. VMM operates on the active address space and allocates only between the end of the HHDM span and the kernel image base; it rejects unallocated physical frames. Address-space objects copy upper-half kernel mappings and start with an empty lower half.
 6. Treat unhandled page faults as fatal, reporting CR2, the error code, and RIP. Demand paging and user-fault recovery are deferred.
 7. Implement the initial kernel heap as page-granular allocations backed by contiguous PMM frames and exposed through the HHDM. Slab allocation is deferred to M4.
 8. Enable NXE only when CPUID reports NX and the EFER readback confirms NXE. NX remains optional under the accepted CPU baseline.
