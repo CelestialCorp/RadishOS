@@ -105,6 +105,13 @@ void kernel_memory_test_run(void)
     require(x86_paging_current_root_phys() == space.root_physical, 0x50u);
     require(!address_space_destroy(&space), 0x5bu);
 
+    uint64_t secondary_frame = pmm_alloc_page();
+    require(secondary_frame != 0, 0x54u);
+    require(!x86_paging_map_in_root(space.root_virtual, test_virtual,
+                                    secondary_frame, X86_PAGE_WRITE), 0x70u);
+    require(!x86_paging_unmap_in_root(space.root_virtual, test_virtual,
+                                      &unmapped), 0x71u);
+
     const uint64_t private_virtual = 0x0000004000000000ull;
     require(!x86_paging_map_in_root(space.root_virtual, private_virtual,
                                     secondary_frame,
