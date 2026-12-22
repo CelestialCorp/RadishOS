@@ -50,11 +50,30 @@ run_case negative "$BUILD_DIR/radishos-negative.iso" 35 "RADISHOS:BOOT:FAIL:INJE
 
 # Exercise the UEFI path separately from the BIOS path. Ubuntu's ovmf package
 # provides the firmware image; fail closed if the expected firmware is absent.
-OVMF_CODE="${OVMF_CODE:-/usr/share/OVMF/OVMF_CODE.fd}"
-if [[ ! -f "$OVMF_CODE" ]]; then
-    echo "QEMU UEFI: OVMF firmware not found at $OVMF_CODE" >&2
+# Ubuntu's OVMF package uses versioned firmware filenames on some releases
+# (for example OVMF_CODE_4M.fd). Prefer an explicit override, then known paths,
+# then a bounded discovery under the standard firmware directories.
+if [[ -z "${OVMF_CODE:-}" ]]; then
+    for candidate in \
+        /usr/share/OVMF/OVMF_CODE.fd \
+        /usr/share/OVMF/OVMF_CODE_4M.fd \
+        /usr/share/edk2/ovmf/OVMF_CODE.fd \
+        /usr/share/edk2/ovmf/OVMF_CODE_4M.fd; do
+        if [[ -f "$candidate" ]]; then
+            OVMF_CODE="$candidate"
+            break
+        fi
+    done
+fi
+if [[ -z "${OVMF_CODE:-}" ]]; then
+    OVMF_CODE="$(find /usr/share/OVMF /usr/share/edk2/ovmf \
+        -maxdepth 2 -type f -name 'OVMF_CODE*.fd' -print -quit 2>/dev/null || true)"
+fi
+if [[ -z "${OVMF_CODE:-}" || ! -f "$OVMF_CODE" ]]; then
+    echo "QEMU UEFI: OVMF firmware image not found; set OVMF_CODE to a readable OVMF_CODE*.fd file" >&2
     exit 1
 fi
+echo "QEMU UEFI: using firmware $OVMF_CODE"
 
 run_uefi_case() {
     local log="$BUILD_DIR/qemu-uefi-positive.log"
