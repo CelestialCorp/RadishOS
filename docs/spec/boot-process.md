@@ -19,7 +19,7 @@ Prima di implementare il boot, il repository deve registrare:
 - versione/commit del bootloader Limine utilizzato nei test;
 - hash degli artefatti di bootloader eventualmente vendorizzati.
 
-La revisione di base non deve essere dedotta dalla versione del bootloader. Il riferimento di lavoro è fissato al commit immutabile 877c2d4c50e170575f8b8e7fbf7b8fa89b1dc157 del repository limine-protocol. Il bootloader di test è Limine v12.12.0; l'archivio sorgente è verificato tramite SHA-256 registrato in toolchain/versions.mk. Base revision 6 e versione del bootloader restano proposte, non decisioni approvate dal fondatore.
+La revisione di base non deve essere dedotta dalla versione del bootloader. Il riferimento normativo è fissato al commit immutabile `877c2d4c50e170575f8b8e7fbf7b8fa89b1dc157` del repository limine-protocol. Il bootloader di test è Limine v12.12.0; l'archivio sorgente è verificato tramite SHA-256 registrato in `toolchain/versions.mk`. Base revision 6 e versione del bootloader sono decisioni Accepted negli ADR 0007 e 0008.
 
 ## Richieste del protocollo
 
@@ -48,7 +48,7 @@ Il linker script per il boot deve:
 - definire esplicitamente gli indirizzi virtuali e i load address compatibili con il protocollo;
 - essere verificato sui program header dell'ELF prodotto.
 
-Il supporto NX e i permessi dei segmenti devono essere trattati come requisiti del contratto, non come assunzioni implicite.
+I permessi ELF RX/R/RW devono essere corretti e verificati. La disponibilità hardware di NX resta facoltativa per M1 secondo la proposta CPU ADR 0017; RadishOS non dichiara W^X hardware quando NX non è disponibile.
 
 ## Stato iniziale della CPU e passaggio di controllo
 
@@ -118,23 +118,22 @@ Questa sequenza descrive il percorso M1 consolidato. L'installazione della GDT p
 
 - [x] Commit immutabile della specifica e revisione Limine fissati in ADR 0007 e `toolchain/versions.mk`.
 - [x] Layout non rilocabile higher-half approvato in ADR 0008; linker script M1 dedicato.
-- [ ] Delimitatori di richiesta presenti e mantenuti nel binario; nessuna sezione `.limine_reqs`.
-- [ ] Program header senza segmenti RWX.
-- [ ] Stack iniziale usato secondo protocollo e stack kernel predisposto prima del riuso di memoria reclaimable.
-- [ ] **Prerequisito prima di qualsiasi reclaim futuro:** GDT di proprietà del kernel installata e verificata (non eseguito in M1).
+- [x] Delimitatori di richiesta presenti e mantenuti nel binario; nessuna sezione `.limine_reqs`.
+- [x] Program header senza segmenti RWX.
+- [x] Stack kernel di proprietà predisposto e allineato prima della chiamata C; memoria reclaimable non viene riutilizzata.
+- [ ] **Prerequisito prima di qualsiasi reclaim futuro:** GDT di proprietà del kernel installata e verificata (rinviato a M2).
 - [x] Metadati bootloader e memory map copiati in buffer kernel statici; nessun reclaim è eseguito in M1.
 - [x] Modalità paging x86-64 a quattro livelli richiesta e risposta verificata.
 - [x] Memory map copiata e tipizzata; offset HHDM acquisito senza assunzioni su un valore costante.
-- [ ] Framebuffer opzionale e seriale implementata dal kernel.
-- [ ] Avvio QEMU ripetibile con log seriale e risultato macchina leggibile.
+- [x] Framebuffer opzionale e seriale implementata dal kernel.
+- [x] Avvio QEMU ripetibile BIOS e UEFI con log seriale e risultato macchina leggibile.
 
 ## Questioni aperte
 
-- Dimensione dello stack iniziale da richiedere.
-- Configurazione QEMU e versione Limine da fissare.
-- Eventuali richieste Limine aggiuntive strettamente necessarie a M1.
+- Approvazione della baseline CPU x86-64-v1, del modello QEMU `qemu64` e della policy NX per M1, proposta in ADR 0017.
+- GDT/TSS/IDT, interrupt e reclaim restano fuori ambito e sono prerequisiti di M2.
 
-Le decisioni approvate per il primo percorso M1 sono registrate negli ADR 0007 e 0008. Il contratto minimo CPU resta invece una proposta separata in ADR 0017, in attesa di approvazione.
+Le decisioni approvate per il primo percorso M1 sono registrate negli ADR 0007 e 0008. Il contratto minimo CPU resta una proposta separata in ADR 0017, in attesa di approvazione.
 
 
 ## Stato dell'implementazione M1 — Blocchi 4 e 5
@@ -153,7 +152,7 @@ Il kernel M1 non installa ancora una GDT propria, non usa risposte Limine e non 
 
 T4 usa una build con errore intenzionalmente iniettato per dimostrare che l'harness riconosce un esito negativo. Non è un test che dimostri il rifiuto da parte di Limine di ogni immagine malformata.
 
-**Stato delle prove:** il codice e il workflow sono stati aggiunti; T3/T4 non sono dichiarati PASS finché la CI non restituisce exit code, log seriali e artefatti verificabili.
+**Stato delle prove:** T3/T4 BIOS e T3 UEFI sono PASS sul commit `3ee032cc3c91d5ab05bbc20a5245db45d3461d3b` nelle run push `51031023831` e pull_request `51031038875`; log e artefatti sono conservati nell'artefatto CI ID `17535572541`.
 
 
 ## Evidenza di primo boot — 21 dicembre 2026
