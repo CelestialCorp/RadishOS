@@ -1,6 +1,6 @@
 # M1 — Build e primo boot
 
-**Stato aggiornato al 2026-12-22:** CI completa PASS sul commit `3ee032cc3c91d5ab05bbc20a5245db45d3461d3b`: push run 51031023831 e PR run 51031038875. T1/T2, build kernel M1, verifiche ELF, test host libk, T3/T4 BIOS e T3 UEFI/OVMF sono tutti PASS. L'artefatto `radishos-m1-boot-evidence` (ID 17535572541) contiene ELF, ISO, log seriali e variabili OVMF. ADR 0012 ha chiuso la decisione Assembly. M1 resta aperta soltanto per l'approvazione esplicita della baseline CPU proposta in ADR 0017 e per la chiusura formale della PR/autoreview.
+**Stato aggiornato al 2026-12-22:** CI completa PASS sul commit `3ee032cc3c91d5ab05bbc20a5245db45d3461d3b`: push run 51031023831 e PR run 51031038875. T1/T2, build kernel M1, verifiche ELF, test host libk, T3/T4 BIOS e T3 UEFI/OVMF sono tutti PASS. L'artefatto `radishos-m1-boot-evidence` (ID 17535572541) contiene ELF, ISO, log seriali e variabili OVMF. ADR 0012 ha chiuso la decisione Assembly. La baseline CPU è stata approvata in ADR 0017 il 2026-12-22; resta da eseguire la CI sul commit che registra formalmente questa decisione.
 
 ## Obiettivo
 
@@ -66,7 +66,7 @@ reclaimable del bootloader.
 
 ## Questioni M1 ancora aperte
 
-- Approvazione del contratto CPU proposto x86-64-v1, paging a quattro livelli, policy NX e modello QEMU `qemu64` (ADR 0017).
+- Nessun gate architetturale CPU aperto: ADR 0017 è Accepted (x86-64-v1, paging a quattro livelli, NX facoltativo M1, QEMU `qemu64`).
 - La PR #1 ora contiene il riepilogo delle evidenze e l'autoreview M1; nessuna review esterna è registrata. ADR 0015 non richiede approvazione indipendente obbligatoria se il fondatore è l'unico maintainer.
 - Limite di riproducibilità: runner Ubuntu 24.04 e repository apt non sono snapshot immutabili, anche se le versioni dei pacchetti sono fissate e registrate.
 
@@ -127,7 +127,7 @@ Nota storica: al momento di questa prima correzione il commit `68afea2c11a7bad25
 
 ### CPU
 
-ADR 0017 propone x86-64-v1, paging a quattro livelli, nessun uso FPU/SIMD nel kernel M1, NX facoltativo in M1 e QEMU `qemu64`. La proposta è esplicitamente Proposed: ADR 0002 resta Accepted solo per la piattaforma x86-64. Il gate CPU non è chiuso fino all'approvazione del fondatore.
+Il fondatore ha approvato ADR 0017 il 2026-12-22: x86-64-v1, paging a quattro livelli, nessun uso FPU/SIMD nel kernel M1, NX facoltativo in M1 e QEMU `qemu64`. ADR 0002 resta Accepted per la piattaforma x86-64; ADR 0017 completa il minimo CPU lasciato aperto.
 
 ### Review
 
@@ -148,8 +148,8 @@ Il test smoke locale con QEMU fittizio era soltanto un controllo dell'harness e 
 
 - **Implementazione M1:** completata per il perimetro di boot/diagnostica/test definito in questa roadmap.
 - **Verifica automatica M1:** PASS su push e pull_request per il commit indicato.
-- **Decisione CPU:** ancora Proposed in ADR 0017; richiede approvazione del fondatore.
+- **Decisione CPU:** ADR 0017 Accepted il 2026-12-22; baseline x86-64-v1 approvata.
 - **PR #1:** aperta Draft, non mergiata; descrizione aggiornata con CI, artefatto, limiti e autoreview M1.
 - **Main:** non modificato direttamente e nessun merge eseguito.
 
-M1 non può essere marcata formalmente 100% completa finché il fondatore non approva o modifica ADR 0017. La CI push/PR è PASS e la descrizione PR contiene l'autoreview M1. La review indipendente Gemini/Perplexity non è un gate obbligatorio secondo ADR 0015 e non viene dichiarata come eseguita.
+La decisione architetturale CPU è chiusa con ADR 0017 Accepted. La chiusura formale finale richiede CI push/PR PASS sul commit che registra l'accettazione. La review indipendente Gemini/Perplexity non è un gate obbligatorio secondo ADR 0015 e non viene dichiarata come eseguita.
