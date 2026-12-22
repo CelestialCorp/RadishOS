@@ -63,6 +63,11 @@ void kernel_memory_test_run(void)
     };
     require(address_space_switch(&space), 0x4fu);
     require(x86_paging_current_root_phys() == space.root_physical, 0x50u);
+    uint64_t secondary_frame = pmm_alloc_page();
+    require(secondary_frame != 0, 0x54u);
+    require(vmm_map_page(test_virtual, secondary_frame, X86_PAGE_WRITE), 0x55u);
+    require(vmm_translate(test_virtual, &translated, 0) &&
+            translated == secondary_frame, 0x56u);
     require(address_space_switch(&original), 0x51u);
     require(x86_paging_current_root_phys() == original.root_physical, 0x52u);
     require(address_space_destroy(&space), 0x40u);
