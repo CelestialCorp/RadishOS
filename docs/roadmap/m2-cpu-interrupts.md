@@ -8,7 +8,7 @@
 - 256-entry IDT and assembly entry stubs with a normalized trap frame.
 - Exception dispatcher for vectors 0–31 and fatal diagnostics for unexpected faults.
 - Remapped and fully masked legacy PIC with explicit EOI helpers and mask readback.
-- Local APIC discovery, x2APIC MSR mode where available, and guarded xAPIC MMIO through the verified HHDM mapping where x2APIC is unavailable.
+- Local APIC discovery, x2APIC MSR mode where available, and a single explicit uncacheable xAPIC MMIO HHDM mapping using static bootstrap page-table storage where x2APIC is unavailable.
 - PIT channel-2 polling calibration and Local APIC periodic timer.
 - GDB/QEMU debug target.
 - T5 controlled breakpoint test and controlled UD2 recovery test.
@@ -22,11 +22,11 @@
 4. T5 executes `int3`, validates the saved frame and resumes.
 5. Controlled `ud2` reaches vector 6, validates the frame, advances RIP by two bytes and resumes; unexpected #UD remains fatal.
 6. PIC offsets are 0x20/0x28 and all IRQ lines remain masked by default; mask readback passes.
-7. APIC capability and IA32_APIC_BASE checked; xAPIC memory-map overlaps must be reserved and the HHDM page-table mapping must be present.
+7. APIC capability and IA32_APIC_BASE checked; xAPIC memory-map overlaps must be reserved and the single UC HHDM MMIO mapping must be installed and verified.
 8. PIT channel-2 calibration succeeds and periodic Local APIC timer delivers at least three ticks with EOI.
 9. IF enabled only after a valid handler, APIC timer route and EOI path exist.
 10. M1 BIOS/UEFI tests, T1/T2 and host tests remain green.
 11. Debug launch, CI logs, hashes and artifact evidence retained.
 
 ## Explicit non-goals
-IOAPIC, SMP, scheduler, context switching, user mode, syscall entry, FPU/SSE ownership, PMM/VMM, page-table editing, demand paging and physical hardware certification remain outside M2.
+IOAPIC, SMP, scheduler, context switching, user mode, syscall entry, FPU/SSE ownership, PMM, general-purpose VMM, demand paging and physical hardware certification remain outside M2. Only the single Local APIC MMIO page mapping is permitted.
