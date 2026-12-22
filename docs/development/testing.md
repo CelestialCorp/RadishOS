@@ -12,8 +12,15 @@ make qemu-test
 
 - T1 controlla il canary freestanding e il suo entry point.
 - T2 confronta due build pulite del canary.
-- T3 avvia l'immagine M1 in QEMU e controlla il marker seriale.
-- T4 verifica che l'harness riconosca l'errore intenzionale del kernel test.
+- T3 avvia l'immagine M1 in QEMU e controlla il marker seriale sia in BIOS sia in UEFI/OVMF; il modello CPU è esplicitamente `qemu64`.
+- T4 verifica in BIOS che l'harness riconosca l'errore intenzionale del kernel test; non è un test di rifiuto di immagini malformate da parte di Limine.
 - `test-libk` compila ed esegue test host isolati delle primitive stringa, memoria e formattazione intera.
 
 T5 non è implementato in M1: dipende da IDT/eccezioni in M2.
+
+
+## Evidenza UEFI e correzione runner — 22 dicembre 2026
+
+Le run 51026485206 e 51026496341 sul commit `086bc0bcf029283f4f2da94c022e2ad666db39b2` hanno confermato T3/T4 BIOS PASS, ma UEFI FAIL prima del boot: il percorso `/usr/share/OVMF/OVMF_CODE.fd` non esisteva nel runner.
+
+Lo script è stato corretto per cercare `OVMF_CODE*.fd` nei percorsi standard, mantenendo l'override `OVMF_CODE`. Il pacchetto OVMF e i pacchetti host usati per la build sono stati fissati in `toolchain/versions.mk`. La CI sul commit che contiene queste correzioni deve ancora essere eseguita: UEFI resta NOT VERIFIED fino a una run PASS con log seriale e artefatto.
