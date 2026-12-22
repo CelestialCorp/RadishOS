@@ -1,6 +1,6 @@
 # Processo di boot — contratto iniziale
 
-**Stato:** proposta tecnica per M1; non è un'approvazione del fondatore. Le scelte non confermate sono indicate come tali.
+**Stato:** contratto approvato per il primo percorso di boot M1. Le estensioni oltre questo percorso restano fuori ambito.
 
 ## Obiettivo e perimetro
 
@@ -10,7 +10,7 @@ Il canary attualmente presente nel branch `feature/m1-kernel-canary` non impleme
 
 ## Riferimento Limine
 
-**Proposta da sottoporre al fondatore:** usare la base revision 6 del Limine Boot Protocol.
+**Decisione:** usare la base revision 6 del Limine Boot Protocol, con riferimento immutabile `877c2d4c50e170575f8b8e7fbf7b8fa89b1dc157` e bootloader Limine v12.12.0.
 
 Prima di implementare il boot, il repository deve registrare:
 - URL canonico della specifica;
@@ -37,7 +37,7 @@ Ogni richiesta deve:
 
 ELF64 x86-64 è una scelta di progetto prevista dal canary, non un requisito universale imposto dal protocollo Limine.
 
-**Proposta architetturale raccomandata:** kernel non rilocabile collegato direttamente nella higher half, con indirizzi virtuali del kernel a partire da `0xffffffff80000000`. Il bootloader deve caricare l'immagine secondo il contratto di indirizzamento della specifica Limine fissata. Non si introduce un relocation slide del kernel nella prima implementazione.
+**Decisione architetturale:** kernel non rilocabile collegato direttamente nella higher half, con indirizzi virtuali del kernel a partire da `0xffffffff80000000` (ADR 0008). Il bootloader deve caricare l'immagine secondo il contratto di indirizzamento della specifica Limine fissata. Non si introduce un relocation slide del kernel nella prima implementazione.
 
 Questa proposta separa nettamente il canary attuale (link a indirizzo basso) dall'immagine di boot M1. Il linker script corrente non deve essere riutilizzato per l'immagine Limine senza una revisione completa.
 
@@ -69,7 +69,7 @@ Il kernel deve stabilire il proprio ambiente di esecuzione prima di chiamare cod
 
 ## Paginazione e memoria
 
-**Proposta da validare:** richiedere esattamente paging x86-64 a quattro livelli e verificare la risposta del bootloader prima di usare le tabelle.
+**Decisione per M1:** richiedere esattamente paging x86-64 a quattro livelli e verificare la risposta del bootloader prima di usare le tabelle.
 
 Il kernel non deve assumere:
 - un offset HHDM costante;
@@ -116,8 +116,8 @@ Questa sequenza descrive il percorso M1 consolidato. L'installazione della GDT p
 
 ## Criteri di verifica
 
-- [ ] Commit immutabile della specifica e revisione Limine fissati.
-- [ ] Layout non rilocabile higher-half approvato e linker script coerente.
+- [x] Commit immutabile della specifica e revisione Limine fissati in ADR 0007 e `toolchain/versions.mk`.
+- [x] Layout non rilocabile higher-half approvato in ADR 0008; linker script M1 dedicato.
 - [ ] Delimitatori di richiesta presenti e mantenuti nel binario; nessuna sezione `.limine_reqs`.
 - [ ] Program header senza segmenti RWX.
 - [ ] Stack iniziale usato secondo protocollo e stack kernel predisposto prima del riuso di memoria reclaimable.
@@ -130,8 +130,6 @@ Questa sequenza descrive il percorso M1 consolidato. L'installazione della GDT p
 
 ## Questioni aperte
 
-- Approvazione della base revision 6 e del commit esatto della specifica.
-- Approvazione del layout non rilocabile higher-half.
 - Dimensione dello stack iniziale da richiedere.
 - Configurazione QEMU e versione Limine da fissare.
 - Eventuali richieste Limine aggiuntive strettamente necessarie a M1.
@@ -164,7 +162,7 @@ Il percorso BIOS di M1 è stato avviato con Limine v12.12.0 in QEMU. Il test pos
 
 Run CI push 50770662427 e pull_request 50770669616: entrambe SUCCESS sul commit 862f0158539b2e3c3fb78fe35f386e124cd7da02. L'artifact radishos-m1-boot-evidence, ID 17424396657, contiene ELF, ISO e log.
 
-Il test dimostra l'avvio BIOS/QEMU e il controllo del percorso seriale; non dimostra ancora il boot UEFI. Base revision 6 e layout higher-half restano proposte e non decisioni approvate dal fondatore.
+Il test dimostra l'avvio BIOS/QEMU e il controllo del percorso seriale; non dimostra ancora il boot UEFI. Base revision 6 e layout higher-half sono decisioni accettate per il primo percorso M1.
 
 
 ## Blocco 5 — normalizzazione delle informazioni di boot
