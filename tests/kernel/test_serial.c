@@ -1,4 +1,5 @@
 #include "debug/serial.h"
+#include "test.h"
 
 void kernel_test_serial_pass(void)
 {
