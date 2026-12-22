@@ -87,7 +87,7 @@ python3 "$ROOT_DIR/tools/test/serial-check.py" --log "$BUILD_DIR/qemu-positive.l
 python3 "$ROOT_DIR/tools/test/serial-check.py" --log "$BUILD_DIR/qemu-positive.log" --expect "RADISHOS:M3:VMM:PASS"
 python3 "$ROOT_DIR/tools/test/serial-check.py" --log "$BUILD_DIR/qemu-positive.log" --expect "RADISHOS:M3:ADDRESS_SPACE:PASS"
 python3 "$ROOT_DIR/tools/test/serial-check.py" --log "$BUILD_DIR/qemu-positive.log" --expect "RADISHOS:M3:HEAP:PASS"
-for marker in "RADISHOS:M4:INIT:PASS" "RADISHOS:M4:SCHEDULER:PASS" "RADISHOS:M4:SYNC:PASS" "RADISHOS:M4:TASK:PASS" "RADISHOS:M4:SLAB:PASS" "RADISHOS:M4:PCI:PASS"; do
+for marker in "RADISHOS:M4:INIT:PASS" "RADISHOS:M4:FPU:PASS" "RADISHOS:M4:PER_CPU:PASS" "RADISHOS:M4:SCHEDULER:PASS" "RADISHOS:M4:SYNC:PASS" "RADISHOS:M4:TASK:PASS" "RADISHOS:M4:SLAB:PASS" "RADISHOS:M4:PCI:PASS"; do
     python3 "$ROOT_DIR/tools/test/serial-check.py" --log "$BUILD_DIR/qemu-positive.log" --expect "$marker"
 done
 run_case negative "$BUILD_DIR/radishos-negative.iso" 35 "RADISHOS:BOOT:FAIL:INJECTED"
