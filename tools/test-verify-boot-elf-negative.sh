@@ -47,7 +47,7 @@ echo "Negative ELF test: SIMD instruction rejected"
 "$LLD_BIN" -pie -dynamic-linker /lib64/ld-linux-x86-64.so.2 -e _start \
     -o "$FIXTURE_DIR/interp.elf" "$FIXTURE_DIR/plain.o"
 
-if ! "$READELF_BIN" -lW "$FIXTURE_DIR/interp.elf" | grep -q 'INTERP'; then
+if ! "$READELF_BIN" -lW "$FIXTURE_DIR/interp.elf" | grep 'INTERP' >/dev/null; then
     echo "Negative ELF test setup failed: fixture has no PT_INTERP" >&2
     exit 1
 fi
