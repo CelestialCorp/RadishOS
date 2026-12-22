@@ -45,6 +45,7 @@ static void mutex_worker(void *unused)
     for(unsigned int i=0;i<500u;++i){
         if(!mutex_lock(&counter_mutex))kernel_test_fail(0x4au);
         ++protected_counter;
+        scheduler_yield();
         if(!mutex_unlock(&counter_mutex))kernel_test_fail(0x4bu);
         scheduler_yield();
     }
