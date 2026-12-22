@@ -12,4 +12,5 @@ typedef struct __attribute__((packed)) {
 void x86_tss_init(void);
 bool x86_tss_verify(void);
 const x86_tss_t *x86_tss_get(void);
+void x86_tss_set_rsp0(uint64_t stack_top);
 #endif

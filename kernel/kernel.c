@@ -20,8 +20,12 @@
 #include "mm/pmm.h"
 #include "mm/vmm.h"
 #include "mm/heap.h"
+#include "mm/slab.h"
+#include "drivers/pci/pci.h"
+#include "proc/scheduler.h"
 #if defined(RADISHOS_QEMU_TEST)
 extern void kernel_memory_test_run(void);
+extern void kernel_scheduler_test_run(void);
 #endif
 #if defined(RADISHOS_QEMU_TEST)
 #include "../tests/kernel/test.h"
@@ -175,6 +179,15 @@ void kernel_main(void)
     }
     log_info("M2 GDT/TSS/IDT verified; legacy PIC remapped and masked");
     serial_write("RADISHOS:M2:TABLES:PASS\n");
+    if (!scheduler_init() || !slab_init() || !pci_init()) {
+        log_error("M4 scheduler, Slab or PCI initialization failed");
+#if defined(RADISHOS_QEMU_TEST)
+        kernel_test_fail(0x49u);
+#else
+        kernel_panic("M4 initialization failed");
+#endif
+    }
+    serial_write("RADISHOS:M4:INIT:PASS\n");
 
 #if defined(RADISHOS_TEST_UNEXPECTED_UD2)
     __asm__ volatile ("ud2");
@@ -203,9 +216,11 @@ void kernel_main(void)
     __asm__ volatile ("cli");
     serial_write("RADISHOS:M2:TIMER:PASS\n");
     kernel_memory_test_run();
+    kernel_scheduler_test_run();
     kernel_test_pass();
 #else
     if (!x86_timer_init()) kernel_panic("local APIC timer unavailable");
+    if (!scheduler_start()) kernel_panic("scheduler start failed");
     __asm__ volatile ("sti");
     serial_write("RADISHOS:M2:ARCH:READY\n");
     serial_write("RADISHOS:M3:MEMORY:READY\n");

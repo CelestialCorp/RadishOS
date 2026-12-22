@@ -1,5 +1,6 @@
 #include "timer.h"
 #include "apic.h"
+#include "proc/scheduler.h"
 #include "debug/log.h"
 #define PIT_CHANNEL2 0x42u
 #define PIT_COMMAND 0x43u
@@ -60,7 +61,7 @@ bool x86_timer_init(void)
                                 "Local APIC xAPIC periodic timer initialized");
     return true;
 }
-void x86_timer_interrupt_handler(void) { ++ticks; x86_apic_eoi(); }
+void x86_timer_interrupt_handler(void) { ++ticks; x86_apic_eoi(); scheduler_tick(); }
 uint64_t x86_timer_ticks(void) { return ticks; }
 bool x86_timer_wait_for_ticks(uint64_t count,uint64_t spin_limit)
 {

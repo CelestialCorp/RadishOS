@@ -1,0 +1,90 @@
+#include <stdbool.h>
+#include <stdint.h>
+#include "proc/scheduler.h"
+#include "proc/thread.h"
+#include "proc/task.h"
+#include "proc/sync.h"
+#include "mm/slab.h"
+#include "drivers/pci/pci.h"
+#include "debug/serial.h"
+#include "test.h"
+static volatile uint32_t peer_started,a_done,b_done;
+static volatile uint32_t fpu_a_ok,fpu_b_ok;
+static volatile uint64_t progress;
+static mutex_t counter_mutex;
+static uint32_t protected_counter,mutex_done;
+static spinlock_t test_spinlock;
+static void worker_a(void *unused)
+{
+    (void)unused;
+    uint32_t mxcsr=0x3f80u;
+    __asm__ volatile("ldmxcsr %0"::"m"(mxcsr));
+    for(uint64_t i=0;i<100000000ull && peer_started==0;++i)++progress;
+    if(peer_started==0)kernel_test_fail(0x41u);
+    scheduler_yield();
+    uint32_t observed=0;
+    __asm__ volatile("stmxcsr %0":"=m"(observed));
+    fpu_a_ok=(observed==mxcsr);
+    a_done=1;
+}
+static void worker_b(void *unused)
+{
+    (void)unused;
+    uint32_t mxcsr=0x5f80u;
+    __asm__ volatile("ldmxcsr %0"::"m"(mxcsr));
+    peer_started=1;
+    while(a_done==0)scheduler_yield();
+    uint32_t observed=0;
+    __asm__ volatile("stmxcsr %0":"=m"(observed));
+    fpu_b_ok=(observed==mxcsr);
+    b_done=1;
+}
+static void mutex_worker(void *unused)
+{
+    (void)unused;
+    for(unsigned int i=0;i<500u;++i){
+        if(!mutex_lock(&counter_mutex))kernel_test_fail(0x4au);
+        ++protected_counter;
+        if(!mutex_unlock(&counter_mutex))kernel_test_fail(0x4bu);
+        scheduler_yield();
+    }
+    ++mutex_done;
+}
+void kernel_scheduler_test_run(void)
+{
+    peer_started=a_done=b_done=fpu_a_ok=fpu_b_ok=0;progress=0;
+    thread_t *a=thread_create(task_kernel(),worker_a,0);
+    thread_t *b=thread_create(task_kernel(),worker_b,0);
+    if(a==0 || b==0 || !thread_start(a) || !thread_start(b))
+        kernel_test_fail(0x42u);
+    if(!scheduler_start())kernel_test_fail(0x43u);
+    while(a_done==0 || b_done==0)scheduler_yield();
+    if(progress==0 || fpu_a_ok==0 || fpu_b_ok==0)
+        kernel_test_fail(0x44u);
+    if(!thread_destroy(a) || !thread_destroy(b))kernel_test_fail(0x45u);
+    serial_write("RADISHOS:M4:SCHEDULER:PASS\n");
+
+    mutex_init(&counter_mutex);
+    protected_counter=0;mutex_done=0;
+    spinlock_init(&test_spinlock);
+    irq_flags_t flags=spinlock_lock(&test_spinlock);
+    spinlock_unlock(&test_spinlock,flags);
+    thread_t *c=thread_create(task_kernel(),mutex_worker,0);
+    thread_t *d=thread_create(task_kernel(),mutex_worker,0);
+    if(c==0 || d==0 || !thread_start(c) || !thread_start(d))
+        kernel_test_fail(0x4cu);
+    while(mutex_done<2u)scheduler_yield();
+    if(protected_counter!=1000u || !thread_destroy(c) || !thread_destroy(d))
+        kernel_test_fail(0x4du);
+    serial_write("RADISHOS:M4:SYNC:PASS\n");
+
+    void *object=slab_alloc(48u);
+    if(object==0)kernel_test_fail(0x46u);
+    ((volatile uint64_t *)object)[0]=0x4d34534c4142ull;
+    if(((volatile uint64_t *)object)[0]!=0x4d34534c4142ull ||
+       !slab_free(object) || slab_free(object))kernel_test_fail(0x47u);
+    serial_write("RADISHOS:M4:SLAB:PASS\n");
+    if(pci_device_count()==0 || pci_device_get(0)==0)
+        kernel_test_fail(0x48u);
+    serial_write("RADISHOS:M4:PCI:PASS\n");
+}

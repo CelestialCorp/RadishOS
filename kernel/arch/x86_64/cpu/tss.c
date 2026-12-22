@@ -17,6 +17,10 @@ void x86_tss_init(void)
     tss.iomap_base = (uint16_t)sizeof(tss);
 }
 const x86_tss_t *x86_tss_get(void) { return &tss; }
+void x86_tss_set_rsp0(uint64_t stack_top)
+{
+    if(stack_top!=0 && (stack_top&0x0fu)==0u)tss.rsp0=stack_top;
+}
 bool x86_tss_verify(void)
 {
     return tss.rsp0!=0u && tss.ist1!=0u && tss.ist2!=0u && tss.ist3!=0u &&

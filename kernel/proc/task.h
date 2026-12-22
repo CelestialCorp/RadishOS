@@ -1,0 +1,19 @@
+#ifndef RADISHOS_KERNEL_PROC_TASK_H
+#define RADISHOS_KERNEL_PROC_TASK_H
+#include <stdbool.h>
+#include <stdint.h>
+struct thread;
+typedef struct task {
+    uint64_t id;
+    void *address_space;
+    struct thread *threads;
+    struct task *next;
+    bool kernel_task;
+} task_t;
+bool task_system_init(void);
+task_t *task_kernel(void);
+task_t *task_create(void *address_space);
+bool task_destroy(task_t *task);
+bool task_attach_thread(task_t *task,struct thread *thread);
+bool task_detach_thread(task_t *task,struct thread *thread);
+#endif

@@ -34,11 +34,15 @@ BOOT_C_SOURCES := kernel/boot/limine_requests.c kernel/boot/boot_info.c \
                   kernel/arch/x86_64/cpu/cpuid.c kernel/arch/x86_64/cpu/cpu.c kernel/arch/x86_64/cpu/msr.c \
                   kernel/arch/x86_64/cpu/tss.c kernel/arch/x86_64/cpu/gdt.c \
                   kernel/arch/x86_64/cpu/idt.c kernel/arch/x86_64/cpu/exceptions.c \
-                  kernel/arch/x86_64/cpu/interrupts.c kernel/arch/x86_64/interrupt/pic.c \
-                  kernel/arch/x86_64/interrupt/apic.c kernel/arch/x86_64/interrupt/timer.c
+                  kernel/arch/x86_64/cpu/interrupts.c kernel/arch/x86_64/cpu/fpu.c kernel/arch/x86_64/cpu/per_cpu.c \
+                  kernel/arch/x86_64/interrupt/pic.c kernel/arch/x86_64/interrupt/apic.c \
+                  kernel/arch/x86_64/interrupt/timer.c kernel/mm/slab.c \
+                  kernel/proc/task.c kernel/proc/thread.c kernel/proc/context.c \
+                  kernel/proc/scheduler.c kernel/proc/wait.c kernel/proc/sync.c \
+                  kernel/drivers/pci/pci.c
 BOOT_C_OBJECTS := $(patsubst %.c,$(BUILD_DIR)/m1/%.o,$(BOOT_C_SOURCES))
-BOOT_ASM_OBJECTS := $(BUILD_DIR)/m1/kernel/boot/entry.o $(BUILD_DIR)/m1/kernel/arch/x86_64/cpu/interrupt-stubs.o
-BOOT_TEST_C_SOURCES := tests/kernel/test.c tests/kernel/test_serial.c tests/kernel/test_exit.c tests/kernel/test_memory.c
+BOOT_ASM_OBJECTS := $(BUILD_DIR)/m1/kernel/boot/entry.o $(BUILD_DIR)/m1/kernel/arch/x86_64/cpu/interrupt-stubs.o $(BUILD_DIR)/m1/kernel/arch/x86_64/cpu/context-switch.o
+BOOT_TEST_C_SOURCES := tests/kernel/test.c tests/kernel/test_serial.c tests/kernel/test_exit.c tests/kernel/test_memory.c tests/kernel/test_scheduler.c
 BOOT_TEST_C_OBJECTS := $(patsubst %.c,$(BUILD_DIR)/m1/%.o,$(BOOT_TEST_C_SOURCES))
 
 $(BUILD_DIR)/m1/%.o: %.c | $(BUILD_DIR)
@@ -50,6 +54,10 @@ $(BUILD_DIR)/m1/kernel/boot/entry.o: kernel/boot/entry.S | $(BUILD_DIR)
 	$(CLANG) $(BOOT_ASFLAGS) -c $< -o $@
 
 $(BUILD_DIR)/m1/kernel/arch/x86_64/cpu/interrupt-stubs.o: kernel/arch/x86_64/cpu/interrupts.S | $(BUILD_DIR)
+	@mkdir -p $(dir $@)
+	$(CLANG) $(BOOT_ASFLAGS) -c $< -o $@
+
+$(BUILD_DIR)/m1/kernel/arch/x86_64/cpu/context-switch.o: kernel/arch/x86_64/cpu/context.s | $(BUILD_DIR)
 	@mkdir -p $(dir $@)
 	$(CLANG) $(BOOT_ASFLAGS) -c $< -o $@
 
