@@ -1,6 +1,6 @@
 # M1 — Build e primo boot
 
-**Stato aggiornato al 2026-12-22:** build modulare M1 e test T1–T4 verificati sul commit `23aa762160b02778ab3d810c7f523b7142fb2b12` nelle run push/PR 51023372494 e 51023380738. M1 NON è ancora chiusa: restano da risolvere il contratto CPU minimo, il boot UEFI, la decisione documentata sulla sintassi Assembly e la revisione tecnica indipendente. La verifica BIOS non equivale a verifica UEFI.
+**Stato aggiornato al 2026-12-22:** la build modulare, T1–T4 BIOS e le verifiche ELF hanno evidenza PASS sul commit `23aa762160b02778ab3d810c7f523b7142fb2b12` (push 51023372494 e PR 51023380738). ADR 0012 ha chiuso la decisione Assembly. Il tentativo di aggiungere UEFI nel commit `086bc0bcf029283f4f2da94c022e2ad666db39b2` ha evidenziato un percorso OVMF errato: BIOS T3/T4 PASS, UEFI FAIL prima dell'avvio perché il file firmware non era trovato. Il fix ora cerca i nomi OVMF versionati e pinna i pacchetti host, ma il commit aggiornato non ha ancora evidenza CI. La baseline CPU è proposta in ADR 0017 e attende approvazione del fondatore. M1 NON è ancora chiusa.
 
 ## Obiettivo
 
@@ -15,7 +15,7 @@ inizializza la diagnostica e termina i test QEMU con esiti deterministici.
 - Richieste Limine delimitate e base revision 6, secondo ADR 0007.
 - Entry assembly con stack di proprietà del kernel e allineamento ABI.
 - UART COM1 in polling, senza IRQ.
-- ISO ibrida BIOS/UEFI; boot BIOS testato, UEFI da verificare.
+- ISO ibrida BIOS/UEFI; BIOS testato, UEFI in verifica CI con OVMF.
 - Normalizzazione di bootloader info, HHDM, paging mode e memory map.
 - Copia dei metadati in memoria statica kernel; nessun reclaim in M1.
 - Diagnostica, panic, libk e build modulare.
@@ -66,10 +66,10 @@ reclaimable del bootloader.
 
 ## Questioni M1 ancora aperte
 
-- Definire e testare il minimo modello CPU, le feature CPUID, NX e il QEMU CPU model normativo.
-- Versione e pacchetti host QEMU/xorriso/nasm/mtools: runner Ubuntu non immutabile.
-- Boot UEFI verificato con firmware QEMU.
-- Review tecnica indipendente delle interfacce e della struttura M1.
+- Approvazione del contratto CPU proposto x86-64-v1 e del modello QEMU `qemu64` (ADR 0017).
+- PASS CI UEFI con OVMF sul commit aggiornato; le run sul commit `086bc0b` hanno fallito perché il percorso OVMF era errato.
+- Verifica che il pin esatto dei pacchetti host sia installabile nel runner Ubuntu 24.04; runner e repository apt non sono snapshot immutabili.
+- Autoreview finale e verifica delle conversazioni PR. La review indipendente esterna è raccomandata per modifiche architetturali ma non è un gate obbligatorio secondo ADR 0015.
 
 ## Evidenze CI aggiornate — 2026-12-22
 
@@ -106,3 +106,36 @@ Implementati nel branch `feature/m1-kernel-canary`:
 - aggiornamento guide e documentazione.
 
 **Verifica CI aggiornata:** il workflow sul commit `23aa762160b02778ab3d810c7f523b7142fb2b12` ha completato con successo sia la run push 51023372494 sia la run pull_request 51023380738. La pipeline include canary T1/T2, kernel M1, verifiche ELF/Limine, test host libk e T3/T4 QEMU. Questo chiude la verifica CI del blocco 5; non chiude i gate UEFI, CPU, ADR Assembly e review indipendente elencati sopra.
+
+
+## Aggiornamento correzioni M1 — 22 dicembre 2026
+
+### UEFI e toolchain host
+
+Le run 51026485206 (push) e 51026496341 (PR), sul commit `086bc0bcf029283f4f2da94c022e2ad666db39b2`, hanno completato con:
+- T3 BIOS: PASS, exit 33 e marker `RADISHOS:BOOT:PASS`.
+- T4 BIOS: PASS, exit 35 e marker `RADISHOS:BOOT:FAIL:INJECTED`.
+- UEFI: FAIL prima dell'avvio perché lo script cercava `/usr/share/OVMF/OVMF_CODE.fd`, mentre il pacchetto OVMF installato non forniva quel nome.
+
+Correzioni pubblicate sul branch:
+- discovery dell'immagine OVMF nei percorsi standard e nei nomi `OVMF_CODE*.fd`, mantenendo la possibilità di override esplicito tramite `OVMF_CODE`;
+- pin del pacchetto OVMF e dei pacchetti host GCC, NASM, mtools, xorriso e QEMU in `toolchain/versions.mk`;
+- modello CPU QEMU esplicito `qemu64` per BIOS e UEFI;
+- compilazione C con `-march=x86-64` oltre a `-mgeneral-regs-only`.
+
+Ultimo commit pubblicato in questo aggiornamento: `68afea2c11a7bad258820d8f4c8acdeac51e989d`. Le modifiche via API GitHub non hanno ancora restituito una nuova run CI associata a questo commit; non attribuire PASS UEFI né PASS complessivo al nuovo stato finché una run completa non termina.
+
+### CPU
+
+ADR 0017 propone x86-64-v1, paging a quattro livelli, nessun uso FPU/SIMD nel kernel M1, NX facoltativo in M1 e QEMU `qemu64`. La proposta è esplicitamente Proposed: ADR 0002 resta Accepted solo per la piattaforma x86-64. Il gate CPU non è chiuso fino all'approvazione del fondatore.
+
+### Review
+
+ADR 0015 non richiede una review indipendente obbligatoria quando il fondatore è l'unico maintainer. Richiede comunque autoreview e verifica del diff/test/conversazioni. Non si dichiara una review esterna Gemini/Perplexity sul commit finale: non è stata ricevuta una nuova revisione verificabile. Questa assenza non è un gate formale di M1.
+
+### Stato complessivo
+
+M1 resta **NON COMPLETATA** finché:
+1. il fondatore non approva o modifica ADR 0017;
+2. la CI sul commit finale non dimostra T1/T2, build/ELF, test host, T3/T4 BIOS e T3 UEFI tutti PASS, con log e artefatti conservati;
+3. l'autoreview finale e il controllo della PR non risultano documentati.
