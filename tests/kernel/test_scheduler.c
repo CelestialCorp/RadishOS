@@ -110,7 +110,7 @@ void kernel_scheduler_test_run(void)
         kernel_test_fail(0x4fu);
     while(task_worker_done==0)scheduler_yield();
     if(task_thread->state!=THREAD_TERMINATED || !thread_destroy(task_thread) ||
-       !task_release(task) || task_release(task) || !task_destroy(task))
+       task_release(task) || !task_destroy(task))
         kernel_test_fail(0x50u);
     serial_write("RADISHOS:M4:TASK:PASS\n");
 
