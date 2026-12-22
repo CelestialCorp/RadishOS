@@ -13,12 +13,14 @@
 
 extern volatile uint64_t limine_base_revision[3];
 
+#if !defined(RADISHOS_QEMU_TEST)
 static __attribute__((noreturn)) void halt_forever(void)
 {
     for (;;) {
         __asm__ volatile ("cli; hlt");
     }
 }
+#endif
 
 void kernel_main(void)
 {
