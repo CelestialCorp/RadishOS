@@ -1,10 +1,10 @@
 # x86-64 CPU Requirements — Initial Baseline
 
-**Status:** proposta tecnica M1 in attesa di approvazione del fondatore; vedere ADR 0017. Non dichiarare una matrice hardware supportata finché la proposta non è accettata e i test CI sul commit finale non sono PASS.
+**Status:** baseline M1 approvata dal fondatore il 2026-12-22; vedere ADR 0017. La decisione fissa il contratto architetturale e il modello CPU CI, ma non certifica hardware fisico.
 
 ## Piattaforma e baseline proposta
 
-La piattaforma iniziale è x86-64 (ADR 0002). Per M1 si propone la baseline **x86-64-v1**:
+La piattaforma iniziale è x86-64 (ADR 0002). Per M1 è adottata la baseline **x86-64-v1**:
 
 - CPU x86-64 in long mode; PAE e MSR sono prerequisiti architetturali del long mode.
 - Paging x86-64 a quattro livelli richiesto tramite Limine e verificato dal kernel.
@@ -14,7 +14,7 @@ La piattaforma iniziale è x86-64 (ADR 0002). Per M1 si propone la baseline **x8
 - NX non è dichiarato requisito minimo M1: il protocollo Limine lo abilita se disponibile. M1 non modifica le page table e non promette W^X hardware quando NX manca.
 - APIC, timer, SMP, gestione FPU e feature CPU successive sono fuori dal perimetro M1.
 
-Questa è una proposta e non amplia l'approvazione già presente in ADR 0002. La baseline diventa vincolante solo dopo approvazione esplicita del fondatore.
+Questa decisione completa il minimo CPU lasciato aperto da ADR 0002. Il perimetro vincolante è definito in ADR 0017.
 
 ## Contratto di boot e feature
 
@@ -45,11 +45,9 @@ NX è una feature di protezione della memoria e non è un prerequisito dichiarat
 
 Il protocollo Limine usa System V ABI x86-64 senza FP/SIMD al passaggio di controllo. M1 evita FPU/SIMD nel kernel e compila con `-mgeneral-regs-only`; il verificatore ELF controlla i binari prodotti. L'eventuale uso futuro richiederà una decisione sulla proprietà dello stato FPU/SIMD e sull'inizializzazione CPU in una milestone successiva.
 
-## Questioni da approvare
+## Decisione approvata
 
-1. Accettare o modificare la baseline x86-64-v1 proposta in ADR 0017.
-2. Confermare il modello QEMU normativo `qemu64`.
-3. Confermare NX facoltativo per M1 e rinviare la policy di protezione hardware alla milestone memoria.
+Il fondatore ha approvato x86-64-v1, QEMU `qemu64` e NX facoltativo per M1 il 2026-12-22. La policy di protezione hardware NX sarà valutata nella milestone memoria.
 
 ## Fonti normative
 
