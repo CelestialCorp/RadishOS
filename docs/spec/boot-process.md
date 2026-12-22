@@ -79,6 +79,16 @@ Il kernel non deve assumere:
 
 La mappa di memoria deve essere interpretata secondo i tipi definiti dalla revisione di protocollo adottata. Le regioni marcate reclaimable dal bootloader possono essere riutilizzate solo dopo che il kernel ha smesso di dipendere da ogni oggetto collocato al loro interno.
 
+## Inventario delle risposte e delle strutture di boot
+
+Il contratto deve elencare le feature richieste e distinguere le risposte opzionali da quelle non richieste. La build M1 corrente richiede base revision, bootloader information, HHDM, paging mode e memory map; il framebuffer è opzionale. Non sono attualmente richieste le feature Module, RSDP, SMBIOS, EFI System Table, EFI memory map, TPM event log o multiprocessor. Il kernel non deve presumere che i relativi puntatori o dati siano disponibili. Se una milestone futura ne avrà bisogno, dovrà aggiungere la richiesta esplicita, validare la risposta e documentare il ciclo di vita.
+
+Con base revision 4 o superiore, il protocollo garantisce il mapping HHDM delle regioni ACPI reclaimable, ACPI NVS e reserved-mapped e delle tabelle ACPI indicate dalla specifica. Questa garanzia non significa che RadishOS abbia già richiesto o interpretato RSDP/ACPI. La gestione ACPI resta fuori da M1 e va implementata nella milestone assegnata.
+
+Per x86-64, la specifica definisce lo stato di ingresso: GDT in memoria bootloader-reclaimable, IDT indefinita, IF/DF/VM cleared, CR0/CR4/EFER con i bit indicati dalla revisione, stack iniziale di almeno 64 KiB (o la dimensione richiesta tramite Stack Size), registri generali azzerati. Da base revision 5, il task register non indica una TSS e IDTR ha base/limite zero; i bit CR0/CR4/EFER non esplicitamente previsti sono azzerati. Questi dettagli sono parte del contratto da rispettare, non stati che il kernel può presumere differenti.
+
+Fonte normativa di lavoro: [Limine Boot Protocol, commit immutabile 877c2d4c50e170575f8b8e7fbf7b8fa89b1dc157](https://github.com/Limine-Bootloader/limine-protocol/blob/877c2d4c50e170575f8b8e7fbf7b8fa89b1dc157/PROTOCOL.md). La base revision 6 resta una proposta del progetto, non una decisione approvata.
+
 ## Diagnostica
 
 L'output seriale è responsabilità del kernel e richiede un driver UART in M1. Non è una funzionalità fornita dal protocollo Limine.
