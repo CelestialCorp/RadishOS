@@ -2,7 +2,7 @@
 
 ## Project status
 
-RadishOS is experimental and under active development. The current milestone is M0; the freestanding canary is a build-pipeline artifact, not a bootable operating system.
+RadishOS is experimental and under active development. The current milestone is M1. The freestanding canary is a T1/T2 build-pipeline artifact, separate from the Limine higher-half kernel and its BIOS/UEFI boot tests.
 
 Before proposing changes:
 1. Read `AGENTS.md` and the relevant specifications under `docs/spec/`.
