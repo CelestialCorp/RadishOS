@@ -8,4 +8,6 @@ Notable project changes are recorded here. Entries describe repository changes, 
 - Added a freestanding ELF canary for compiler/linker pipeline verification.
 - Strengthened canary ELF verification and documented its current test evidence.
 - Added initial contribution, review, security, third-party, and code-of-conduct policies.
-- M0 remains in progress; the canary is not a Limine-bootable kernel.
+- Added the BSD-2-Clause project license with CelestialCorp copyright attribution.
+- Pinned the initial LLVM/Clang/LLD version and documented M0 test gates and boot-contract decisions.
+- M0 closure evidence and current limitations are tracked in `docs/roadmap/m0-foundation.md`.
