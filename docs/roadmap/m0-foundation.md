@@ -1,6 +1,6 @@
 # M0 — Fondazioni
 
-**Stato:** gate tecnici superati sul commit bc11ae1425a7ff29264f210e23ea790892ec81ee; resta da ripetere CI sul commit finale dopo questo aggiornamento documentale.
+**Stato:** COMPLETATA. T1/T2 e l'intero workflow sono PASS sul commit 2547abb42ff6c82c2ab382dac031478956bf659e; entrambi i trigger push e pull_request sono SUCCESS.
 
 ## Obiettivo
 
@@ -43,11 +43,11 @@ Stabilire i contratti architetturali, le decisioni, le policy e la toolchain nec
 - [x] Toolchain iniziale fissata a LLVM/Clang/LLD 23.1.8 e pacchetti esatti registrati.
 - [x] Contratto Limine e layout iniziale approvati e riferiti a commit immutabile.
 - [x] T1/T2 formalizzati come gate M0.
-- [x] T1 e T2 PASS sul commit bc11ae1425a7ff29264f210e23ea790892ec81ee; log, versioni e SHA-256 allegati. La CI va ripetuta sul commit finale documentale.
+- [x] T1 e T2 PASS sul commit 2547abb42ff6c82c2ab382dac031478956bf659e; log, versioni e SHA-256 allegati.
 - [x] T3–T5 allocati alle milestone dipendenti; T5 resta M2.
 - [x] Matrice IRQ/MMIO/DMA non dichiara isolamento DMA non dimostrato.
 - [x] Review interna documentata e protezione main verificata.
-- [ ] CI finale verificata sul commit esatto della chiusura documentale; nessun esito è dedotto da run storiche.
+- [x] CI finale verificata sul commit di chiusura 2547abb42ff6c82c2ab382dac031478956bf659e; push e PR SUCCESS.
 
 ## Limiti espliciti e rinvii
 
@@ -74,7 +74,20 @@ Nei run 51019531674 (push) e 51019539499 (PR), il verifier aveva un falso positi
 
 ### Verifica CI M0/M1 — 22 dicembre 2026
 
-Run push 51022736988: SUCCESS sul commit `bc11ae1425a7ff29264f210e23ea790892ec81ee`. Toolchain LLVM/Clang/LLD 23.1.8 PASS; T1 PASS; controllo negativo T1 PASS; T2 PASS con SHA-256 identico `8b189dadb07187b64e0e6b727fc9b642ff7bb9cb60ca36a0867e0ff1d1bea4b0` per entrambe le build. Verifica ELF PASS per kernel-boot, kernel-test e kernel-negative. Fixture negative SIMD, x87 e PT_INTERP tutte rifiutate. Test host libk string/memory/format PASS. QEMU positivo PASS (exit 33, marker RADISHOS:BOOT:PASS); negativo PASS (exit 35, marker RADISHOS:BOOT:FAIL:INJECTED). Artifact `radishos-m1-boot-evidence`, ID 17532071990. Questo run precede l'ultimo aggiornamento documentale e deve essere ripetuto sul commit finale.
+Commit verificato: `2547abb42ff6c82c2ab382dac031478956bf659e`.
+
+- Push run [51023053912](https://github.com/CelestialCorp/RadishOS/actions/runs/51023053912): SUCCESS.
+- PR run [51023061813](https://github.com/CelestialCorp/RadishOS/actions/runs/51023061813): SUCCESS.
+- Toolchain LLVM/Clang/LLD 23.1.8: PASS.
+- T1 e controllo negativo T1: PASS.
+- T2: PASS; SHA-256 identico `8b189dadb07187b64e0e6b727fc9b642ff7bb9cb60ca36a0867e0ff1d1bea4b0` per entrambe le build.
+- Verifica ELF PASS per kernel-boot, kernel-test e kernel-negative.
+- Fixture negative SIMD, x87 e PT_INTERP tutte rifiutate.
+- Test host libk string/memory/format: PASS.
+- QEMU positivo: PASS (exit 33, marker RADISHOS:BOOT:PASS); negativo: PASS (exit 35, marker RADISHOS:BOOT:FAIL:INJECTED).
+- Artifact `radishos-m1-boot-evidence`, ID `17532031332`, SHA-256 `05c324df81c5a293cfbb93f26b237c171f763a32153f5c92d71d051b5b16b9da`.
+
+Queste prove chiudono i gate M0 e forniscono la verifica corrente dei test M1 eseguiti dal workflow.
 
 ### M1 storico
 
@@ -82,4 +95,4 @@ T3/T4 BIOS/QEMU erano PASS sul commit 862f0158539b2e3c3fb78fe35f386e124cd7da02, 
 
 ## Regola di chiusura
 
-M0 passa a **COMPLETATA** soltanto quando il commit finale ha T1/T2 PASS in CI, i log e gli hash sono disponibili, e nessuna incongruenza bloccante resta tra ADR, specifiche, README, policy e implementazione. Il branch di lavoro resta feature/m1-kernel-canary; non effettuare merge su main senza autorizzazione separata.
+M0 è **COMPLETATA** sul commit verificato sopra: i gate T1/T2 sono PASS, il workflow push/PR è SUCCESS, i log e gli hash sono disponibili e la tree audit ha confermato tutti i file M0 previsti. I limiti M1/M2/M5 elencati in questo documento non sono blocchi M0. Il branch di lavoro resta feature/m1-kernel-canary; non effettuare merge su main senza autorizzazione separata.
