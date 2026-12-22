@@ -23,7 +23,7 @@ bool x86_cpu_init(void)
     copy_u32_le(&cpu_info.vendor[0],basic.ebx);
     copy_u32_le(&cpu_info.vendor[4],basic.edx);
     copy_u32_le(&cpu_info.vendor[8],basic.ecx);
-    cpu_info.vendor[12]='\\0';
+    cpu_info.vendor[12]='\0';
 
     cpuid_result_t leaf1=x86_cpuid(1u,0u);
     uint32_t base_family=(leaf1.eax>>8)&0x0fu;
@@ -65,7 +65,7 @@ bool x86_cpu_init(void)
             copy_u32_le(&cpu_info.brand[offset+8u],part.ecx);
             copy_u32_le(&cpu_info.brand[offset+12u],part.edx);
         }
-        cpu_info.brand[48]='\\0';
+        cpu_info.brand[48]='\0';
     }
     if (extended.eax>=0x80000008u) {
         cpuid_result_t address=x86_cpuid(0x80000008u,0u);
