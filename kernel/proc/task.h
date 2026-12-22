@@ -3,7 +3,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 struct thread;
-/* task_create returns one caller-owned reference; release it before destroy. */
+/* task_create returns one owner reference. task_destroy consumes it when no threads or extra references remain. */
 typedef struct task {
     uint64_t id;
     uint32_t references;
