@@ -24,7 +24,7 @@ created by `make qemu-test`.
 - BIOS positive boot: marker `RADISHOS:BOOT:PASS`, host exit status 33.
 - BIOS injected negative boot: marker `RADISHOS:BOOT:FAIL:INJECTED`, host
   exit status 35.
-- UEFI positive boot: OVMF CODE/VARS 4 MiB pair, QEMU CPU `qemu64`, marker
+- UEFI positive boot: matching `OVMF_CODE_4M.fd` and `OVMF_VARS_4M.fd` pair, QEMU CPU `qemu64`, marker
   `RADISHOS:BOOT:PASS`, host exit status 33.
 
 The test harness uses QEMU `isa-debug-exit`; these exit statuses are not
