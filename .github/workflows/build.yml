@@ -78,9 +78,9 @@ jobs:
             echo "Commit: $(git rev-parse HEAD)"
             echo "Runner: $(uname -a)"
             echo "Package versions:"
-            dpkg-query -W -f='${Package}=${Version}\n' clang-23 lld-23 llvm-23 binutils make gcc nasm mtools xorriso qemu-system-x86 ovmf
+            dpkg-query -W -f='${Package}=${Version}\\n' clang-23 lld-23 llvm-23 binutils make gcc nasm mtools xorriso qemu-system-x86 ovmf
             echo "OVMF firmware files:"
-            dpkg-query -L ovmf | grep -E 'OVMF_(CODE|VARS)_4M\.fd$'
+            dpkg-query -L ovmf | grep -E 'OVMF_(CODE|VARS)_4M\\.fd$'
             echo
             echo "=== Toolchain ==="
             bash tools/check-toolchain.sh
@@ -93,8 +93,8 @@ jobs:
             test -f tests/kernel/test_exit.c
             grep -Fq '0017-cpu-baseline.md' docs/adr/README.md
             grep -Fq 'OVMF_CODE_4M.fd' boot/limine/README.md
-            grep -Fq '51031023831' docs/roadmap/m1-boot.md
-            find tools -type f -name '*.sh' -exec bash -n {} \;
+            grep -Fq 'Stato: COMPLETATA' docs/roadmap/m1-boot.md
+            find tools -type f -name '*.sh' -exec bash -n {} \\;
             python3 -c 'import ast, pathlib; [ast.parse(p.read_text()) for p in pathlib.Path("tools/test").glob("*.py")]'
             echo
             echo "=== Source format ==="
