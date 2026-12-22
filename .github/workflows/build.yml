@@ -50,6 +50,7 @@ jobs:
           CLANG: clang-23
           LLD: ld.lld-23
           READELF: readelf
+          OBJDUMP: objdump
           SOURCE_DATE_EPOCH: "0"
         run: |
           set -euo pipefail
@@ -69,7 +70,7 @@ jobs:
             make all verify
             echo
             echo "=== M1 kernel and host libk ==="
-            make boot-kernel verify-boot test-libk
+            make boot-kernel verify-boot verify-boot-negative test-libk
             sha256sum build/kernel.elf
             echo
             echo "=== T1 negative control ==="
