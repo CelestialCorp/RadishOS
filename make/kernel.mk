@@ -28,7 +28,7 @@ BOOT_C_SOURCES := kernel/boot/limine_requests.c kernel/boot/boot_info.c \
                   kernel/boot/memory_map.c kernel/drivers/serial/serial.c \
                   kernel/drivers/framebuffer/framebuffer.c kernel/debug/log.c kernel/debug/format.c \
                   kernel/panic.c libk/string.c libk/memory.c libk/format.c libk/assert.c \
-                  kernel/arch/x86_64/cpu/cpuid.c kernel/arch/x86_64/cpu/msr.c \
+                  kernel/arch/x86_64/cpu/cpuid.c kernel/arch/x86_64/cpu/cpu.c kernel/arch/x86_64/cpu/msr.c \
                   kernel/arch/x86_64/cpu/tss.c kernel/arch/x86_64/cpu/gdt.c \
                   kernel/arch/x86_64/cpu/idt.c kernel/arch/x86_64/cpu/exceptions.c \
                   kernel/arch/x86_64/cpu/interrupts.c kernel/arch/x86_64/interrupt/pic.c \

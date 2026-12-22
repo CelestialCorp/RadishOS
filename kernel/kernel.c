@@ -8,6 +8,7 @@
 #include "debug/serial.h"
 #include "panic.h"
 #include "arch/x86_64/cpu/tss.h"
+#include "arch/x86_64/cpu/cpu.h"
 #include "arch/x86_64/cpu/gdt.h"
 #include "arch/x86_64/cpu/idt.h"
 #include "arch/x86_64/cpu/interrupts.h"
@@ -52,6 +53,38 @@ void kernel_main(void)
         kernel_panic("invalid boot information");
 #endif
     }
+
+    if (!x86_cpu_init()) {
+#if defined(RADISHOS_QEMU_TEST)
+        kernel_test_fail(0x19);
+#else
+        kernel_panic("required x86-64 CPU features unavailable");
+#endif
+    }
+    const x86_cpu_info_t *cpu = x86_cpu_get_info();
+    if (cpu == 0) {
+#if defined(RADISHOS_QEMU_TEST)
+        kernel_test_fail(0x19);
+#else
+        kernel_panic("CPU information unavailable");
+#endif
+    }
+    serial_write("[INFO] CPU vendor: ");
+    serial_write(cpu->vendor);
+    serial_write("\n[INFO] CPU brand: ");
+    serial_write(cpu->brand);
+    serial_write("\n[INFO] CPU family/model/stepping: ");
+    kprint_u64(cpu->family);
+    serial_write("/");
+    kprint_u64(cpu->model);
+    serial_write("/");
+    kprint_u64(cpu->stepping);
+    serial_write("\n[INFO] CPU address widths: ");
+    kprint_u64(cpu->physical_address_bits);
+    serial_write(" physical, ");
+    kprint_u64(cpu->virtual_address_bits);
+    serial_write(" virtual\n");
+    serial_write("RADISHOS:M2:CPU:PASS\n");
 
     const boot_info_t *info = boot_info_get();
     if (info == 0) {

@@ -3,7 +3,7 @@
 **Status: IN PROGRESS.** M2 is not complete until every mandatory gate has passing implementation and CI evidence.
 
 ## Scope
-- CPUID and guarded MSR access, with feature reporting.
+- CPUID and guarded MSR access, with a CPU identity/feature report module (`cpu.c`/`cpu.h`).
 - Kernel-owned GDT and 64-bit TSS, including IST stacks for critical faults.
 - 256-entry IDT and assembly entry stubs with a normalized trap frame.
 - Exception dispatcher for vectors 0–31 and fatal diagnostics for unexpected faults.
@@ -13,7 +13,7 @@
 - GDB/QEMU debug target.
 - T5 controlled breakpoint test and controlled UD2 recovery test.
 - GDT/TSS/IDT/PIC readback checks.
-- BIOS and UEFI QEMU regression, CI artifacts and documentation.
+- BIOS and UEFI QEMU regression, a dedicated `.github/workflows/tests.yml` pipeline, CI artifacts and documentation.
 
 ## Acceptance gates
 1. GDT reload, segment reload and TSS `ltr` verified by SGDT/STR readback.

@@ -57,6 +57,7 @@ test -f "$BUILD_DIR/radishos-test.iso"
 test -f "$BUILD_DIR/radishos-negative.iso"
 test -f "$BUILD_DIR/radishos-exception-negative.iso"
 run_case positive "$BUILD_DIR/radishos-test.iso" 33 "RADISHOS:BOOT:PASS"
+python3 "$ROOT_DIR/tools/test/serial-check.py" --log "$BUILD_DIR/qemu-positive.log" --expect "RADISHOS:M2:CPU:PASS"
 python3 "$ROOT_DIR/tools/test/serial-check.py" --log "$BUILD_DIR/qemu-positive.log" --expect "RADISHOS:M2:TABLES:PASS"
 python3 "$ROOT_DIR/tools/test/serial-check.py" --log "$BUILD_DIR/qemu-positive.log" --expect "RADISHOS:M2:T5:PASS"
 python3 "$ROOT_DIR/tools/test/serial-check.py" --log "$BUILD_DIR/qemu-positive.log" --expect "RADISHOS:M2:UD2:PASS"
@@ -101,6 +102,7 @@ if [[ "$status" -ne 33 ]]; then
     exit 1
 fi
 python3 "$ROOT_DIR/tools/test/serial-check.py" --log "$log" --expect "RADISHOS:BOOT:PASS"
+python3 "$ROOT_DIR/tools/test/serial-check.py" --log "$log" --expect "RADISHOS:M2:CPU:PASS"
 python3 "$ROOT_DIR/tools/test/serial-check.py" --log "$log" --expect "RADISHOS:M2:TABLES:PASS"
 python3 "$ROOT_DIR/tools/test/serial-check.py" --log "$log" --expect "RADISHOS:M2:T5:PASS"
 python3 "$ROOT_DIR/tools/test/serial-check.py" --log "$log" --expect "RADISHOS:M2:UD2:PASS"
