@@ -53,6 +53,7 @@ Total: 27 paths (21 implementation paths and 6 documentation/test paths).
 - FPU/SSE state does not leak between threads.
 - Wait/wakeup has no lost wakeups or duplicate ready-queue insertion in tested interleavings.
 - Mutex ownership and interrupt-context restrictions are enforced.
+- Task creation, thread association, duplicate-start rejection and safe teardown are tested.
 - Slab rejects invalid/double frees and returns reusable objects.
 - PCI scan enumerates QEMU devices without enabling bus mastering or DMA.
 - Existing M1, M2 and M3 tests pass on BIOS and UEFI.
