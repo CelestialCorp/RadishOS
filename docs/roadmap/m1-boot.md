@@ -105,6 +105,4 @@ Implementati nel branch `feature/m1-kernel-canary`:
 - test host string/memoria;
 - aggiornamento guide e documentazione.
 
-**Verifica in corso:** il nuovo workflow deve dimostrare che canary, kernel M1,
-verifica dei simboli Limine, test host libk e T1–T4 continuano a passare dopo
-la riorganizzazione. Non si dichiara PASS prima dei log della run corrente.
+**Verifica CI aggiornata:** il workflow sul commit `23aa762160b02778ab3d810c7f523b7142fb2b12` ha completato con successo sia la run push 51023372494 sia la run pull_request 51023380738. La pipeline include canary T1/T2, kernel M1, verifiche ELF/Limine, test host libk e T3/T4 QEMU. Questo chiude la verifica CI del blocco 5; non chiude i gate UEFI, CPU, ADR Assembly e review indipendente elencati sopra.
