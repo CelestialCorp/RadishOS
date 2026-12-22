@@ -2,6 +2,7 @@
 #include "debug/log.h"
 #include "debug/format.h"
 #include "panic.h"
+#include "mm/page_fault.h"
 static volatile bool breakpoint_armed;
 static volatile bool breakpoint_seen;
 static volatile bool ud2_armed;
@@ -21,6 +22,7 @@ bool x86_exception_ud2_test_seen(void) { return ud2_seen; }
 void x86_exception_dispatch(x86_interrupt_frame_t *frame)
 {
     if (frame==0) kernel_panic("null exception frame");
+    if (frame->vector == 14u) page_fault_handle(frame);
     if (frame->vector==3u && breakpoint_armed && frame->error_code==0u &&
         frame->rip!=0u && (frame->cs&3u)==0u) {
         breakpoint_seen=true;

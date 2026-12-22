@@ -9,7 +9,7 @@ Questa directory raccoglie specifiche, decisioni architetturali (ADR), roadmap e
 - [Confini kernel/user space](spec/kernel-boundaries.md).
 - [Requisiti CPU x86-64](spec/cpu-requirements.md).
 - [Eccezioni e interrupt M2](spec/exception-model.md).
-- [Layout degli indirizzi virtuali](spec/memory-layout.md) — decisione iniziale accettata in ADR 0008.
+- [Layout degli indirizzi virtuali](spec/memory-layout.md) — decisione iniziale accettata in ADR 0008.\n- [Modello della memoria M3](spec/memory-model.md) — contratto iniziale PMM, paging, VMM e heap.
 - [Processo di boot](spec/boot-process.md).
 - [Ownership dei dispositivi](spec/device-ownership.md).
 - [Gestione degli errori](spec/error-handling.md).
@@ -21,8 +21,8 @@ Questa directory raccoglie specifiche, decisioni architetturali (ADR), roadmap e
 - [Indice ADR](adr/README.md).
 - [Roadmap M0](roadmap/m0-foundation.md).
 - [Roadmap M1 — build e primo boot](roadmap/m1-boot.md).
-- [Roadmap M2 — CPU e interrupt](roadmap/m2-cpu-interrupts.md).
-- [ADR 0001–0008, 0010–0017](adr/README.md).
+- [Roadmap M2 — CPU e interrupt](roadmap/m2-cpu-interrupts.md).\n- [Roadmap M3 — gestione memoria](roadmap/m3-memory.md).
+- [ADR 0001–0008, 0010–0018](adr/README.md).
 
 ## Guide disponibili
 
@@ -39,6 +39,6 @@ Questa directory raccoglie specifiche, decisioni architetturali (ADR), roadmap e
 
 ## Sezioni future
 
-Le directory e i documenti relativi a memoria dinamica, processi, IPC, capability, servizi, filesystem e aggiornamenti saranno completati nelle milestone indicate dalla roadmap.
+Processi, IPC, capability, servizi, filesystem e aggiornamenti saranno completati nelle milestone indicate dalla roadmap.
 
 Le decisioni non approvate devono restare proposte, rinviate o aperte; un documento pianificato non costituisce di per sé un'ADR approvata.

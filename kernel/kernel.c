@@ -15,6 +15,14 @@
 #include "arch/x86_64/cpu/exceptions.h"
 #include "arch/x86_64/interrupt/pic.h"
 #include "arch/x86_64/interrupt/timer.h"
+#include "arch/x86_64/memory/hhdm.h"
+#include "arch/x86_64/memory/paging.h"
+#include "mm/pmm.h"
+#include "mm/vmm.h"
+#include "mm/heap.h"
+#if defined(RADISHOS_QEMU_TEST)
+extern void kernel_memory_test_run(void);
+#endif
 #if defined(RADISHOS_QEMU_TEST)
 #include "../tests/kernel/test.h"
 #endif
@@ -87,6 +95,20 @@ void kernel_main(void)
     serial_write(" virtual\n");
     serial_write("RADISHOS:M2:CPU:PASS\n");
 
+    if (!x86_hhdm_init() || !pmm_init() || !x86_paging_init() ||
+        !vmm_init() || !heap_init()) {
+        log_error("M3 memory subsystem initialization failed");
+#if defined(RADISHOS_QEMU_TEST)
+        kernel_test_fail(0x30u);
+#else
+        kernel_panic("M3 memory subsystem initialization failed");
+#endif
+    }
+    serial_write("RADISHOS:M3:PMM:READY\n");
+    serial_write("RADISHOS:M3:PAGING:READY\n");
+    serial_write("RADISHOS:M3:VMM:READY\n");
+    serial_write("RADISHOS:M3:HEAP:READY\n");
+
     const boot_info_t *info = boot_info_get();
     if (info == 0) {
 #if defined(RADISHOS_QEMU_TEST)
@@ -157,6 +179,9 @@ void kernel_main(void)
 #if defined(RADISHOS_TEST_UNEXPECTED_UD2)
     __asm__ volatile ("ud2");
     kernel_test_fail(0x18);
+#elif defined(RADISHOS_TEST_UNEXPECTED_PF)
+    *(volatile uint64_t *)(uintptr_t)0x0000400000000000ull = 1u;
+    kernel_test_fail(0x1au);
 #elif defined(RADISHOS_TEST_FORCE_FAILURE)
     kernel_test_fail_injected();
 #elif defined(RADISHOS_QEMU_TEST)
@@ -177,11 +202,13 @@ void kernel_main(void)
     }
     __asm__ volatile ("cli");
     serial_write("RADISHOS:M2:TIMER:PASS\n");
+    kernel_memory_test_run();
     kernel_test_pass();
 #else
     if (!x86_timer_init()) kernel_panic("local APIC timer unavailable");
     __asm__ volatile ("sti");
     serial_write("RADISHOS:M2:ARCH:READY\n");
+    serial_write("RADISHOS:M3:MEMORY:READY\n");
     halt_forever();
 #endif
 }

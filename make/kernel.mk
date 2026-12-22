@@ -25,7 +25,10 @@ verify: $(BUILD_DIR)/kernel.elf
 
 # M1 boot kernel and M2 CPU/exception foundation.
 BOOT_C_SOURCES := kernel/boot/limine_requests.c kernel/boot/boot_info.c \
-                  kernel/boot/memory_map.c kernel/drivers/serial/serial.c \
+                  kernel/boot/memory_map.c kernel/arch/x86_64/memory/hhdm.c \
+                  kernel/arch/x86_64/memory/paging.c kernel/arch/x86_64/memory/tlb.c \
+                  kernel/mm/pmm.c kernel/mm/vmm.c kernel/mm/address_space.c \
+                  kernel/mm/page_fault.c kernel/mm/heap.c kernel/drivers/serial/serial.c \
                   kernel/drivers/framebuffer/framebuffer.c kernel/debug/log.c kernel/debug/format.c \
                   kernel/panic.c libk/string.c libk/memory.c libk/format.c libk/assert.c \
                   kernel/arch/x86_64/cpu/cpuid.c kernel/arch/x86_64/cpu/cpu.c kernel/arch/x86_64/cpu/msr.c \
@@ -35,7 +38,7 @@ BOOT_C_SOURCES := kernel/boot/limine_requests.c kernel/boot/boot_info.c \
                   kernel/arch/x86_64/interrupt/apic.c kernel/arch/x86_64/interrupt/timer.c
 BOOT_C_OBJECTS := $(patsubst %.c,$(BUILD_DIR)/m1/%.o,$(BOOT_C_SOURCES))
 BOOT_ASM_OBJECTS := $(BUILD_DIR)/m1/kernel/boot/entry.o $(BUILD_DIR)/m1/kernel/arch/x86_64/cpu/interrupt-stubs.o
-BOOT_TEST_C_SOURCES := tests/kernel/test.c tests/kernel/test_serial.c tests/kernel/test_exit.c
+BOOT_TEST_C_SOURCES := tests/kernel/test.c tests/kernel/test_serial.c tests/kernel/test_exit.c tests/kernel/test_memory.c
 BOOT_TEST_C_OBJECTS := $(patsubst %.c,$(BUILD_DIR)/m1/%.o,$(BOOT_TEST_C_SOURCES))
 
 $(BUILD_DIR)/m1/%.o: %.c | $(BUILD_DIR)
@@ -66,6 +69,10 @@ $(BUILD_DIR)/m1/kernel/kernel-exception-negative.o: kernel/kernel.c | $(BUILD_DI
 	@mkdir -p $(dir $@)
 	$(CLANG) $(BOOT_CFLAGS) -DRADISHOS_QEMU_TEST=1 -DRADISHOS_TEST_UNEXPECTED_UD2=1 -c $< -o $@
 
+$(BUILD_DIR)/m1/kernel/kernel-page-fault-negative.o: kernel/kernel.c | $(BUILD_DIR)
+	@mkdir -p $(dir $@)
+	$(CLANG) $(BOOT_CFLAGS) -DRADISHOS_QEMU_TEST=1 -DRADISHOS_TEST_UNEXPECTED_PF=1 -c $< -o $@
+
 $(BUILD_DIR)/kernel-boot.elf: $(BOOT_ASM_OBJECTS) $(BOOT_C_OBJECTS) $(BUILD_DIR)/m1/kernel/kernel.o boot/linker/limine-kernel.ld
 	$(LLD) $(BOOT_LDFLAGS) -o $@ $(BOOT_ASM_OBJECTS) $(BOOT_C_OBJECTS) $(BUILD_DIR)/m1/kernel/kernel.o
 
@@ -78,10 +85,13 @@ $(BUILD_DIR)/kernel-negative.elf: $(BOOT_ASM_OBJECTS) $(BOOT_C_OBJECTS) $(BOOT_T
 $(BUILD_DIR)/kernel-exception-negative.elf: $(BOOT_ASM_OBJECTS) $(BOOT_C_OBJECTS) $(BOOT_TEST_C_OBJECTS) $(BUILD_DIR)/m1/kernel/kernel-exception-negative.o boot/linker/limine-kernel.ld
 	$(LLD) $(BOOT_LDFLAGS) -o $@ $(BOOT_ASM_OBJECTS) $(BOOT_C_OBJECTS) $(BOOT_TEST_C_OBJECTS) $(BUILD_DIR)/m1/kernel/kernel-exception-negative.o
 
+$(BUILD_DIR)/kernel-page-fault-negative.elf: $(BOOT_ASM_OBJECTS) $(BOOT_C_OBJECTS) $(BOOT_TEST_C_OBJECTS) $(BUILD_DIR)/m1/kernel/kernel-page-fault-negative.o boot/linker/limine-kernel.ld
+	$(LLD) $(BOOT_LDFLAGS) -o $@ $(BOOT_ASM_OBJECTS) $(BOOT_C_OBJECTS) $(BOOT_TEST_C_OBJECTS) $(BUILD_DIR)/m1/kernel/kernel-page-fault-negative.o
+
 .PHONY: all verify boot-kernel verify-boot
 boot-kernel: $(BUILD_DIR)/kernel-boot.elf
 
-verify-boot: $(BUILD_DIR)/kernel-boot.elf $(BUILD_DIR)/kernel-test.elf $(BUILD_DIR)/kernel-negative.elf $(BUILD_DIR)/kernel-exception-negative.elf
+verify-boot: $(BUILD_DIR)/kernel-boot.elf $(BUILD_DIR)/kernel-test.elf $(BUILD_DIR)/kernel-negative.elf $(BUILD_DIR)/kernel-exception-negative.elf $(BUILD_DIR)/kernel-page-fault-negative.elf
 	@set -e; for elf in $^; do \
 		READELF="$(READELF)" OBJDUMP="$(OBJDUMP)" BUILD_DIR="$(BUILD_DIR)" bash tools/verify-boot-elf.sh "$$elf"; \
 	done

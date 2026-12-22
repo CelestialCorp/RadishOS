@@ -87,6 +87,8 @@ jobs:
             build/radishos-test.iso
             build/radishos-negative.iso
             build/radishos-exception-negative.iso
+            build/radishos-page-fault-negative.iso
+            build/qemu-page-fault-negative.log
             build/qemu-positive.log
             build/qemu-negative.log
             build/qemu-exception-negative.log
