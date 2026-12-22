@@ -37,7 +37,7 @@ jobs:
             "llvm-23=$LLVM_DEB_VERSION" \
             "binutils=$HOST_BINUTILS_DEB_VERSION" \
             "make=$HOST_MAKE_DEB_VERSION" \
-            gcc nasm mtools xorriso qemu-system-x86
+            gcc nasm mtools xorriso qemu-system-x86 ovmf
       - name: Verify pinned toolchain version
         env:
           CLANG: clang-23
@@ -99,5 +99,6 @@ jobs:
             build/radishos-negative.iso
             build/qemu-positive.log
             build/qemu-negative.log
+            build/qemu-uefi-positive.log
           if-no-files-found: warn
           retention-days: 30
