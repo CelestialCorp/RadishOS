@@ -1,16 +1,16 @@
 # ADR 0001 — Obiettivi e non-obiettivi del progetto
 
-- **Stato:** Proposed.
+- **Stato:** Accepted per l'ambito iniziale.
 - **Milestone:** M0.
-- **Autorità:** proposta tecnica; non ancora approvata dal fondatore.
+- **Autorità:** ambito iniziale approvato nell'autorizzazione di chiusura M0 del 2026-12-22.
 
 ## Contesto
 
 RadishOS è un progetto sperimentale di sistema operativo x86-64. La roadmap prevede un percorso incrementale dal boot fino a servizi, applicazioni e funzionalità avanzate.
 
-## Proposta
+## Decisione
 
-Mantenere gli obiettivi e i non-obiettivi in un documento versionato e verificabile. Ogni milestone deve distinguere risultato osservabile, funzionalità fuori ambito, prerequisiti, criteri di accettazione ed evidenze richieste.
+RadishOS è un progetto sperimentale di sistema operativo inizialmente destinato a x86-64, sviluppato per milestone incrementali. Ogni milestone deve distinguere risultato osservabile, funzionalità fuori ambito, prerequisiti, criteri di accettazione ed evidenze richieste. Le funzionalità pianificate non devono essere presentate come implementate.
 
 Non descrivere funzionalità pianificate come già implementate. Non promettere compatibilità POSIX generale, sicurezza DMA hardware o supporto hardware non verificato.
 
@@ -21,4 +21,4 @@ Non descrivere funzionalità pianificate come già implementate. Non promettere 
 
 ## Conseguenze
 
-Questa proposta non seleziona un modello kernel, un set API, una licenza o una politica di compatibilità ulteriore rispetto alle decisioni già approvate.
+Questa decisione non seleziona un modello kernel, un set API native o una politica di compatibilità ulteriore rispetto agli ADR approvati. Casi d'uso e priorità di prodotto oltre il primo percorso di boot restano aperti e non bloccano M0.
