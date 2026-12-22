@@ -19,6 +19,7 @@ Questa directory raccoglie specifiche, decisioni architetturali (ADR), roadmap e
 - [Indice ADR](adr/README.md).
 - [Roadmap M0](roadmap/m0-foundation.md).
 - [Roadmap M1 — build e primo boot](roadmap/m1-boot.md).
+- [ADR 0001–0008, 0010–0011, 0013–0016](adr/README.md) — registro decisioni, con stati Proposed/Open/Deferred/Accepted espliciti.
 - [ADR 0007 — Limine](adr/0007-bootloader-limine.md) — proposta.
 
 ## Guide disponibili
