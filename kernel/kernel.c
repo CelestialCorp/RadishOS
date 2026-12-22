@@ -135,7 +135,13 @@ void kernel_main(void)
     x86_gdt_init();
     x86_interrupts_init();
     x86_pic_init_masked();
-    if (!x86_gdt_verify() || !x86_idt_verify() || !x86_pic_is_fully_masked()) {
+    bool gdt_ok=x86_gdt_verify();
+    bool idt_ok=x86_idt_verify();
+    bool pic_ok=x86_pic_is_fully_masked();
+    if (!gdt_ok) log_error("M2 GDT/TSS verification failed");
+    if (!idt_ok) log_error("M2 IDT verification failed");
+    if (!pic_ok) log_error("M2 legacy PIC mask verification failed");
+    if (!gdt_ok || !idt_ok || !pic_ok) {
 #if defined(RADISHOS_QEMU_TEST)
         kernel_test_fail(0x16);
 #else
