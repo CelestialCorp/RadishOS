@@ -34,6 +34,10 @@ bool mutex_lock(mutex_t *mutex)
     if(mutex==0 || thread_current()==0)return false;
     for(;;){
         irq_flags_t flags=irq_save();
+        if((flags&(1ull<<9))==0 || !scheduler_is_started()){
+            irq_restore(flags);
+            return false;
+        }
         thread_t *current=thread_current();
         if(mutex->owner==0){mutex->owner=current;irq_restore(flags);return true;}
         if(mutex->owner==current){irq_restore(flags);return false;}
@@ -45,7 +49,10 @@ bool mutex_unlock(mutex_t *mutex)
 {
     if(mutex==0)return false;
     irq_flags_t flags=irq_save();
-    if(mutex->owner!=thread_current()){irq_restore(flags);return false;}
+    if((flags&(1ull<<9))==0 || !scheduler_is_started() ||
+       mutex->owner!=thread_current()){
+        irq_restore(flags);return false;
+    }
     mutex->owner=0;
     (void)wait_queue_wake_one_locked(&mutex->waiters);
     irq_restore(flags);
