@@ -6,7 +6,7 @@
 
 Descrivere il contratto tra il bootloader Limine e il kernel x86-64. M0 definisce il contratto; M1 lo implementa e dimostra con un avvio reale in QEMU.
 
-Il canary attualmente presente nel branch `feature/m1-kernel-canary` non implementa questo contratto: il suo linker script colloca il codice a `0x00100000`, l'entry point non contiene richieste Limine e il kernel non produce output diagnostico. È un artefatto di verifica della pipeline compiler/linker, non un'immagine da avviare con Limine.
+Il repository mantiene due target distinti: `kernel.elf` è il canary T1/T2 con linker script low-memory e non è un'immagine Limine; `kernel-boot.elf` è il kernel M1 higher-half con richieste Limine, entry assembly, diagnostica seriale e ISO BIOS/UEFI. Le verifiche del canary non sostituiscono le verifiche di boot M1.
 
 ## Riferimento Limine
 
@@ -87,7 +87,7 @@ Con base revision 4 o superiore, il protocollo garantisce il mapping HHDM delle 
 
 Per x86-64, la specifica definisce lo stato di ingresso: GDT in memoria bootloader-reclaimable, IDT indefinita, IF/DF/VM cleared, CR0/CR4/EFER con i bit indicati dalla revisione, stack iniziale di almeno 64 KiB (o la dimensione richiesta tramite Stack Size), registri generali azzerati. Da base revision 5, il task register non indica una TSS e IDTR ha base/limite zero; i bit CR0/CR4/EFER non esplicitamente previsti sono azzerati. Questi dettagli sono parte del contratto da rispettare, non stati che il kernel può presumere differenti.
 
-Fonte normativa di lavoro: [Limine Boot Protocol, commit immutabile 877c2d4c50e170575f8b8e7fbf7b8fa89b1dc157](https://github.com/Limine-Bootloader/limine-protocol/blob/877c2d4c50e170575f8b8e7fbf7b8fa89b1dc157/PROTOCOL.md). La base revision 6 resta una proposta del progetto, non una decisione approvata.
+Fonte normativa di lavoro: [Limine Boot Protocol, commit immutabile 877c2d4c50e170575f8b8e7fbf7b8fa89b1dc157](https://github.com/Limine-Bootloader/limine-protocol/blob/877c2d4c50e170575f8b8e7fbf7b8fa89b1dc157/PROTOCOL.md). La base revision 6 è la revisione approvata per il primo percorso di boot M1 (ADR 0007).
 
 ## Diagnostica
 
@@ -134,7 +134,7 @@ Questa sequenza descrive il percorso M1 consolidato. L'installazione della GDT p
 - Configurazione QEMU e versione Limine da fissare.
 - Eventuali richieste Limine aggiuntive strettamente necessarie a M1.
 
-Nessuna di queste proposte diventa decisione architetturale finché il fondatore non la approva e viene registrata in un ADR.
+Le decisioni approvate per il primo percorso M1 sono registrate negli ADR 0007 e 0008. Il contratto minimo CPU resta invece una proposta separata in ADR 0017, in attesa di approvazione.
 
 
 ## Stato dell'implementazione M1 — Blocchi 4 e 5
