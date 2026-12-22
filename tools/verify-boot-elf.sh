@@ -2,13 +2,46 @@
 set -euo pipefail
 
 READELF_BIN="${READELF:-readelf}"
+OBJDUMP_BIN="${OBJDUMP:-objdump}"
 BUILD_DIR="${BUILD_DIR:-build}"
 ELF="${1:-$BUILD_DIR/kernel-test.elf}"
 
 test -f "$ELF"
+
+# A freestanding kernel must not depend on a userspace dynamic interpreter.
+if "$READELF_BIN" -lW "$ELF" | grep -q 'INTERP'; then
+    echo "Invalid kernel ELF: PT_INTERP is not permitted ($ELF)" >&2
+    exit 1
+fi
+
+# Limine enters the kernel without promising that CR0/CR4 have enabled the
+# FPU/SSE state. Reject x87, MMX, SSE/AVX register use and state-management
+# instructions until the kernel explicitly initializes and owns that state.
+if "$OBJDUMP_BIN" -d --no-show-raw-insn "$ELF" | awk '
+    /^[[:space:]]*[[:xdigit:]]+:/ {
+        line = $0
+        sub(/^[^:]*:[[:space:]]*/, "", line)
+        split(line, fields, /[[:space:]]+/)
+        mnemonic = fields[1]
+        operands = line
+        if (operands ~ /%?(xmm|ymm|zmm)[0-9]+/ ||
+            operands ~ /%?mm[0-7]/ ||
+            operands ~ /%?st([0-7])?([,[:space:]]|$)/ ||
+            mnemonic ~ /^(f(add|sub|mul|div|com|comp|ucom|ld|st|ist|save|restore|free|incstp|decstp|clex|wait|nstenv|nstsw|init|sqrt|sin|cos|ptan|patan|2xm1|yl2x|scale|prem|round|xtract|abs|chs|tst|bld|bst)|fxsave|fxrstor|xsave|xrstor|xgetbv|xsetbv|ldmxcsr|stmxcsr|emms|femms|vzeroupper|vzeroall|clts)/) {
+            print "Forbidden FPU/SIMD instruction: " $0 > "/dev/stderr"
+            bad = 1
+        }
+    }
+    END { exit bad }
+'; then
+    :
+else
+    echo "Invalid kernel ELF: FPU/SIMD instructions detected ($ELF)" >&2
+    exit 1
+fi
+
 "$READELF_BIN" -h "$ELF" | grep -Eq 'Class:[[:space:]]+ELF64'
 "$READELF_BIN" -h "$ELF" | grep -Eq 'Machine:[[:space:]]+Advanced Micro Devices X86-64'
-! "$READELF_BIN" -l "$ELF" | grep -q INTERP
 "$READELF_BIN" -SW "$ELF" | grep -Eq '[[:space:]]\.limine_requests[[:space:]]'
 "$READELF_BIN" -Ws "$ELF" | awk '$8 == "_start" && $4 == "FUNC" && $5 == "GLOBAL" { print "0x" $2; found = 1 } END { if (!found) exit 1 }' > "$BUILD_DIR/boot-entry-symbol.txt"
 "$READELF_BIN" -h "$ELF" | awk '/Entry point address:/ { print $4 }' > "$BUILD_DIR/boot-entry-header.txt"
@@ -33,4 +66,4 @@ for symbol in limine_base_revision limine_bootloader_info_request limine_hhdm_re
     }
 done
 
-echo "Limine ELF verification: PASS"
+echo "Limine ELF verification: PASS ($ELF)"
