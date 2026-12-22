@@ -85,6 +85,10 @@ jobs:
             echo "=== Toolchain ==="
             bash tools/check-toolchain.sh
             echo
+            echo "=== Script syntax ==="
+            find tools -type f -name '*.sh' -exec bash -n {} \\;
+            python3 -c 'import ast, pathlib; [ast.parse(p.read_text()) for p in pathlib.Path("tools/test").glob("*.py")]'
+            echo
             echo "=== Source format ==="
             make check-format
             echo
@@ -94,6 +98,7 @@ jobs:
             echo "=== M1 kernel and host libk ==="
             make boot-kernel verify-boot verify-boot-negative test-libk
             sha256sum build/kernel.elf
+            sha256sum tests/kernel/test.c tests/kernel/test.h tests/kernel/test_serial.c tests/kernel/test_exit.c
             echo
             echo "=== T1 negative control ==="
             make verify-negative
