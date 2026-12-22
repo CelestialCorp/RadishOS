@@ -1,4 +1,4 @@
-name: Build, reproducibility and QEMU boot
+name: RadishOS M1 verification — build, BIOS and UEFI
 on:
   push:
     branches: [main, feature/m1-kernel-canary]
@@ -85,7 +85,12 @@ jobs:
             echo "=== Toolchain ==="
             bash tools/check-toolchain.sh
             echo
-            echo "=== Script syntax ==="
+            echo "=== Script and structure checks ==="
+            test -f boot/limine/README.md
+            test -f tests/kernel/test.c
+            test -f tests/kernel/test.h
+            test -f tests/kernel/test_serial.c
+            test -f tests/kernel/test_exit.c
             find tools -type f -name '*.sh' -exec bash -n {} \;
             python3 -c 'import ast, pathlib; [ast.parse(p.read_text()) for p in pathlib.Path("tools/test").glob("*.py")]'
             echo
