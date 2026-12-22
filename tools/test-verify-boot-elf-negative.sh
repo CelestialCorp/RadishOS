@@ -26,6 +26,16 @@ simd_probe:
     ret
 ASM
 
+cat > "$FIXTURE_DIR/x87.S" <<'ASM'
+.section .text
+.global _start
+.type _start,@function
+_start:
+    fninit
+    fld1
+    ret
+ASM
+
 cat > "$FIXTURE_DIR/plain.S" <<'ASM'
 .section .text
 .global _start
@@ -42,6 +52,15 @@ if READELF="$READELF_BIN" OBJDUMP="$OBJDUMP_BIN" BUILD_DIR="$FIXTURE_DIR" bash "
     exit 1
 fi
 echo "Negative ELF test: SIMD instruction rejected"
+
+"$CLANG_BIN" --target=x86_64-unknown-none-elf -c "$FIXTURE_DIR/x87.S" -o "$FIXTURE_DIR/x87.o"
+"$LLD_BIN" -nostdlib -static -e _start -o "$FIXTURE_DIR/x87.elf" "$FIXTURE_DIR/x87.o"
+
+if READELF="$READELF_BIN" OBJDUMP="$OBJDUMP_BIN" BUILD_DIR="$FIXTURE_DIR" bash "$VERIFY" "$FIXTURE_DIR/x87.elf" >/dev/null 2>&1; then
+    echo "Negative ELF test failed: x87 instruction was accepted" >&2
+    exit 1
+fi
+echo "Negative ELF test: x87 instruction rejected"
 
 "$CLANG_BIN" --target=x86_64-unknown-none-elf -c "$FIXTURE_DIR/plain.S" -o "$FIXTURE_DIR/plain.o"
 "$LLD_BIN" -pie -dynamic-linker /lib64/ld-linux-x86-64.so.2 -e _start \
