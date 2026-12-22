@@ -27,4 +27,4 @@ This overview describes intended areas of responsibility. It does not declare a 
 
 ## Open choices
 
-The kernel architecture style, IPC-first scope, capability model, kernel/user-space boundaries, and detailed boot memory layout must be documented and approved through their respective ADRs. This file intentionally does not infer those decisions from directory names or future roadmap items.
+The detailed initial boot contract and higher-half address layout are accepted in ADRs 0007 and 0008. The kernel architecture style, IPC-first scope, and capability model are explicitly deferred to the user-space/security design before M5 (ADRs 0003–0005); directory names do not decide those topics.
