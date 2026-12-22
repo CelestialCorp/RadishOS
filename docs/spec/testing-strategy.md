@@ -14,8 +14,7 @@ Verifiche: ELF64; machine x86-64; no INTERP; simbolo globale funzione
 nessun LOAD contemporaneamente W ed E. Non dimostra il futuro layout Limine.
 
 **Gate M0:** T1 deve passare con versioni esatte registrate.
-La versione candidata è in `toolchain/versions.mk`; resta Proposed fino
-all'approvazione del fondatore.
+La versione ufficiale iniziale LLVM/Clang/LLD 23.1.8 è Accepted in ADR 0013 e fissata in `toolchain/versions.mk`.
 
 ### Controllo negativo T1 — entry point
 
@@ -34,10 +33,10 @@ e confronta i file con `cmp`.
 **Gate M0:** T2 deve essere eseguibile e superato.
 
 ## T3 — Boot positivo QEMU
-Gate M1: boot Limine reale, marcatori seriali ordinati, timeout ed exit status host-side definiti. L'harness usa il dispositivo QEMU `isa-debug-exit` su x86-64; non presume semihosting. Il marker positivo è `RADISHOS:BOOT:PASS` e il valore scritto alla porta di test produce exit status host 33. **Esito CI 21-12-2026: PASS** sul commit `862f0158539b2e3c3fb78fe35f386e124cd7da02` (push run 50770662427 e PR run 50770669616). Il percorso QEMU verificato è BIOS; l'ISO è ibrida BIOS/UEFI, ma il boot UEFI non è stato testato.
+Gate M1: boot Limine reale, marcatori seriali ordinati, timeout ed exit status host-side definiti. L'harness usa `isa-debug-exit` su x86-64. Il marker positivo è `RADISHOS:BOOT:PASS` e produce exit status host 33. **Esito CI 22-12-2026: PASS** sul commit `3ee032cc3c91d5ab05bbc20a5245db45d3461d3b` (push 51031023831 e PR 51031038875), sia BIOS sia UEFI tramite OVMF CODE/VARS 4 MiB e CPU QEMU `qemu64`.
 
 ## T4 — Boot negativo controllato
-Gate M1: build di test con errore intenzionalmente iniettato; il log deve contenere `RADISHOS:BOOT:FAIL:INJECTED` e QEMU deve terminare con exit status host 35. Questo controlla la capacità dell'harness di riconoscere un fallimento, non simula una corruzione del protocollo o un rifiuto del bootloader. **Esito CI 21-12-2026: PASS** sul commit `862f0158539b2e3c3fb78fe35f386e124cd7da02` (exit status 35 e marker atteso).
+Gate M1: build di test con errore intenzionalmente iniettato; il log deve contenere `RADISHOS:BOOT:FAIL:INJECTED` e QEMU deve terminare con exit status host 35. Questo controlla la capacità dell'harness di riconoscere un fallimento, non simula una corruzione del protocollo o un rifiuto del bootloader. **Esito CI 22-12-2026: PASS** sul commit `3ee032cc3c91d5ab05bbc20a5245db45d3461d3b` (BIOS, exit status 35 e marker atteso).
 
 ## T5 — Gestione controllata eccezione
 Gate M2: dipende da IDT ed eccezioni. Resta nella baseline T1–T5, ma non è
@@ -49,16 +48,16 @@ gate M0/M1 salvo modifica esplicita della roadmap.
 ## Allocazione
 | Test | Definizione | Gate | Stato |
 | --- | --- | --- | --- |
-| T1 | M0 | M0 obbligatorio | PASS sul commit 2547abb42ff6c82c2ab382dac031478956bf659e (push 51023053912 e PR 51023061813) |
-| T2 | M0 | M0 obbligatorio | PASS sul commit bc11ae1425a7ff29264f210e23ea790892ec81ee; ripetere sul commit finale documentale |
-| T3 | M0/M1 | M1 | BIOS/QEMU PASS nel Blocco 4; regressione dopo Blocco 5 in verifica |
-| T4 | M0/M1 | M1 | PASS nel Blocco 4; regressione dopo Blocco 5 in verifica |
+| T1 | M0 | M0 obbligatorio | PASS nel workflow push/PR sul commit `3ee032cc3c91d5ab05bbc20a5245db45d3461d3b` |
+| T2 | M0 | M0 obbligatorio | PASS: due build pulite con hash identici sul commit verificato `3ee032cc3c91d5ab05bbc20a5245db45d3461d3b` |
+| T3 | M0/M1 | M1 | PASS BIOS e UEFI/OVMF nel workflow push/PR sul commit verificato |
+| T4 | M0/M1 | M1 | PASS BIOS nel workflow push/PR sul commit verificato |
 | T5 | M0/M2 | M2 | Dipende da IDT/eccezioni |
 
 ## Evidenze precedenti
 Il canary ha superato T1 e T2 in precedenti ambienti con Clang/LLD 17.0.0
 e 17.0.6. Sono prove storiche, non approvano 23.1.8 e non chiudono i gate.
-T3 e T4 hanno evidenza PASS storica sul commit `862f0158539b2e3c3fb78fe35f386e124cd7da02` (BIOS/QEMU). Tale prova non copre le successive modifiche del Blocco 5: la regressione sul commit corrente deve essere verificata separatamente. T5 non è eseguito perché dipende da IDT/eccezioni in M2.
+T3 e T4 hanno evidenza PASS aggiornata sul commit `3ee032cc3c91d5ab05bbc20a5245db45d3461d3b`; T3 include BIOS e UEFI/OVMF. T5 non è eseguito perché dipende da IDT/eccezioni in M2.
 
 
 ## Evidenze M1 — Blocco 4
