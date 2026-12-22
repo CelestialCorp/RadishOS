@@ -21,7 +21,7 @@ This decision covers original RadishOS project materials. Third-party components
 
 ## Consequences
 
-- Add a root `LICENSE` containing the complete unmodified BSD-2-Clause license text and the approved copyright notice.
-- Add an SPDX identifier and copyright attribution to original source files where project policy requires it.
+- The root `LICENSE` contains the complete unmodified BSD-2-Clause license text and the approved copyright notice.
+- New original source files should carry an SPDX identifier and copyright attribution where project policy requires it; existing files are covered by the repository LICENSE unless a file states otherwise.
 - Keep third-party notices separate and record upstream license obligations.
 - Do not claim that third-party components are BSD-2-Clause solely because RadishOS uses BSD-2-Clause.
