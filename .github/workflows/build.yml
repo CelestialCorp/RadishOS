@@ -38,7 +38,7 @@ jobs:
             "binutils=$HOST_BINUTILS_DEB_VERSION" \
             "make=$HOST_MAKE_DEB_VERSION" \
             gcc nasm mtools xorriso qemu-system-x86
-      - name: Verify candidate toolchain version
+      - name: Verify pinned toolchain version
         env:
           CLANG: clang-23
           LLD: ld.lld-23
