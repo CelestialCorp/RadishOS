@@ -26,6 +26,7 @@ task_t *task_create(void *address_space)
     task->id=next_task_id++;
     spinlock_unlock(&task_lock,flags);
     if(task->id==0){(void)heap_free(task);return 0;}
+    task->references=1;
     task->address_space=address_space;
     return task;
 }
