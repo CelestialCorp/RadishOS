@@ -4,6 +4,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 QEMU_BIN="${QEMU:-qemu-system-x86_64}"
 TIMEOUT_BIN="${TIMEOUT:-timeout}"
+QEMU_CPU="${QEMU_CPU:-qemu64}"
 BUILD_DIR="$ROOT_DIR/build"
 
 run_case() {
@@ -17,7 +18,7 @@ run_case() {
     rm -f "$log"
     set +e
     "$TIMEOUT_BIN" --foreground 30s "$QEMU_BIN" \
-        -machine q35 -m 256M -boot order=d -cdrom "$iso" \
+        -machine q35 -cpu "$QEMU_CPU" -cpu "$QEMU_CPU" -m 256M -boot order=d -cdrom "$iso" \
         -display none -monitor none -serial "file:$log" \
         -no-reboot -no-shutdown \
         -device isa-debug-exit,iobase=0xf4,iosize=0x04
@@ -74,6 +75,7 @@ if [[ -z "${OVMF_CODE:-}" || ! -f "$OVMF_CODE" ]]; then
     exit 1
 fi
 echo "QEMU UEFI: using firmware $OVMF_CODE"
+echo "QEMU CPU model: $QEMU_CPU"
 
 run_uefi_case() {
     local log="$BUILD_DIR/qemu-uefi-positive.log"
