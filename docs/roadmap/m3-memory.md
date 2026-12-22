@@ -86,3 +86,24 @@ The fix rejects both map and unmap operations in the upper half whenever the sup
 - Final regression-test correction: <code>83d935b5de4273939679ee83da59174924d4a6dd</code>.
 
 M3 is complete within the scope above. This does not claim user-mode memory, demand paging, copy-on-write, swap, slab allocation, SMP synchronization, DMA/IOMMU isolation, or physical-hardware certification. QEMU/OVMF results are virtual-platform evidence only. PR #1 remains Draft, open and unmerged; `main` was not modified.
+
+
+## Final branch-head verification — 2026-12-22
+
+The final M3 code and hardening were verified on branch head `61aa0c8a389c3ea192b5a1e4ce8170e5ed91bd40`. All four required workflows completed with conclusion SUCCESS on this exact head:
+
+- M1 build/BIOS/UEFI push #551: [run 51170533224](https://github.com/CelestialCorp/RadishOS/actions/runs/51170533224).
+- M1 build/BIOS/UEFI pull request #552: [run 51170544685](https://github.com/CelestialCorp/RadishOS/actions/runs/51170544685).
+- M2 regression push #57: [run 51170533415](https://github.com/CelestialCorp/RadishOS/actions/runs/51170533415).
+- M2 regression pull request #58: [run 51170544591](https://github.com/CelestialCorp/RadishOS/actions/runs/51170544591).
+
+All four artifacts were downloaded, their ZIP SHA-256 values calculated, and their BIOS/UEFI, negative-test and M3 serial logs inspected:
+
+- M1 push artifact [17595945044](https://github.com/CelestialCorp/RadishOS/actions/runs/51170533224/artifacts/17595945044): `50a67bae6192eec1edbf7b58ae169d79e51f4a01c29f47f52a203b4140380515`.
+- M1 PR artifact [17594691708](https://github.com/CelestialCorp/RadishOS/actions/runs/51170544685/artifacts/17594691708): `ce2f43f2e7b1e738227cae2f30cc90eb4ae8083f7df8f1042f1914dc1363b13e`.
+- M2 push artifact [17595845074](https://github.com/CelestialCorp/RadishOS/actions/runs/51170533415/artifacts/17595845074): `2d45be6aa90e21333dd4e9b455f1fa7200dac87153d781959c26848d0369466f`.
+- M2 PR artifact [17592434911](https://github.com/CelestialCorp/RadishOS/actions/runs/51170544591/artifacts/17592434911): `45c77070c055176edc3517bf1eba4bc0867704cf8edeb3ede5d61a7702e1fa96`.
+
+The positive BIOS and UEFI logs in all four artifacts contain PMM, HHDM, PAGING, VMM, ADDRESS_SPACE and HEAP PASS markers followed by `RADISHOS:BOOT:PASS`. PMM free-page accounting is balanced before/after the complete test sequence (BIOS 56829→56829; UEFI 44803–44804→same value). The negative page-fault image reports the fault address/CR2, error code and RIP and enters the expected panic. Injected boot failure, unarmed #UD, and the GDB remote-stub listener smoke test all pass.
+
+This evidence covers the code commit and docs state at `61aa0c8`. Any later documentation-only commit leaves the tested source tree unchanged.
