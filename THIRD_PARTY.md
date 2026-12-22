@@ -16,7 +16,7 @@ Limine v12.12.0 and protocol base revision 6 are selected for the initial M1 boo
 
 ## Project license
 
-Original RadishOS source code and documentation are designated BSD-2-Clause by accepted ADR 0016. This does not change the license of third-party tools, bootloaders, firmware, specifications, or other upstream materials. Record each dependency's own license and notices independently. The root LICENSE file and copyright notice are pending the founder's exact copyright-holder text.
+Original RadishOS source code and documentation are designated BSD-2-Clause by accepted ADR 0016. This does not change the license of third-party tools, bootloaders, firmware, specifications, or other upstream materials. Record each dependency's own license and notices independently. The root LICENSE file contains the full BSD-2-Clause text and the approved copyright notice `Copyright (c) 2026, CelestialCorp`.
 
 ## Dependency admission requirements
 
