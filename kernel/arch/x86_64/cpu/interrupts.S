@@ -1,4 +1,3 @@
-#include <stdint.h>
 .text
 .extern x86_interrupt_dispatch
 .macro NOERR n
