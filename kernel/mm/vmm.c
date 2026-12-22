@@ -1,7 +1,7 @@
 #include "vmm.h"
 #include "arch/x86_64/memory/paging.h"
 #include "arch/x86_64/memory/tlb.h"
-#include "kernel/mm/pmm.h"
+#include "pmm.h"
 static bool initialized;
 bool vmm_init(void)
 {
