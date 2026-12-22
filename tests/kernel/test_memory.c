@@ -5,12 +5,18 @@
 #include "mm/pmm.h"
 #include "mm/vmm.h"
 #include "debug/serial.h"
+#include "debug/format.h"
 #include "test.h"
 #include <kernel/limits.h>
 #include <stdint.h>
 static void require(bool condition, uint32_t code)
 {
-    if (!condition) kernel_test_fail(code);
+    if (!condition) {
+        serial_write("RADISHOS:M3:TEST:FAIL:");
+        kprint_hex(code);
+        serial_write("\n");
+        kernel_test_fail(code);
+    }
 }
 void kernel_memory_test_run(void)
 {
