@@ -18,7 +18,7 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - name: Install LLVM apt repository
+      - name: Install pinned build and firmware packages
         shell: bash
         run: |
           set -euo pipefail
@@ -61,7 +61,7 @@ jobs:
           LLD: ld.lld-23
           READELF: readelf
         run: bash tools/check-toolchain.sh
-      - name: Build and test T1-T4
+      - name: Build and test M1
         shell: bash
         env:
           CLANG: clang-23
@@ -80,7 +80,7 @@ jobs:
             echo "Package versions:"
             dpkg-query -W -f='${Package}=${Version}\n' clang-23 lld-23 llvm-23 binutils make gcc nasm mtools xorriso qemu-system-x86 ovmf
             echo "OVMF firmware files:"
-            dpkg-query -L ovmf | grep -E 'OVMF_(CODE|VARS)_4M\\.fd
+            dpkg-query -L ovmf | grep -E 'OVMF_(CODE|VARS)_4M\\.fd$'
             echo
             echo "=== Toolchain ==="
             bash tools/check-toolchain.sh
@@ -99,53 +99,9 @@ jobs:
             make verify-negative
             echo
             echo "=== T2 ==="
-            tools/test-reproducible-build.sh
+            bash tools/test-reproducible-build.sh
             echo
-            echo "=== T3/T4: Limine and QEMU ==="
-            qemu-system-x86_64 --version
-            make qemu-test
-            sha256sum build/radishos-test.iso build/radishos-negative.iso
-          } 2>&1 | tee build/ci-evidence.txt
-      - name: Upload build and boot evidence
-        if: always()
-        uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08
-        with:
-          name: radishos-m1-boot-evidence
-          path: |
-            build/ci-evidence.txt
-            build/kernel.elf
-            build/kernel-boot.elf
-            build/kernel-test.elf
-            build/kernel-negative.elf
-            build/radishos-test.iso
-            build/radishos-negative.iso
-            build/qemu-positive.log
-            build/qemu-negative.log
-            build/qemu-uefi-positive.log\n            build/OVMF_VARS.fd
-          if-no-files-found: warn
-          retention-days: 30
-
-            echo
-            echo "=== Toolchain ==="
-            bash tools/check-toolchain.sh
-            echo
-            echo "=== Source format ==="
-            make check-format
-            echo
-            echo "=== T1 ==="
-            make all verify
-            echo
-            echo "=== M1 kernel and host libk ==="
-            make boot-kernel verify-boot verify-boot-negative test-libk
-            sha256sum build/kernel.elf
-            echo
-            echo "=== T1 negative control ==="
-            make verify-negative
-            echo
-            echo "=== T2 ==="
-            tools/test-reproducible-build.sh
-            echo
-            echo "=== T3/T4: Limine and QEMU ==="
+            echo "=== T3/T4 BIOS and T3 UEFI ==="
             qemu-system-x86_64 --version
             make qemu-test
             sha256sum build/radishos-test.iso build/radishos-negative.iso
@@ -166,5 +122,6 @@ jobs:
             build/qemu-positive.log
             build/qemu-negative.log
             build/qemu-uefi-positive.log
+            build/OVMF_VARS.fd
           if-no-files-found: warn
           retention-days: 30
