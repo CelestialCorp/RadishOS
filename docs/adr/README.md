@@ -27,13 +27,13 @@ Non usare stati intermedi come "Accepted in principle": registrare come Accepted
 | 0007 | [0007-bootloader-limine.md](0007-bootloader-limine.md) | Accepted | Limine v12.12.0, base revision 6 e protocollo immutabile per il boot M1 iniziale. |
 | 0008 | [0008-kernel-address-layout.md](0008-kernel-address-layout.md) | Accepted | ELF64 non rilocabile higher-half, base virtuale 0xffffffff80000000 per il primo kernel. |
 | 0010 | [0010-test-harness.md](0010-test-harness.md) | Accepted | T1/T2 gate M0; T3/T4 gate M1; T5 gate M2. |
-| 0011 | [0011-abi-versioning.md](0011-abi-versioning.md) | Deferred | Versionamento ABI concreta rinviato a M5. |
+| 0011 | [0011-abi-versioning.md](0011-abi-versioning.md) | Deferred | Versionamento ABI concreta rinviato a M5. |\n| 0012 | [0012-asm-syntax.md](0012-asm-syntax.md) | Accepted | Sintassi GAS/AT&T in file .S preprocessati da Clang per il bootstrap x86-64. |
 | 0013 | [0013-toolchain.md](0013-toolchain.md) | Accepted | LLVM/Clang/LLD 23.1.8 pin ufficiale; pacchetti host e runner non immutabili. |
 | 0014 | [0014-posix-portability-v0.md](0014-posix-portability-v0.md) | Accepted | Profilo di portabilità v0 guidato dalle applicazioni; nessuna conformità generale. |
 | 0015 | [0015-review-process.md](0015-review-process.md) | Accepted | Tre esiti di review e protezione di main; configurazione osservata e limiti documentati. |
 | 0016 | [0016-project-license.md](0016-project-license.md) | Accepted | BSD-2-Clause implementata; copyright CelestialCorp (2026). |
 
-Gli ADR elencati sopra sono i file attualmente presenti. Il loro stato si applica soltanto al perimetro descritto in ciascun documento. I temi 0009 (initrd uSTAR) e 0012 (sintassi assembly) restano pianificati per milestone successive e non sono ADR M0 mancanti.
+Gli ADR elencati sopra sono i file attualmente presenti. Il loro stato si applica soltanto al perimetro descritto in ciascun documento. Il tema 0009 (initrd uSTAR) resta pianificato per M5.
 
 ## Decisioni approvate dal fondatore
 
