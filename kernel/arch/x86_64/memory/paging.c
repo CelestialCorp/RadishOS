@@ -117,7 +117,9 @@ bool x86_paging_map_in_root(uint64_t *root, uint64_t virtual_address,
     uint64_t root_physical = 0;
     if (root == 0 ||
         !x86_hhdm_virt_to_phys(root, &root_physical) ||
-        !x86_paging_root_is_valid(root_physical))
+        !x86_paging_root_is_valid(root_physical) ||
+        (root_physical != boot_root_physical &&
+         virtual_address >= 0xffff800000000000ull))
         return false;
     volatile uint64_t *tables[4];
     uint64_t table_phys[4] = {0, 0, 0, 0};
@@ -152,7 +154,9 @@ bool x86_paging_unmap_in_root(uint64_t *root, uint64_t virtual_address,
     uint64_t root_physical = 0;
     if (root == 0 ||
         !x86_hhdm_virt_to_phys(root, &root_physical) ||
-        !x86_paging_root_is_valid(root_physical))
+        !x86_paging_root_is_valid(root_physical) ||
+        (root_physical != boot_root_physical &&
+         virtual_address >= 0xffff800000000000ull))
         return false;
     volatile uint64_t *tables[4];
     uint64_t table_phys[4] = {0, 0, 0, 0};
