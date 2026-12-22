@@ -3,6 +3,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 struct thread;
+/* task_create returns one caller-owned reference; release it before destroy. */
 typedef struct task {
     uint64_t id;
     uint32_t references;
