@@ -80,7 +80,7 @@ jobs:
             echo "Package versions:"
             dpkg-query -W -f='${Package}=${Version}\n' clang-23 lld-23 llvm-23 binutils make gcc nasm mtools xorriso qemu-system-x86 ovmf
             echo "OVMF firmware files:"
-            dpkg-query -L ovmf | grep -E 'OVMF_(CODE|VARS)_4M\\.fd$'
+            dpkg-query -L ovmf | grep -E 'OVMF_(CODE|VARS)_4M\.fd$'
             echo
             echo "=== Toolchain ==="
             bash tools/check-toolchain.sh
