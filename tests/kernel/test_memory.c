@@ -73,9 +73,9 @@ void kernel_memory_test_run(void)
         .valid = true
     };
     require(!address_space_switch(&forged), 0x53u);
-    require(!address_space_destroy(&space), 0x5bu);
     require(address_space_switch(&space), 0x4fu);
     require(x86_paging_current_root_phys() == space.root_physical, 0x50u);
+    require(!address_space_destroy(&space), 0x5bu);
     uint64_t secondary_frame = pmm_alloc_page();
     require(secondary_frame != 0, 0x54u);
     require(vmm_map_page(test_virtual, secondary_frame, X86_PAGE_WRITE), 0x55u);
