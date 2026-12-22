@@ -1,92 +1,81 @@
 # M0 — Fondazioni
 
-**Stato:** in lavorazione. Questo documento definisce deliverable e criteri verificabili; non dichiara M0 completata.
+**Stato:** chiusura candidata; non dichiarare completata finché T1/T2 non passano sul commit finale e l'audit di repository non è aggiornato.
 
 ## Obiettivo
-Stabilire i contratti architetturali e di sviluppo necessari per iniziare M1
-senza trasformare proposte o accordi tra agenti in decisioni approvate.
 
-## Decisioni approvate dal fondatore
-1. **Toolchain:** LLVM/Clang + LLD; versioni esatte da fissare.
-2. **Driver:** scelta kernel-space/user-space rinviata a valutazione dedicata.
-3. **IOMMU:** non blocca M0–M4; requisiti di sicurezza da definire per M5.
-4. **POSIX:** profilo v0 guidato dalle applicazioni; non conformità generale.
-5. **Test:** T1–T5 baseline strategia M0/M1; gate coerenti con dipendenze.
-6. **GitHub review:** tre esiti e protezione di `main` prima dello sviluppo condiviso.
+Stabilire i contratti architetturali, le decisioni, le policy e la toolchain necessari per iniziare M1 senza trasformare raccomandazioni o dettagli implementativi in decisioni non tracciate.
 
-Le raccomandazioni degli agenti non sono approvazioni.
+## Decisioni approvate e registrate
+
+1. **Piattaforma:** x86-64 come piattaforma iniziale; minimo modello CPU/feature bitmap da fissare e testare in M1.
+2. **Boot:** Limine v12.12.0, protocol base revision 6 e riferimento normativo immutabile 877c2d4c50e170575f8b8e7fbf7b8fa89b1dc157 per il primo percorso M1 (ADR 0007).
+3. **Layout:** ELF64 non rilocabile higher-half, base virtuale 0xffffffff80000000 per il primo kernel (ADR 0008).
+4. **Toolchain:** LLVM/Clang/LLD 23.1.8 come pin iniziale; pacchetti esatti in toolchain/versions.mk (ADR 0013).
+5. **Driver:** scelta generale kernel-space/user-space rinviata a valutazione dedicata prima di M5 (ADR 0006).
+6. **IOMMU:** non blocca M0–M4; requisiti DMA/IOMMU da definire per M5.
+7. **POSIX:** profilo v0 guidato dalle applicazioni, senza promessa di conformità generale (ADR 0014).
+8. **Test:** T1/T2 gate M0, T3/T4 gate M1, T5 gate M2 (ADR 0010).
+9. **Review:** tre esiti e protezione main tramite PR, con limiti della configurazione GitHub documentati (ADR 0015).
+10. **Licenza:** BSD-2-Clause, copyright 2026 CelestialCorp (ADR 0016).
 
 ## Deliverable M0
-- Obiettivi, non-obiettivi e principi architetturali.
-- Confini kernel/user space.
-- Processo di boot e scelte aperte.
-- Requisiti CPU x86-64 e modello iniziale indirizzi.
-- Ownership IRQ/MMIO/DMA.
-- Strategia T1–T5 con criteri binari.
-- Registro ADR.
-- Policy contributi, sicurezza, terze parti e stile.
-- Allineamento documentazione/repository.
-- Toolchain candidata, controlli versione, T1/T2 automatizzati e raccolta prove.
 
-## Fuori da M0
-Boot reale Limine e seriale (M1); IDT/eccezioni (M2); PMM/VMM (M3);
-processi/scheduler (M4); user mode/syscall/IPC/capability/IOMMU (M5);
-servizi/VFS/device manager (M6).
+- [x] Obiettivi e non-obiettivi iniziali, con ADR 0001.
+- [x] Principi architetturali e confini kernel/user-space.
+- [x] Contratto boot iniziale, revisione protocollo, richieste e sequenza.
+- [x] Piattaforma x86-64 e limiti della dichiarazione di compatibilità CPU.
+- [x] Layout iniziale degli indirizzi virtuali.
+- [x] Ownership IRQ/MMIO/DMA e limiti IOMMU.
+- [x] Strategia T1–T5 e allocazione dei gate.
+- [x] Registro ADR con stati Accepted/Proposed/Deferred/Open e temi futuri distinti.
+- [x] Policy contribuzione, sicurezza, terze parti, condotta, agenti e stile.
+- [x] Licenza root BSD-2-Clause e intestazione copyright.
+- [x] Roadmap generale e documentazione indicizzata.
+- [x] Toolchain versionata e controlli automatici.
+- [x] Protezione main e processo PR verificati e documentati.
 
-## Criteri di uscita proposti
-- [ ] Documenti M0 previsti esistenti e verificabili oppure esplicitamente rinviati.
-- [ ] ADR effettivi completi; temi pianificati distinti dagli ADR esistenti.
-- [ ] Sei decisioni del fondatore riportate senza ampliamenti.
-- [ ] Versioni toolchain approvate e metodo ripetibile di installazione/verifica.
-- [ ] Contratto Limine con base revision, commit, richieste, layout e memoria.
-- [ ] Proposta T1/T2 gate M0 approvata; entrambi passano con log/hash.
-- [ ] T3–T5 allocati secondo dipendenze.
-- [ ] Matrice IRQ/MMIO/DMA senza affermazioni di isolamento DMA non dimostrate.
-- [ ] Review documentata e protezione `main` verificata.
-- [ ] Documentazione fedele allo stato reale del repository.
+## Criteri di uscita
 
-## Stato toolchain e CI — Blocco 3
-- LLVM/Clang/LLD 23.1.8 è una candidata Proposed in `toolchain/versions.mk`, non un pin approvato.
-- `tools/check-toolchain.sh` rifiuta versioni Clang/LLD diverse.
-- `tools/test-reproducible-build.sh` automatizza due build pulite e confronto hash.
-- `tools/test-verify-negative.sh` prova che l'entry point ELF errato venga rifiutato.
-- `.github/workflows/build.yml` esegue T1/T2 e archivia log e artefatti.
-- CI non è ancora uno status check obbligatorio; ruleset `main` non modificata.
-- Runner Ubuntu e pacchetti host non sono ancora fissati con snapshot immutabile.
-- Il workflow deve completare un'esecuzione verde prima di validare la candidata.
+- [x] Documenti M0 previsti presenti, o rinvii motivati esplicitamente.
+- [x] Decisioni M0 necessarie per M1 registrate in ADR.
+- [x] Temi che non bloccano M1 rinviati con milestone e trigger espliciti.
+- [x] Toolchain iniziale fissata a LLVM/Clang/LLD 23.1.8 e pacchetti esatti registrati.
+- [x] Contratto Limine e layout iniziale approvati e riferiti a commit immutabile.
+- [x] T1/T2 formalizzati come gate M0.
+- [ ] T1 e T2 PASS sul commit finale della chiusura, con log, versioni e SHA-256 allegati.
+- [x] T3–T5 allocati alle milestone dipendenti; T5 resta M2.
+- [x] Matrice IRQ/MMIO/DMA non dichiara isolamento DMA non dimostrato.
+- [x] Review interna documentata e protezione main verificata.
+- [ ] CI finale verificata sul commit esatto; nessun esito è dedotto da run storiche.
 
-## Regola
-Ogni requisito passa a completato solo con prova ripetibile. Un file o un
-commit non dimostra da solo build, boot o test.
+## Limiti espliciti e rinvii
 
+- Il minimo modello CPU, le feature CPUID, NX e il QEMU CPU model normativo sono gate M1, prima di dichiarare compatibilità hardware.
+- UEFI boot non è ancora verificato; M1 deve testarlo prima di dichiarare supporto BIOS/UEFI completo.
+- GDT/IDT, eccezioni e interrupt appartengono a M2.
+- PMM/VMM appartengono a M3.
+- Stile kernel, IPC e capability sono rinviati alla progettazione user-space/sicurezza prima di M5 (ADR 0003–0005).
+- La collocazione generale dei driver resta Deferred prima di M5 (ADR 0006).
+- Snapshot immutabile del runner GitHub-hosted e dei repository apt non è disponibile; CI registra le versioni installate. Non si dichiara riproducibilità tra runner arbitrariamente diversi.
+- CI non è ancora uno status check obbligatorio per main; la ruleset attuale è documentata in ADR 0015.
 
-## Audit di chiusura M0 — 22 dicembre 2026
+## Evidenze precedenti e correnti
 
-Questa sezione registra lo stato osservato, non dichiara la milestone completata.
+### T1/T2 storici
 
-| Deliverable | Stato verificato | Evidenza / limite |
-| --- | --- | --- |
-| Obiettivi, principi, architettura e confini kernel/user-space | Presente, contenuto iniziale | ADR 0001/0003 e specifiche; scelte di stile kernel restano Open/Proposed. |
-| Piattaforma e requisiti CPU x86-64 | Specifica presente; baseline hardware aperta | ADR 0002 e cpu-requirements.md; il modello CPU minimo è un gate di compatibilità M1. |
-| Contratto boot e layout memoria | Documentati come proposte | Specifica Limine collegata a commit immutabile; base revision 6 e layout higher-half non approvati. |
-| Ownership IRQ/MMIO/DMA | Presente | Matrice di fase; non dichiara isolamento DMA senza IOMMU. |
-| Strategia T1–T5 | Presente e corretta | T1–T5 baseline approvata; T5 assegnato a M2. T1/T2 come gate M0 restano proposta. |
-| Registro ADR | File iniziali creati e indicizzati | ADR 0001–0008, 0010–0011, 0013–0016; 0009 e 0012 sono futuri. |
-| Policy contributi, sicurezza, terze parti, condotta e agenti | Presente | CONTRIBUTING, SECURITY, THIRD_PARTY, CODE_OF_CONDUCT, AGENTS. |
-| Toolchain | Candidata fissata e testata | LLVM/Clang/LLD 23.1.8 e pacchetti apt esatti sono Proposed, non pin ufficiale approvato. |
-| Licenza | **Bloccante / Open** | LICENSE richiesto dalla struttura M0; ADR 0016 attende scelta esplicita del fondatore. |
-| CI e prove | Parziali | T1 PASS nel run 510195; T2 non raggiunto in quel run. verify-boot falliva per falso positivo del controllo x87; correzione in commit 5c4c2ca, verificata localmente sugli ELF archiviati e con fixture negative Clang/LLD 17. CI non rieseguita sul commit corretto. |
-| Revisione indipendente finale | In attesa | Report Gemini/Perplexity precedenti alle ultime correzioni; nuova review non ancora ottenuta. |
+- T1/T2 erano passati in precedenti ambienti Clang/LLD 17.0.0 e 17.0.6; queste prove non sostituiscono il pin ufficiale 23.1.8.
+- Il workflow T1/T2 ha verificato la candidata 23.1.8 sul commit bf58f2ff164402d899439a01d644a431a0e8e8b0.
+- La chiusura M0 richiede una nuova run sul commit finale, perché modifiche successive hanno toccato il verifier.
 
-### Regressione verifier trovata e corretta
+### Regressione verifier
 
-Nei run CI 51019531674 (push) e 51019539499 (PR), T1 e compilazione dei kernel sono riusciti, ma verify-boot è fallito. L'analisi dell'artefatto ha isolato il difetto: la regex che riconosceva il registro x87 st intercettava anche la sottostringa st nel mnemonico ordinario test. La regex è stata corretta in commit 5c4c2ca5c1e9125c7302074e0d4468ff59091e37. La versione corretta ha verificato localmente gli ELF kernel-test.elf e kernel-negative.elf; fixture negative con istruzione SIMD e con PT_INTERP sono state entrambe rifiutate. Questa verifica locale ha usato Clang/LLD 17.0.0 e non sostituisce una CI con la candidata 23.1.8.
+Nei run 51019531674 (push) e 51019539499 (PR), il verifier aveva un falso positivo: la regex del registro x87 st intercettava la sottostringa st del mnemonico test. La correzione è stata introdotta nel commit 5c4c2ca5c1e9125c7302074e0d4468ff59091e37. In seguito il controllo è stato esteso a tutti i mnemonici che iniziano con f e alle fixture negative SIMD, x87 e PT_INTERP. La verifica locale precedente era su Clang/LLD 17; la CI finale con 23.1.8 è obbligatoria.
 
-### Decisioni necessarie per chiudere M0
+### M1 storico
 
-- Il fondatore deve scegliere la licenza e autorizzare il relativo file LICENSE.
-- Il fondatore deve approvare o rifiutare la candidata LLVM/Clang/LLD 23.1.8 come pin ufficiale.
-- Va confermato se T1/T2 sono gate formali di uscita M0, oltre a essere parte della baseline T1–T5.
-- La review finale indipendente deve coprire i documenti aggiornati e le ultime correzioni.
+T3/T4 BIOS/QEMU erano PASS sul commit 862f0158539b2e3c3fb78fe35f386e124cd7da02, con push run 50770662427, PR run 50770669616 e artifact 17424396657. Questi risultati sono storici e non certificano il commit finale M0/M1.
 
-Fino alla risoluzione di questi punti e alla raccolta delle prove mancanti, lo stato rimane **M0 IN LAVORAZIONE**.
+## Regola di chiusura
+
+M0 passa a **COMPLETATA** soltanto quando il commit finale ha T1/T2 PASS in CI, i log e gli hash sono disponibili, e nessuna incongruenza bloccante resta tra ADR, specifiche, README, policy e implementazione. Il branch di lavoro resta feature/m1-kernel-canary; non effettuare merge su main senza autorizzazione separata.
