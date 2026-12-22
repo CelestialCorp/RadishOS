@@ -1,4 +1,4 @@
-name: RadishOS M2 CPU and interrupt tests
+name: RadishOS M2–M4 CPU, scheduler and interrupt regression tests
 on:
   push:
     branches: [main, feature/m1-kernel-canary]
