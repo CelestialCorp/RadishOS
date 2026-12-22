@@ -4,8 +4,11 @@
 #include "arch/x86_64/cpu/fpu.h"
 #include "arch/x86_64/cpu/per_cpu.h"
 #include "mm/heap.h"
+#include "sync.h"
 #define THREAD_STACK_SIZE 16384u
 static uint64_t next_thread_id=1;
+static spinlock_t thread_id_lock;
+static spinlock_t thread_lifecycle_lock;
 static void thread_bootstrap(void) __attribute__((noreturn));
 thread_t *thread_create(task_t *task,thread_entry_t entry,void *argument)
 {
@@ -14,7 +17,9 @@ thread_t *thread_create(task_t *task,thread_entry_t entry,void *argument)
     if(task==0) return 0;
     thread_t *thread=(thread_t *)heap_calloc(1,sizeof(*thread));
     if(thread==0) return 0;
+    irq_flags_t id_flags=spinlock_lock(&thread_id_lock);
     thread->id=next_thread_id++;
+    spinlock_unlock(&thread_id_lock,id_flags);
     if(thread->id==0){(void)heap_free(thread);return 0;}
     thread->entry=entry;
     thread->argument=argument;
@@ -48,13 +53,22 @@ bool thread_start(thread_t *thread)
 }
 bool thread_destroy(thread_t *thread)
 {
+    irq_flags_t flags=spinlock_lock(&thread_lifecycle_lock);
     if(thread==0 || thread==thread_current() ||
        thread->state!=THREAD_TERMINATED || thread->run_next!=0 ||
-       thread->wait_next!=0 || thread->task==0) return false;
-    if(!task_detach_thread(thread->task,thread)) return false;
-    (void)heap_free(thread->fpu_allocation);
-    (void)heap_free(thread->stack_allocation);
-    return heap_free(thread);
+       thread->wait_next!=0 || thread->task==0){
+        spinlock_unlock(&thread_lifecycle_lock,flags);
+        return false;
+    }
+    if(!task_detach_thread(thread->task,thread)){
+        spinlock_unlock(&thread_lifecycle_lock,flags);
+        return false;
+    }
+    bool fpu_ok=heap_free(thread->fpu_allocation);
+    bool stack_ok=heap_free(thread->stack_allocation);
+    bool object_ok=heap_free(thread);
+    spinlock_unlock(&thread_lifecycle_lock,flags);
+    return fpu_ok && stack_ok && object_ok;
 }
 thread_t *thread_current(void)
 {
