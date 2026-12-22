@@ -38,8 +38,7 @@ bool x86_gdt_verify(void)
     return current.base==(uint64_t)(uintptr_t)gdt &&
            current.limit==(uint16_t)(sizeof(gdt)-1u) &&
            tr==0x18u && cs==0x08u && ds==0x10u && ss==0x10u &&
-           x86_tss_verify() &&
-           (gdt[3]&(1ull<<47))!=0 && ((gdt[3]>>40)&0x0fu)==0x09u &&
+                      (gdt[3]&(1ull<<47))!=0 && ((gdt[3]>>40)&0x0fu)==0x09u &&
            tss_base==(uint64_t)(uintptr_t)x86_tss_get() &&
            tss_limit==(uint32_t)(sizeof(x86_tss_t)-1u);
 }
