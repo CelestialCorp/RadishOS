@@ -34,6 +34,6 @@ These questions must be resolved with primary architecture documentation and a t
 
 ## Boot-time constraints observed in the Limine contract
 
-The pinned working reference currently recorded by the project is Limine Boot Protocol commit `877c2d4c50e170575f8b8e7fbf7b8fa89b1dc157`; base revision 6 remains a proposal. The protocol specifies the x86-64 handoff ABI as System V without FP/SIMD. For base revision 5 or greater, other CR0/CR4/EFER bits beyond those explicitly specified are cleared; the early kernel must therefore not assume OSFXSR or SIMD state is enabled. The M1 build currently uses `-mgeneral-regs-only` and the ELF verifier rejects FP/SIMD instructions; these are implementation safeguards, not a final CPU compatibility policy.
+The accepted initial boot contract records Limine Boot Protocol commit `877c2d4c50e170575f8b8e7fbf7b8fa89b1dc157` and base revision 6 in ADR 0007. The protocol specifies the x86-64 handoff ABI as System V without FP/SIMD. For base revision 5 or greater, other CR0/CR4/EFER bits beyond those explicitly specified are cleared; the early kernel must therefore not assume OSFXSR or SIMD state is enabled. The M1 build currently uses `-mgeneral-regs-only` and the ELF verifier rejects FP/SIMD instructions; these are implementation safeguards, not a final CPU compatibility policy.
 
 Source: [Limine Boot Protocol, PROTOCOL.md at immutable commit](https://github.com/Limine-Bootloader/limine-protocol/blob/877c2d4c50e170575f8b8e7fbf7b8fa89b1dc157/PROTOCOL.md) (ABI and x86-64 machine-state sections).
