@@ -1,6 +1,6 @@
 # M1 — Build e primo boot
 
-**Stato aggiornato al 2026-12-22:** la build modulare, T1–T4 BIOS e le verifiche ELF hanno evidenza PASS sul commit `23aa762160b02778ab3d810c7f523b7142fb2b12` (push 51023372494 e PR 51023380738). ADR 0012 ha chiuso la decisione Assembly. Il tentativo di aggiungere UEFI nel commit `086bc0bcf029283f4f2da94c022e2ad666db39b2` ha evidenziato un percorso OVMF errato: BIOS T3/T4 PASS, UEFI FAIL prima dell'avvio perché il file firmware non era trovato. Il fix ora cerca i nomi OVMF versionati e pinna i pacchetti host, ma il commit aggiornato non ha ancora evidenza CI. La baseline CPU è proposta in ADR 0017 e attende approvazione del fondatore. M1 NON è ancora chiusa.
+**Stato aggiornato al 2026-12-22:** CI completa PASS sul commit `3ee032cc3c91d5ab05bbc20a5245db45d3461d3b`: push run 51031023831 e PR run 51031038875. T1/T2, build kernel M1, verifiche ELF, test host libk, T3/T4 BIOS e T3 UEFI/OVMF sono tutti PASS. L'artefatto `radishos-m1-boot-evidence` (ID 17535572541) contiene ELF, ISO, log seriali e variabili OVMF. ADR 0012 ha chiuso la decisione Assembly. M1 resta aperta soltanto per l'approvazione esplicita della baseline CPU proposta in ADR 0017 e per la chiusura formale della PR/autoreview.
 
 ## Obiettivo
 
@@ -15,7 +15,7 @@ inizializza la diagnostica e termina i test QEMU con esiti deterministici.
 - Richieste Limine delimitate e base revision 6, secondo ADR 0007.
 - Entry assembly con stack di proprietà del kernel e allineamento ABI.
 - UART COM1 in polling, senza IRQ.
-- ISO ibrida BIOS/UEFI; BIOS testato, UEFI in verifica CI con OVMF.
+- ISO ibrida BIOS/UEFI; entrambi i percorsi verificati in CI con QEMU e OVMF.
 - Normalizzazione di bootloader info, HHDM, paging mode e memory map.
 - Copia dei metadati in memoria statica kernel; nessun reclaim in M1.
 - Diagnostica, panic, libk e build modulare.
@@ -66,19 +66,19 @@ reclaimable del bootloader.
 
 ## Questioni M1 ancora aperte
 
-- Approvazione del contratto CPU proposto x86-64-v1 e del modello QEMU `qemu64` (ADR 0017).
-- PASS CI UEFI con OVMF sul commit aggiornato; le run sul commit `086bc0b` hanno fallito perché il percorso OVMF era errato.
-- Verifica che il pin esatto dei pacchetti host sia installabile nel runner Ubuntu 24.04; runner e repository apt non sono snapshot immutabili.
-- Autoreview finale e verifica delle conversazioni PR. La review indipendente esterna è raccomandata per modifiche architetturali ma non è un gate obbligatorio secondo ADR 0015.
+- Approvazione del contratto CPU proposto x86-64-v1, paging a quattro livelli, policy NX e modello QEMU `qemu64` (ADR 0017).
+- Autoreview finale del diff e aggiornamento della descrizione PR con evidenze correnti; nessuna review esterna è registrata. ADR 0015 non richiede approvazione indipendente obbligatoria se il fondatore è l'unico maintainer.
+- Limite di riproducibilità: runner Ubuntu 24.04 e repository apt non sono snapshot immutabili, anche se le versioni dei pacchetti sono fissate e registrate.
 
 ## Evidenze CI aggiornate — 2026-12-22
 
-Commit: `23aa762160b02778ab3d810c7f523b7142fb2b12`.
+Commit: `3ee032cc3c91d5ab05bbc20a5245db45d3461d3b`.
 
-- Push run [51023372494](https://github.com/CelestialCorp/RadishOS/actions/runs/51023372494): SUCCESS.
-- PR run [51023380738](https://github.com/CelestialCorp/RadishOS/actions/runs/51023380738): SUCCESS.
-- Il workflow esegue T1/T2, build kernel M1, verify-boot, verify-boot-negative, test-libk e T3/T4 QEMU.
-- UEFI non è testata dal workflow corrente.
+- Push run [51031023831](https://github.com/CelestialCorp/RadishOS/actions/runs/51031023831): SUCCESS.
+- PR run [51031038875](https://github.com/CelestialCorp/RadishOS/actions/runs/51031038875): SUCCESS.
+- Il workflow esegue T1/T2, build kernel M1, verifiche ELF positive/negative, test host libk, T3/T4 BIOS e T3 UEFI con OVMF.
+- Artefatto [radishos-m1-boot-evidence](https://github.com/CelestialCorp/RadishOS/actions/runs/51031023831/artifacts/17535572541), digest SHA-256 `624d093296527fd8a2422603dd8262e7000f7b6ed2cc1e110fa325ea12bf914f`.
+- UEFI log conferma firmware OVMF_CODE_4M/OVMF_VARS_4M, modello `qemu64`, ingresso nel kernel e marker `RADISHOS:BOOT:PASS` con exit 33.
 
 ## Evidenze Blocco 4 (storiche)
 
@@ -105,7 +105,7 @@ Implementati nel branch `feature/m1-kernel-canary`:
 - test host string/memoria;
 - aggiornamento guide e documentazione.
 
-**Verifica CI aggiornata:** il workflow sul commit `23aa762160b02778ab3d810c7f523b7142fb2b12` ha completato con successo sia la run push 51023372494 sia la run pull_request 51023380738. La pipeline include canary T1/T2, kernel M1, verifiche ELF/Limine, test host libk e T3/T4 QEMU. Questo chiude la verifica CI del blocco 5; non chiude i gate UEFI, CPU, ADR Assembly e review indipendente elencati sopra.
+**Verifica CI aggiornata:** il workflow sul commit `3ee032cc3c91d5ab05bbc20a5245db45d3461d3b` ha completato con successo sia la run push 51031023831 sia la run pull_request 51031038875. La pipeline include canary T1/T2, kernel M1, verifiche ELF/Limine, test host libk, T3/T4 BIOS e T3 UEFI/OVMF. La verifica tecnica di boot M1 è verde; resta l'approvazione del contratto CPU e la chiusura formale PR.
 
 
 ## Aggiornamento correzioni M1 — 22 dicembre 2026
@@ -139,3 +139,20 @@ M1 resta **NON COMPLETATA** finché:
 1. il fondatore non approva o modifica ADR 0017;
 2. la CI sul commit finale non dimostra T1/T2, build/ELF, test host, T3/T4 BIOS e T3 UEFI tutti PASS, con log e artefatti conservati;
 3. l'autoreview finale e il controllo della PR non risultano documentati.
+
+
+## Chiusura tecnica CI M1 — 22 dicembre 2026
+
+La pipeline push e pull_request sul commit `3ee032cc3c91d5ab05bbc20a5245db45d3461d3b` è verde. Il test UEFI non è uno stub: QEMU ha avviato OVMF con la coppia CODE/VARS 4 MiB e il firmware ha caricato il CD-ROM UEFI fino all'ingresso del kernel RadishOS. Il kernel ha validato boot info e memory map e ha prodotto il marker positivo. Il log BIOS positivo, il log BIOS negativo e il log UEFI sono inclusi nell'artefatto CI.
+
+Il test smoke locale con QEMU fittizio era soltanto un controllo dell'harness e non viene usato come evidenza di boot. L'evidenza valida è la CI reale descritta sopra.
+
+### Stato formale
+
+- **Implementazione M1:** completata per il perimetro di boot/diagnostica/test definito in questa roadmap.
+- **Verifica automatica M1:** PASS su push e pull_request per il commit indicato.
+- **Decisione CPU:** ancora Proposed in ADR 0017; richiede approvazione del fondatore.
+- **PR #1:** aperta Draft, non mergiata; la descrizione deve essere aggiornata e l'autore deve completare l'autoreview finale.
+- **Main:** non modificato direttamente e nessun merge eseguito.
+
+M1 non può essere marcata formalmente 100% completa finché il fondatore non approva o modifica ADR 0017 e la PR non è aggiornata con il risultato dell'autoreview. La review indipendente Gemini/Perplexity non è un gate obbligatorio secondo ADR 0015 e non viene dichiarata come eseguita.
