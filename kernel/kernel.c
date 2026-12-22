@@ -9,6 +9,7 @@
 #include "panic.h"
 #include "arch/x86_64/cpu/tss.h"
 #include "arch/x86_64/cpu/gdt.h"
+#include "arch/x86_64/cpu/idt.h"
 #include "arch/x86_64/cpu/interrupts.h"
 #include "arch/x86_64/cpu/exceptions.h"
 #include "arch/x86_64/interrupt/pic.h"

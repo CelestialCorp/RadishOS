@@ -3,4 +3,5 @@
 #include <stdint.h>
 #include <stdbool.h>
 void x86_idt_init(void);
+bool x86_idt_verify(void);
 #endif
