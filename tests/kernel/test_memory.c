@@ -9,6 +9,7 @@
 #include "test.h"
 #include <kernel/limits.h>
 #include <stdint.h>
+
 static void require(bool condition, uint32_t code)
 {
     if (!condition) {
@@ -18,11 +19,13 @@ static void require(bool condition, uint32_t code)
         kernel_test_fail(code);
     }
 }
+
 void kernel_memory_test_run(void)
 {
     uint64_t free_before = pmm_free_pages();
     uint64_t physical = pmm_alloc_page();
     require(physical != 0 && (physical & (KERNEL_PAGE_SIZE - 1u)) == 0, 0x31u);
+
     void *direct = x86_hhdm_phys_to_virt(physical);
     uint64_t round_trip = UINT64_MAX;
     require(direct != 0 && x86_hhdm_virt_to_phys(direct, &round_trip) &&
@@ -45,6 +48,7 @@ void kernel_memory_test_run(void)
     require(!vmm_map_page(test_virtual, physical,
                           X86_PAGE_WRITE | X86_PAGE_USER), 0x4eu);
     require(vmm_map_page(test_virtual, physical, X86_PAGE_WRITE), 0x48u);
+
     uint64_t translated = 0, flags = 0;
     require(vmm_translate(test_virtual + 17u, &translated, &flags) &&
             translated == physical + 17u &&
@@ -53,9 +57,6 @@ void kernel_memory_test_run(void)
     require(vmm_unmap_page(test_virtual, &unmapped) && unmapped == physical, 0x4au);
     require(!vmm_translate(test_virtual, &translated, 0), 0x4bu);
     require(pmm_free_page(physical), 0x4cu);
-    serial_write("RADISHOS:M3:FREE:AFTER_VMM=");
-    kprint_u64(pmm_free_pages());
-    serial_write("\n");
 
     address_space_t space = {0};
     require(address_space_create(&space), 0x3du);
@@ -65,11 +66,13 @@ void kernel_memory_test_run(void)
             space.root_virtual[511] == current[511], 0x3eu);
     for (uint32_t i = 0; i < 256u; ++i)
         require(space.root_virtual[i] == 0, 0x3fu);
+
     address_space_t original = {
         .root_physical = x86_paging_current_root_phys(),
         .root_virtual = x86_paging_current_root(),
         .valid = true
     };
+    uint64_t original_lower_entry = original.root_virtual[0];
     address_space_t forged = {
         .root_physical = 0x400000000000ull,
         .root_virtual = (uint64_t *)(uintptr_t)0xffff800040000000ull,
@@ -79,32 +82,38 @@ void kernel_memory_test_run(void)
     require(address_space_switch(&space), 0x4fu);
     require(x86_paging_current_root_phys() == space.root_physical, 0x50u);
     require(!address_space_destroy(&space), 0x5bu);
+
     uint64_t secondary_frame = pmm_alloc_page();
+    const uint64_t private_virtual = 0x0000004000000000ull;
     require(secondary_frame != 0, 0x54u);
-    require(vmm_map_page(test_virtual, secondary_frame, X86_PAGE_WRITE), 0x55u);
-    require(vmm_translate(test_virtual, &translated, 0) &&
+    require(!x86_paging_map_in_root(space.root_virtual, private_virtual,
+                                    secondary_frame,
+                                    X86_PAGE_WRITE | X86_PAGE_GLOBAL), 0x59u);
+    require(x86_paging_map_in_root(space.root_virtual, private_virtual,
+                                   secondary_frame, X86_PAGE_WRITE), 0x55u);
+    require(x86_paging_translate_in_root(x86_paging_current_root(),
+                                        private_virtual, &translated, 0) &&
             translated == secondary_frame, 0x56u);
+    *(volatile uint64_t *)(uintptr_t)private_virtual = 0x5241444953484f53ull;
+    require(*(volatile uint64_t *)(uintptr_t)private_virtual ==
+            0x5241444953484f53ull, 0x5du);
+
+    uint64_t e0 = space.root_virtual[(private_virtual >> 39) & 0x1ffu];
+    uint64_t *pdpt = (uint64_t *)x86_hhdm_phys_to_virt(e0 & X86_PAGE_ADDRESS_MASK);
+    uint64_t e1 = pdpt[(private_virtual >> 30) & 0x1ffu];
+    uint64_t *pd = (uint64_t *)x86_hhdm_phys_to_virt(e1 & X86_PAGE_ADDRESS_MASK);
+    uint64_t e2 = pd[(private_virtual >> 21) & 0x1ffu];
+    require((e0 & (1ull << 9)) != 0 &&
+            (e1 & (1ull << 9)) != 0 &&
+            (e2 & (1ull << 9)) != 0, 0x5eu);
+
     require(address_space_switch(&original), 0x51u);
     require(x86_paging_current_root_phys() == original.root_physical, 0x52u);
-    uint64_t e0 = space.root_virtual[(private_virtual >> 39) & 0x1ffu];
-    uint64_t *pdpt = (uint64_t *)(uintptr_t)x86_hhdm_phys_to_virt(e0 & X86_PAGE_ADDRESS_MASK);
-    uint64_t e1 = pdpt[(private_virtual >> 30) & 0x1ffu];
-    uint64_t *pd = (uint64_t *)(uintptr_t)x86_hhdm_phys_to_virt(e1 & X86_PAGE_ADDRESS_MASK);
-    uint64_t e2 = pd[(private_virtual >> 21) & 0x1ffu];
-    serial_write("RADISHOS:M3:OWNED:E0=");
-    kprint_hex(e0);
-    serial_write(" E1=");
-    kprint_hex(e1);
-    serial_write(" E2=");
-    kprint_hex(e2);
-    serial_write("\\n");
+    require(original.root_virtual[0] == original_lower_entry, 0x5fu);
     require(address_space_destroy(&space), 0x40u);
     require(!space.valid, 0x41u);
     require(pmm_is_allocated_page(secondary_frame), 0x57u);
     require(pmm_free_page(secondary_frame), 0x58u);
-    serial_write("RADISHOS:M3:FREE:AFTER_SPACE=");
-    kprint_u64(pmm_free_pages());
-    serial_write("\\n");
 
     uint8_t *heap = (uint8_t *)heap_alloc(8192u);
     require(heap != 0, 0x42u);
@@ -113,9 +122,6 @@ void kernel_memory_test_run(void)
     require(heap[0] == 0x5au && heap[8191] == 0xa5u, 0x43u);
     require(heap_free(heap), 0x44u);
     require(!heap_free(heap), 0x45u);
-    serial_write("RADISHOS:M3:FREE:AFTER_HEAP=");
-    kprint_u64(pmm_free_pages());
-    serial_write("\\n");
 
     serial_write("RADISHOS:M3:PMM:FREE_BEFORE=");
     kprint_u64(free_before);
@@ -123,6 +129,7 @@ void kernel_memory_test_run(void)
     kprint_u64(pmm_free_pages());
     serial_write("\n");
     require(pmm_free_pages() == free_before, 0x46u);
+
     serial_write("RADISHOS:M3:PMM:PASS\n");
     serial_write("RADISHOS:M3:HHDM:PASS\n");
     serial_write("RADISHOS:M3:PAGING:PASS\n");
