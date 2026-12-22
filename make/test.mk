@@ -1,4 +1,7 @@
-.PHONY: verify-negative verify-boot-negative reproducible test-libk test
+.PHONY: check-format verify-negative verify-boot-negative reproducible test-libk test
+
+check-format:
+	bash tools/check-format.sh
 
 verify-boot-negative:
 	CLANG="$(CLANG)" LLD="$(LLD)" READELF="$(READELF)" OBJDUMP="$(OBJDUMP)" BUILD_DIR="$(BUILD_DIR)" bash tools/test-verify-boot-elf-negative.sh
@@ -22,4 +25,4 @@ test-libk: $(BUILD_DIR)/test-libk-string $(BUILD_DIR)/test-libk-memory $(BUILD_D
 	$(BUILD_DIR)/test-libk-memory
 	$(BUILD_DIR)/test-libk-format
 
-test: verify verify-negative test-libk
+test: check-format verify verify-negative test-libk
