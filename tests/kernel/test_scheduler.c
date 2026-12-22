@@ -6,6 +6,8 @@
 #include "proc/sync.h"
 #include "mm/slab.h"
 #include "drivers/pci/pci.h"
+#include "arch/x86_64/cpu/per_cpu.h"
+#include "arch/x86_64/cpu/fpu.h"
 #include "debug/serial.h"
 #include "test.h"
 static volatile uint32_t peer_started,a_done,b_done;
@@ -74,6 +76,12 @@ void kernel_scheduler_test_run(void)
        a->state!=THREAD_TERMINATED || b->state!=THREAD_TERMINATED)
         kernel_test_fail(0x44u);
     if(!thread_destroy(a) || !thread_destroy(b))kernel_test_fail(0x45u);
+    x86_per_cpu_t *cpu=x86_per_cpu_current();
+    if(!x86_fpu_is_initialized() || cpu==0 || !cpu->initialized ||
+       cpu->cpu_id!=0 || cpu->current_thread!=scheduler_current() ||
+       cpu->scheduler_ticks==0)kernel_test_fail(0x55u);
+    serial_write("RADISHOS:M4:FPU:PASS\n");
+    serial_write("RADISHOS:M4:PER_CPU:PASS\n");
     serial_write("RADISHOS:M4:SCHEDULER:PASS\n");
 
     mutex_init(&counter_mutex);
@@ -102,7 +110,8 @@ void kernel_scheduler_test_run(void)
         kernel_test_fail(0x4fu);
     while(task_worker_done==0)scheduler_yield();
     if(task_thread->state!=THREAD_TERMINATED || !thread_destroy(task_thread) ||
-       !task_destroy(task))kernel_test_fail(0x50u);
+       !task_release(task) || task_release(task) || !task_destroy(task))
+        kernel_test_fail(0x50u);
     serial_write("RADISHOS:M4:TASK:PASS\n");
 
     if(slab_alloc(0)!=0 || slab_alloc(2049u)!=0 ||
