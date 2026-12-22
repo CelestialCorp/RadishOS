@@ -65,17 +65,20 @@ void kernel_scheduler_test_run(void)
     peer_started=a_done=b_done=fpu_a_ok=fpu_b_ok=0;progress=0;
     thread_t *a=thread_create(task_kernel(),worker_a,0);
     thread_t *b=thread_create(task_kernel(),worker_b,0);
-    if(a==0 || b==0 || !thread_start(a) || !thread_start(b))
-        kernel_test_fail(0x42u);
+    if(a==0 || b==0 || a->state!=THREAD_NEW ||
+       !thread_start(a) || thread_start(a) ||
+       !thread_start(b))kernel_test_fail(0x42u);
     if(!scheduler_start())kernel_test_fail(0x43u);
     while(a_done==0 || b_done==0)scheduler_yield();
-    if(progress==0 || fpu_a_ok==0 || fpu_b_ok==0)
+    if(progress==0 || fpu_a_ok==0 || fpu_b_ok==0 ||
+       a->state!=THREAD_TERMINATED || b->state!=THREAD_TERMINATED)
         kernel_test_fail(0x44u);
     if(!thread_destroy(a) || !thread_destroy(b))kernel_test_fail(0x45u);
     serial_write("RADISHOS:M4:SCHEDULER:PASS\n");
 
     mutex_init(&counter_mutex);
     protected_counter=0;mutex_done=0;
+    if(mutex_lock(&counter_mutex))kernel_test_fail(0x52u);
     spinlock_init(&test_spinlock);
     irq_flags_t flags=spinlock_lock(&test_spinlock);
     spinlock_unlock(&test_spinlock,flags);
@@ -90,7 +93,8 @@ void kernel_scheduler_test_run(void)
 
     task_worker_done=0;
     task_t *task=task_create((void *)&protected_counter);
-    if(task==0 || task->address_space!=(void *)&protected_counter)
+    if(task==0 || task->address_space!=(void *)&protected_counter ||
+       !task_acquire(task) || task_destroy(task) || !task_release(task))
         kernel_test_fail(0x4eu);
     thread_t *task_thread=thread_create(task,task_worker,(void *)&protected_counter);
     if(task_thread==0 || task_destroy(task) || thread_destroy(task_thread) ||
@@ -101,13 +105,17 @@ void kernel_scheduler_test_run(void)
        !task_destroy(task))kernel_test_fail(0x50u);
     serial_write("RADISHOS:M4:TASK:PASS\n");
 
+    if(slab_alloc(0)!=0 || slab_alloc(2049u)!=0 ||
+       slab_free((void *)&protected_counter))kernel_test_fail(0x53u);
     void *object=slab_alloc(48u);
     if(object==0)kernel_test_fail(0x46u);
     ((volatile uint64_t *)object)[0]=0x4d34534c4142ull;
     if(((volatile uint64_t *)object)[0]!=0x4d34534c4142ull ||
        !slab_free(object) || slab_free(object))kernel_test_fail(0x47u);
+    void *reused=slab_alloc(48u);
+    if(reused!=object || !slab_free(reused))kernel_test_fail(0x54u);
     serial_write("RADISHOS:M4:SLAB:PASS\n");
-    if(pci_device_count()==0 || pci_device_get(0)==0)
-        kernel_test_fail(0x48u);
+    if(pci_device_count()==0 || pci_device_get(0)==0 ||
+       pci_device_get(0)->vendor_id==0xffffu)kernel_test_fail(0x48u);
     serial_write("RADISHOS:M4:PCI:PASS\n");
 }

@@ -28,6 +28,7 @@ static void irq_restore_local(uintptr_t f)
 }
 bool slab_init(void)
 {
+    if(initialized)return true;
     if(!heap_init())return false;
     for(size_t i=0;i<SLAB_CACHE_COUNT;++i){caches[i].object_size=sizes[i];caches[i].pages=0;}
     initialized=true;return true;
@@ -56,10 +57,10 @@ void *slab_alloc(size_t size)
     size_t index=0;while(index+1u<SLAB_CACHE_COUNT && size>sizes[index])++index;
     uintptr_t flags=irq_disable();
     slab_page_t *page=caches[index].pages;
-    while(page!=0 && page->free_list==0)page=page->next;
+    while(page!=0 && (page->magic!=SLAB_MAGIC || page->free_list==0))page=page->next;
     if(page==0)page=new_page(index);
     void *object=0;
-    if(page!=0 && page->free_list!=0){
+    if(page!=0 && page->magic==SLAB_MAGIC && page->free_list!=0){
         object=page->free_list;page->free_list=*(void **)object;--page->free_count;
     }
     irq_restore_local(flags);return object;
@@ -70,6 +71,7 @@ bool slab_free(void *pointer)
     uintptr_t flags=irq_disable();
     for(size_t i=0;i<SLAB_CACHE_COUNT;++i){
         for(slab_page_t *page=caches[i].pages;page!=0;page=page->next){
+            if(page->magic!=SLAB_MAGIC)continue;
             uintptr_t start=((uintptr_t)(page+1)+15u)&~(uintptr_t)15u;
             uintptr_t end=start+page->capacity*page->object_size;
             uintptr_t p=(uintptr_t)pointer;

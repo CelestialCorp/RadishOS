@@ -17,7 +17,7 @@ void wait_queue_block_current_locked(wait_queue_t *queue)
 }
 bool wait_queue_wake_one_locked(wait_queue_t *queue)
 {
-    if(queue==0 || queue->head==0)return false;
+    if(queue==0 || queue->head==0 || queue->head->state!=THREAD_BLOCKED)return false;
     thread_t *thread=queue->head;
     queue->head=thread->wait_next;
     if(queue->head==0)queue->tail=0;

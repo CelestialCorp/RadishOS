@@ -5,6 +5,7 @@
 struct thread;
 typedef struct task {
     uint64_t id;
+    uint32_t references;
     void *address_space;
     struct thread *threads;
     struct task *next;
@@ -14,6 +15,8 @@ typedef struct task {
 bool task_system_init(void);
 task_t *task_kernel(void);
 task_t *task_create(void *address_space);
+bool task_acquire(task_t *task);
+bool task_release(task_t *task);
 bool task_destroy(task_t *task);
 bool task_attach_thread(task_t *task,struct thread *thread);
 bool task_detach_thread(task_t *task,struct thread *thread);

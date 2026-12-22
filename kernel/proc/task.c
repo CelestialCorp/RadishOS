@@ -19,9 +19,9 @@ bool task_system_init(void)
 task_t *task_kernel(void){return initialized?&kernel_task:0;}
 task_t *task_create(void *address_space)
 {
-    if(!initialized) return 0;
+    if(!initialized)return 0;
     task_t *task=(task_t *)heap_calloc(1,sizeof(*task));
-    if(task==0) return 0;
+    if(task==0)return 0;
     irq_flags_t flags=spinlock_lock(&task_lock);
     task->id=next_task_id++;
     spinlock_unlock(&task_lock,flags);
@@ -29,12 +29,36 @@ task_t *task_create(void *address_space)
     task->address_space=address_space;
     return task;
 }
+bool task_acquire(task_t *task)
+{
+    if(!initialized || task==0)return false;
+    irq_flags_t flags=spinlock_lock(&task_lock);
+    if(task->destroying || task->references==UINT32_MAX){
+        spinlock_unlock(&task_lock,flags);
+        return false;
+    }
+    ++task->references;
+    spinlock_unlock(&task_lock,flags);
+    return true;
+}
+bool task_release(task_t *task)
+{
+    if(!initialized || task==0)return false;
+    irq_flags_t flags=spinlock_lock(&task_lock);
+    if(task->references==0){
+        spinlock_unlock(&task_lock,flags);
+        return false;
+    }
+    --task->references;
+    spinlock_unlock(&task_lock,flags);
+    return true;
+}
 bool task_destroy(task_t *task)
 {
-    if(!initialized || task==0) return false;
+    if(!initialized || task==0)return false;
     irq_flags_t flags=spinlock_lock(&task_lock);
     if(task==&kernel_task || task->kernel_task || task->destroying ||
-       task->threads!=0){
+       task->threads!=0 || task->references!=0){
         spinlock_unlock(&task_lock,flags);
         return false;
     }
@@ -48,7 +72,7 @@ bool task_destroy(task_t *task)
 }
 bool task_attach_thread(task_t *task,struct thread *thread)
 {
-    if(!initialized || task==0 || thread==0) return false;
+    if(!initialized || task==0 || thread==0)return false;
     irq_flags_t flags=spinlock_lock(&task_lock);
     if(task->destroying || thread->task!=0){
         spinlock_unlock(&task_lock,flags);
@@ -62,14 +86,14 @@ bool task_attach_thread(task_t *task,struct thread *thread)
 }
 bool task_detach_thread(task_t *task,struct thread *thread)
 {
-    if(task==0 || thread==0) return false;
+    if(task==0 || thread==0)return false;
     irq_flags_t flags=spinlock_lock(&task_lock);
     if(thread->task!=task){
         spinlock_unlock(&task_lock,flags);
         return false;
     }
     struct thread **cursor=&task->threads;
-    while(*cursor!=0 && *cursor!=thread) cursor=&(*cursor)->task_next;
+    while(*cursor!=0 && *cursor!=thread)cursor=&(*cursor)->task_next;
     if(*cursor!=thread){
         spinlock_unlock(&task_lock,flags);
         return false;
