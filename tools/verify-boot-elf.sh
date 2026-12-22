@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -Eeuo pipefail
+
+trap 'rc=$?; printf "ELF verification failed: file=%s line=%s status=%s command=%s\\n" "$ELF" "$LINENO" "$rc" "$BASH_COMMAND" >&2; exit "$rc"' ERR
 
 READELF_BIN="${READELF:-readelf}"
 OBJDUMP_BIN="${OBJDUMP:-objdump}"
@@ -7,6 +9,7 @@ BUILD_DIR="${BUILD_DIR:-build}"
 ELF="${1:-$BUILD_DIR/kernel-test.elf}"
 
 test -f "$ELF"
+echo "Verifying Limine ELF: $ELF"
 
 # A freestanding kernel must not depend on a userspace dynamic interpreter.
 if "$READELF_BIN" -lW "$ELF" | grep 'INTERP' >/dev/null; then
