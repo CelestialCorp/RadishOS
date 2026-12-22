@@ -27,11 +27,12 @@ run_case() {
 
     if [[ "$status" -ne "$expected_status" ]]; then
         echo "QEMU $name: expected exit $expected_status, got $status" >&2
+        python3 "$ROOT_DIR/tools/test/decode-qemu-exit.py" "$status" || true
         [[ -f "$log" ]] && cat "$log" >&2
         return 1
     fi
 
-    if ! grep -Fq "$expected_marker" "$log"; then
+    if ! python3 "$ROOT_DIR/tools/test/serial-check.py" --log "$log" --expect "$expected_marker"; then
         echo "QEMU $name: expected marker not found: $expected_marker" >&2
         [[ -f "$log" ]] && cat "$log" >&2
         return 1
@@ -89,8 +90,14 @@ run_uefi_case() {
         -device isa-debug-exit,iobase=0xf4,iosize=0x04
     status=$?
     set -e
-    if [[ "$status" -ne 33 ]] || ! grep -Fq "RADISHOS:BOOT:PASS" "$log"; then
-        echo "QEMU UEFI: expected exit 33 and positive boot marker, got $status" >&2
+    if [[ "$status" -ne 33 ]]; then
+        echo "QEMU UEFI: expected exit 33, got $status" >&2
+        python3 "$ROOT_DIR/tools/test/decode-qemu-exit.py" "$status" || true
+        [[ -f "$log" ]] && cat "$log" >&2
+        return 1
+    fi
+    if ! python3 "$ROOT_DIR/tools/test/serial-check.py" --log "$log" --expect "RADISHOS:BOOT:PASS"; then
+        echo "QEMU UEFI: positive boot marker not found" >&2
         [[ -f "$log" ]] && cat "$log" >&2
         return 1
     fi
