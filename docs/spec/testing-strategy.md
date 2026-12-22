@@ -1,6 +1,6 @@
 # Strategia dei test T1–T5
 
-**Stato:** baseline approvata dal fondatore; dettagli operativi in consolidamento. Questa specifica non dichiara alcun test già eseguito o superato.
+**Stato:** baseline approvata dal fondatore; dettagli operativi in consolidamento. Le sezioni di definizione non implicano esiti; le sezioni di evidenza riportano esclusivamente risultati legati a commit e run specifici.
 
 ## Regole comuni
 Ogni test registra identificatore/versione della specifica, prerequisiti,
