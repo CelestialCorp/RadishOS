@@ -52,4 +52,4 @@ Do not commit build output, generated images, local logs, or machine-specific fi
 
 ## Current limitations
 
-The project has not yet selected a repository license. Until an approved license is added, do not assume that repository visibility grants permission to reuse, redistribute, or incorporate its contents.
+Original RadishOS contributions are distributed under BSD-2-Clause as stated in `LICENSE` and ADR 0016. Contributors must ensure they have the right to submit their contributions under that license. Third-party materials retain their own licenses and must be documented in `THIRD_PARTY.md`.
