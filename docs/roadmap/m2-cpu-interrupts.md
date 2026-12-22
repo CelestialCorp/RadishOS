@@ -1,6 +1,6 @@
 # M2 — CPU, eccezioni e interrupt
 
-**Stato: COMPLETATA — 2026-12-22.** Tutti i criteri obbligatori M2 sono implementati e verificati sul commit 861d10654ed1dba4b57a1f6a9ca0492b4ea0fafc. La chiusura riguarda il perimetro descritto in questa roadmap e le configurazioni QEMU/OVMF provate; non certifica hardware fisico.
+**Stato: COMPLETATA — 2026-12-22.** Tutti i criteri obbligatori M2 sono implementati e verificati sul commit f83af5f3d74576f24aa5b28f733077f009222280. La chiusura riguarda il perimetro descritto in questa roadmap e le configurazioni QEMU/OVMF provate; non certifica hardware fisico.
 
 ## Perimetro consegnato
 
@@ -41,17 +41,18 @@ Commit di implementazione verificato: 861d10654ed1dba4b57a1f6a9ca0492b4ea0fafc.
 
 | Pipeline | Run | Risultato |
 | --- | --- | --- |
-| Build, push | [#503](https://github.com/CelestialCorp/RadishOS/actions/runs/51153037010) | SUCCESS |
-| Build, pull request | [#504](https://github.com/CelestialCorp/RadishOS/actions/runs/51153055924) | SUCCESS |
-| M2 tests, push | [#9](https://github.com/CelestialCorp/RadishOS/actions/runs/51153037112) | SUCCESS |
-| M2 tests, pull request | [#10](https://github.com/CelestialCorp/RadishOS/actions/runs/51153055755) | SUCCESS |
+| Build, push | [#505](https://github.com/CelestialCorp/RadishOS/actions/runs/51154195469) | SUCCESS |
+| Build, pull request | [#506](https://github.com/CelestialCorp/RadishOS/actions/runs/51154213771) | SUCCESS |
+| M2 tests, push | [#11](https://github.com/CelestialCorp/RadishOS/actions/runs/51154195607) | SUCCESS |
+| M2 tests, pull request | [#12](https://github.com/CelestialCorp/RadishOS/actions/runs/51154213739) | SUCCESS |
 
 Artefatti:
-- [Build evidence push](https://github.com/CelestialCorp/RadishOS/actions/runs/51153037010/artifacts/17587213551), SHA-256 e63b9a03a67bc598fefe70e17412d1a95e452fd87ab7008d23a69d29c35d6fa4.
-- [M2 evidence push](https://github.com/CelestialCorp/RadishOS/actions/runs/51153037112/artifacts/17588440253), SHA-256 e0b34d4e40a7de6dd2318a257108b633c002794b4c3de19595b4520769614a9a.
-- [M2 evidence pull request](https://github.com/CelestialCorp/RadishOS/actions/runs/51153055755/artifacts/17585519138), SHA-256 b5604535784b1cbe6f27f9e811ae99df82f6374eb3ee96f9a21c52516bbe88fc.
+- [Build evidence push](https://github.com/CelestialCorp/RadishOS/actions/runs/51154195469/artifacts/17587921251), SHA-256 5fe56792a28d8e7ec22f9423baae4510b69a25d30554b8c78b5c807dd5f85d4c.
+- [Build evidence pull request](https://github.com/CelestialCorp/RadishOS/actions/runs/51154213771/artifacts/17587282767), SHA-256 be4438b6ef86ebf9614aea95587f90181de75fcfed2677a9e42952475b77e909.
+- [M2 evidence push](https://github.com/CelestialCorp/RadishOS/actions/runs/51154195607/artifacts/17587636775), SHA-256 b098e58fa369c4482d64b87d90b7e7efbc99ee498b03ac374f934c89c1d541d0.
+- [M2 evidence pull request](https://github.com/CelestialCorp/RadishOS/actions/runs/51154213739/artifacts/17587539072), SHA-256 d6c9b8f6963bfc792fdf1d0778350c6f7f8529277d7f0ca9193f58c0cb945701.
 
-I log BIOS e UEFI contengono tutti i marker positivi RADISHOS:M2:CPU:PASS, TABLES:PASS, T5:PASS, UD2:PASS, TIMER:PASS e RADISHOS:BOOT:PASS. Il test negativo del kernel restituisce il marker FAIL:INJECTED; il test #UD non armato registra EXCEPTION:FATAL e panic, con timeout atteso del guest.
+I log BIOS e UEFI contengono tutti i marker positivi RADISHOS:M2:CPU:PASS, TABLES:PASS, T5:PASS, UD2:PASS, TIMER:PASS e RADISHOS:BOOT:PASS. Il test negativo del kernel restituisce FAIL:INJECTED. Il test #UD non armato registra EXCEPTION:FATAL e PANIC; il timeout guest di cinque secondi è il risultato atteso. Il log qemu-debug-smoke.log conferma la disponibilità del listener GDB locale su 127.0.0.1:1234.
 
 ## Limiti e note non bloccanti
 
