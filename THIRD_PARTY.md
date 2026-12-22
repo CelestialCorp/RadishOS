@@ -6,13 +6,13 @@ This file records external tools, code, specifications, and runtime components u
 
 ## Current toolchain and host tools
 
-The project has approved the LLVM/Clang + LLD toolchain family. LLVM/Clang/LLD 23.1.8 and the Ubuntu 24.04 apt package versions are recorded as a tested candidate lock in `toolchain/versions.mk`; they remain Proposed pending founder approval. The runner image and host-tool environment are not pinned to an immutable snapshot.
+The founder approved LLVM/Clang + LLD as the toolchain family. Under the M0 closure authorization, LLVM/Clang/LLD 23.1.8 is the selected version pin. Exact package versions are recorded in `toolchain/versions.mk`. The GitHub-hosted Ubuntu 24.04 runner image and apt repository state are not immutable snapshots; CI records actual installed versions, so bit-for-bit reproducibility across arbitrary future runner images is not claimed.
 
 The current canary build also uses GNU Make for build orchestration and GNU `readelf` for ELF inspection. Versions installed on a developer machine are environment facts, not approved project-wide pins.
 
 ## Boot protocol and bootloader
 
-Limine is the proposed boot protocol/bootloader for M1. The exact protocol specification commit, base revision, bootloader release, and artifact hashes must be recorded before implementation is treated as reproducible. This proposal is not yet a final founder-approved ADR.
+Limine v12.12.0 and protocol base revision 6 are selected for the initial M1 boot path. The normative protocol reference is pinned to commit `877c2d4c50e170575f8b8e7fbf7b8fa89b1dc157`; the bootloader archive hash is recorded in `toolchain/versions.mk`. These choices are limited to the initial x86-64 boot path and do not imply UEFI boot has been verified.
 
 ## Project license
 
