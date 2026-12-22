@@ -11,6 +11,7 @@ static void set_tss(uint64_t base, uint32_t limit)
              ((base & 0xff000000ull) << 32);
     gdt[4] = base >> 32;
 }
+bool x86_gdt_verify(void);
 void x86_gdt_init(void)
 {
     const x86_tss_t *tss = x86_tss_get();
@@ -20,4 +21,14 @@ void x86_gdt_init(void)
     set_tss((uint64_t)(uintptr_t)tss, (uint32_t)(sizeof(*tss) - 1u));
     gdtr_t gdtr = { (uint16_t)(sizeof(gdt) - 1u), (uint64_t)(uintptr_t)gdt };
     x86_gdt_load(&gdtr);
+}
+bool x86_gdt_verify(void)
+{
+    gdtr_t current;
+    uint16_t tr=0;
+    __asm__ volatile ("sgdt %0":"=m"(current));
+    __asm__ volatile ("str %0":"=r"(tr));
+    return current.base==(uint64_t)(uintptr_t)gdt &&
+           current.limit==(uint16_t)(sizeof(gdt)-1u) && tr==0x18u &&
+           (gdt[3]&(1ull<<47))!=0 && ((gdt[3]>>40)&0x0fu)==0x09u;
 }

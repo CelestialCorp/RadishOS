@@ -2,17 +2,38 @@
 #include "debug/log.h"
 #include "debug/format.h"
 #include "panic.h"
-static volatile bool test_armed;
+static volatile bool breakpoint_armed;
 static volatile bool breakpoint_seen;
-void x86_exception_test_arm(void) { test_armed=true; breakpoint_seen=false; }
+static volatile bool ud2_armed;
+static volatile bool ud2_seen;
+void x86_exception_test_arm(void)
+{
+    breakpoint_armed=true;
+    breakpoint_seen=false;
+}
 bool x86_exception_test_seen(void) { return breakpoint_seen; }
+void x86_exception_ud2_test_arm(void)
+{
+    ud2_armed=true;
+    ud2_seen=false;
+}
+bool x86_exception_ud2_test_seen(void) { return ud2_seen; }
 void x86_exception_dispatch(x86_interrupt_frame_t *frame)
 {
     if (frame==0) kernel_panic("null exception frame");
-    if (frame->vector==3u && test_armed) {
+    if (frame->vector==3u && breakpoint_armed && frame->error_code==0u &&
+        frame->rip!=0u && (frame->cs&3u)==0u) {
         breakpoint_seen=true;
-        test_armed=false;
+        breakpoint_armed=false;
         log_info("M2 T5 breakpoint exception handled");
+        return;
+    }
+    if (frame->vector==6u && ud2_armed && frame->error_code==0u &&
+        frame->rip!=0u && (frame->cs&3u)==0u) {
+        frame->rip+=2u;
+        ud2_seen=true;
+        ud2_armed=false;
+        log_info("M2 controlled invalid-opcode exception handled");
         return;
     }
     log_error("Unhandled CPU exception vector");

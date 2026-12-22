@@ -17,6 +17,7 @@ static void set_gate(unsigned int v, uintptr_t a, uint8_t ist)
     idt[v].middle=(uint16_t)(a>>16); idt[v].high=(uint32_t)(a>>32);
     idt[v].reserved=0;
 }
+bool x86_idt_verify(void);
 void x86_idt_init(void)
 {
     for (unsigned int v=0; v<256u; ++v) set_gate(v,x86_interrupt_stub_address(255u),0);
@@ -27,4 +28,14 @@ void x86_idt_init(void)
     set_gate(64u,x86_interrupt_stub_address(64u),0);
     idtr_t idtr={(uint16_t)(sizeof(idt)-1u),(uint64_t)(uintptr_t)idt};
     x86_lidt_load(&idtr);
+}
+bool x86_idt_verify(void)
+{
+    idtr_t current;
+    __asm__ volatile ("sidt %0":"=m"(current));
+    if (current.base!=(uint64_t)(uintptr_t)idt || current.limit!=(uint16_t)(sizeof(idt)-1u))
+        return false;
+    for (unsigned int v=0;v<256u;++v)
+        if ((idt[v].attributes&0x80u)==0 || idt[v].selector!=0x08u) return false;
+    return true;
 }

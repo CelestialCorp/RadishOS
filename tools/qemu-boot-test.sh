@@ -39,6 +39,7 @@ test -f "$BUILD_DIR/radishos-test.iso"
 test -f "$BUILD_DIR/radishos-negative.iso"
 run_case positive "$BUILD_DIR/radishos-test.iso" 33 "RADISHOS:BOOT:PASS"
 python3 "$ROOT_DIR/tools/test/serial-check.py" --log "$BUILD_DIR/qemu-positive.log" --expect "RADISHOS:M2:T5:PASS"
+python3 "$ROOT_DIR/tools/test/serial-check.py" --log "$BUILD_DIR/qemu-positive.log" --expect "RADISHOS:M2:UD2:PASS"
 python3 "$ROOT_DIR/tools/test/serial-check.py" --log "$BUILD_DIR/qemu-positive.log" --expect "RADISHOS:M2:TIMER:PASS"
 run_case negative "$BUILD_DIR/radishos-negative.iso" 35 "RADISHOS:BOOT:FAIL:INJECTED"
 
@@ -80,5 +81,6 @@ if [[ "$status" -ne 33 ]]; then
 fi
 python3 "$ROOT_DIR/tools/test/serial-check.py" --log "$log" --expect "RADISHOS:BOOT:PASS"
 python3 "$ROOT_DIR/tools/test/serial-check.py" --log "$log" --expect "RADISHOS:M2:T5:PASS"
+python3 "$ROOT_DIR/tools/test/serial-check.py" --log "$log" --expect "RADISHOS:M2:UD2:PASS"
 python3 "$ROOT_DIR/tools/test/serial-check.py" --log "$log" --expect "RADISHOS:M2:TIMER:PASS"
 echo "QEMU UEFI: PASS (exit $status, T5 marker verified)"

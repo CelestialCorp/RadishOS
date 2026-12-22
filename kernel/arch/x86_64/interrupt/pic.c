@@ -6,6 +6,10 @@
 static void outb(uint16_t p,uint8_t v) { __asm__ volatile("outb %0,%1"::"a"(v),"Nd"(p)); }
 static uint8_t inb(uint16_t p) { uint8_t v; __asm__ volatile("inb %1,%0":"=a"(v):"Nd"(p)); return v; }
 static void wait_io(void) { outb(0x80u,0); }
+bool x86_pic_is_fully_masked(void)
+{
+    return inb(PIC1_DATA)==0xffu && inb(PIC2_DATA)==0xffu;
+}
 void x86_pic_mask_all(void) { outb(PIC1_DATA,0xffu); outb(PIC2_DATA,0xffu); }
 void x86_pic_init_masked(void)
 {

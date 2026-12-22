@@ -111,6 +111,10 @@ void kernel_main(void)
     if (!x86_exception_test_seen())
         kernel_test_fail(0x13);
     serial_write("RADISHOS:M2:T5:PASS\n");
+    x86_exception_ud2_test_arm();
+    __asm__ volatile ("ud2");
+    if (!x86_exception_ud2_test_seen()) kernel_test_fail(0x17);
+    serial_write("RADISHOS:M2:UD2:PASS\n");
     if (!x86_timer_init()) kernel_test_fail(0x14);
     __asm__ volatile ("sti");
     if (!x86_timer_wait_for_ticks(3u,100000000u)) {

@@ -19,11 +19,12 @@ static bool calibrate_apic(uint32_t *initial_count)
     if (!x86_apic_write(APIC_DIVIDE_CONFIG,0x3u) ||
         !x86_apic_write(APIC_LVT_TIMER,TIMER_VECTOR|(1u<<16)) ||
         !x86_apic_write(APIC_INITIAL_COUNT,0xffffffffu)) return false;
+    uint8_t gate = (uint8_t)(inb(PIT_GATE) & (uint8_t)~1u);
+    outb(PIT_GATE, gate);
     outb(PIT_COMMAND,0xb0u);
     outb(PIT_CHANNEL2,(uint8_t)(PIT_10MS_COUNT&0xffu));
     outb(PIT_CHANNEL2,(uint8_t)(PIT_10MS_COUNT>>8));
-    uint8_t gate=inb(PIT_GATE);
-    gate=(uint8_t)((gate|1u)&(uint8_t)~2u);
+    gate = (uint8_t)((inb(PIT_GATE) | 1u) & (uint8_t)~2u);
     outb(PIT_GATE,gate);
     bool elapsed=false;
     for (uint32_t spin=0;spin<50000000u;++spin) {

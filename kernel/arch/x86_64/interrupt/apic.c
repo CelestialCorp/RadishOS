@@ -48,17 +48,26 @@ static bool hhdm_virtual_mapped(uint64_t virtual_address,uint64_t hhdm)
     return false;
 }
 
-static bool apic_region_is_reserved(uint64_t physical)
+static bool apic_region_is_safe(uint64_t physical)
 {
-    for (size_t i=0;i<memory_map_count();++i) {
-        const memory_region_t *region=memory_map_get(i);
-        if (region==0 || region->length<4096u || physical<region->base) continue;
-        uint64_t offset=physical-region->base;
-        if (offset<=region->length-4096u)
-            return region->type==MEMORY_REGION_RESERVED ||
-                   region->type==MEMORY_REGION_RESERVED_MAPPED;
+    if (physical > UINT64_MAX - 4096u) return false;
+    const uint64_t page_end = physical + 4096u;
+    for (size_t i = 0; i < memory_map_count(); ++i) {
+        const memory_region_t *region = memory_map_get(i);
+        if (region == 0 || region->length == 0 ||
+            region->base > UINT64_MAX - region->length) return false;
+        uint64_t region_end = region->base + region->length;
+        if (region->base < page_end && physical < region_end &&
+            region->type != MEMORY_REGION_RESERVED &&
+            region->type != MEMORY_REGION_RESERVED_MAPPED)
+            return false;
     }
-    return false;
+    /*
+     * Limine may leave the architectural APIC MMIO page as a memory-map hole.
+     * A hole is accepted only after the caller validates the HHDM page-table
+     * mapping. Any described overlap must be explicitly reserved.
+     */
+    return true;
 }
 
 bool x86_apic_init(void)
@@ -86,7 +95,7 @@ bool x86_apic_init(void)
     uint64_t physical=base&APIC_BASE_ADDRESS;
     const boot_info_t *info=boot_info_get();
     if (info==0) { log_error("APIC: boot information unavailable"); return false; }
-    if (!apic_region_is_reserved(physical)) {
+    if (!apic_region_is_safe(physical)) {
         log_error("APIC: MMIO page not classified as reserved in memory map");
         kprint_hex(physical); serial_write("\\n");
         for (size_t i=0;i<memory_map_count();++i) {
