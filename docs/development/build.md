@@ -33,8 +33,7 @@ make qemu-test
 `make boot-image` crea l'ISO standard. `make qemu-test` crea le ISO positive
 e negative, quindi esegue T3/T4 in BIOS e il boot positivo UEFI tramite OVMF.
 I test QEMU usano esplicitamente il modello CPU `qemu64`; il percorso UEFI
-individua il firmware OVMF nei nomi standard del pacchetto Ubuntu oppure usa
-il percorso fornito tramite `OVMF_CODE`.
+usa la coppia OVMF `OVMF_CODE_4M.fd`/`OVMF_VARS_4M.fd` del pacchetto Ubuntu; per override personalizzati richiede entrambi i percorsi `OVMF_CODE` e `OVMF_VARS`.
 
 ## T1/T2
 
