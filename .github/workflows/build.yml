@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   canary:
-    name: T1/T2 build plus T3/T4 QEMU boot
+    name: M1 build, host tests, BIOS and UEFI QEMU boot
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -79,6 +79,52 @@ jobs:
             echo "Runner: $(uname -a)"
             echo "Package versions:"
             dpkg-query -W -f='${Package}=${Version}\n' clang-23 lld-23 llvm-23 binutils make gcc nasm mtools xorriso qemu-system-x86 ovmf
+            echo "OVMF firmware files:"
+            dpkg-query -L ovmf | grep -E 'OVMF_(CODE|VARS)_4M\\.fd
+            echo
+            echo "=== Toolchain ==="
+            bash tools/check-toolchain.sh
+            echo
+            echo "=== Source format ==="
+            make check-format
+            echo
+            echo "=== T1 ==="
+            make all verify
+            echo
+            echo "=== M1 kernel and host libk ==="
+            make boot-kernel verify-boot verify-boot-negative test-libk
+            sha256sum build/kernel.elf
+            echo
+            echo "=== T1 negative control ==="
+            make verify-negative
+            echo
+            echo "=== T2 ==="
+            tools/test-reproducible-build.sh
+            echo
+            echo "=== T3/T4: Limine and QEMU ==="
+            qemu-system-x86_64 --version
+            make qemu-test
+            sha256sum build/radishos-test.iso build/radishos-negative.iso
+          } 2>&1 | tee build/ci-evidence.txt
+      - name: Upload build and boot evidence
+        if: always()
+        uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08
+        with:
+          name: radishos-m1-boot-evidence
+          path: |
+            build/ci-evidence.txt
+            build/kernel.elf
+            build/kernel-boot.elf
+            build/kernel-test.elf
+            build/kernel-negative.elf
+            build/radishos-test.iso
+            build/radishos-negative.iso
+            build/qemu-positive.log
+            build/qemu-negative.log
+            build/qemu-uefi-positive.log\n            build/OVMF_VARS.fd
+          if-no-files-found: warn
+          retention-days: 30
+
             echo
             echo "=== Toolchain ==="
             bash tools/check-toolchain.sh
