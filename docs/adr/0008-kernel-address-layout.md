@@ -1,16 +1,16 @@
 # ADR 0008 — Layout degli indirizzi kernel
 
-- **Stato:** Proposed.
+- **Stato:** Accepted.
 - **Milestone:** M0 (contratto); M1 (implementazione boot).
-- **Autorità:** proposta tecnica non approvata dal fondatore.
+- **Autorità:** decisione approvata nell'ambito dell'autorizzazione di chiusura M0 del 2026-12-22.
 
 ## Contesto
 
 La prima immagine Limine nel branch di lavoro usa un ELF higher-half non rilocabile. Il layout deve rispettare la revisione del protocollo effettivamente adottata e distinguere indirizzi virtuali, load address e HHDM.
 
-## Proposta
+## Decisione
 
-Valutare per il primo kernel un'immagine collegata direttamente nella higher half, con base virtuale proposta 0xffffffff80000000, senza relocation slide iniziale.
+Il primo kernel RadishOS usa un ELF64 non rilocabile collegato direttamente nella higher half, con base virtuale `0xffffffff80000000` e senza relocation slide iniziale. Il contratto è limitato al primo percorso di boot x86-64 con Limine base revision 6.
 
 ## Vincoli di verifica
 
@@ -26,4 +26,4 @@ Kernel rilocabile con slide e altre disposizioni supportate dal protocollo selez
 
 ## Conseguenze
 
-La proposta resta distinta dall'implementazione presente. La scelta finale richiede approvazione esplicita e test sull'immagine reale.
+Il linker script M1 implementa questa decisione. Il contratto resta soggetto a test continui su program header, permessi, HHDM e memory map; una futura relocation slide richiede un ADR sostitutivo.
