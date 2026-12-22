@@ -6,3 +6,4 @@ include make/toolchain.mk
 include make/kernel.mk
 include make/run.mk
 include make/test.mk
+include make/debug.mk
