@@ -1,6 +1,7 @@
 #ifndef RADISHOS_X86_64_TSS_H
 #define RADISHOS_X86_64_TSS_H
 #include <stdint.h>
+#include <stdbool.h>
 typedef struct __attribute__((packed)) {
     uint32_t reserved0;
     uint64_t rsp0, rsp1, rsp2, reserved1;
@@ -9,5 +10,6 @@ typedef struct __attribute__((packed)) {
     uint16_t reserved3, iomap_base;
 } x86_tss_t;
 void x86_tss_init(void);
+bool x86_tss_verify(void);
 const x86_tss_t *x86_tss_get(void);
 #endif

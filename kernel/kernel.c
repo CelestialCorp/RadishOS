@@ -101,7 +101,15 @@ void kernel_main(void)
     x86_gdt_init();
     x86_interrupts_init();
     x86_pic_init_masked();
-    log_info("M2 GDT/TSS/IDT initialized; legacy PIC remapped and masked");
+    if (!x86_gdt_verify() || !x86_idt_verify() || !x86_pic_is_fully_masked()) {
+#if defined(RADISHOS_QEMU_TEST)
+        kernel_test_fail(0x16);
+#else
+        kernel_panic("GDT/IDT/PIC verification failed");
+#endif
+    }
+    log_info("M2 GDT/TSS/IDT verified; legacy PIC remapped and masked");
+    serial_write("RADISHOS:M2:TABLES:PASS\\n");
 
 #if defined(RADISHOS_TEST_FORCE_FAILURE)
     kernel_test_fail_injected();

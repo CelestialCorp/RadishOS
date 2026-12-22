@@ -25,10 +25,21 @@ void x86_gdt_init(void)
 bool x86_gdt_verify(void)
 {
     gdtr_t current;
-    uint16_t tr=0;
+    uint16_t tr=0,cs=0,ds=0,ss=0;
     __asm__ volatile ("sgdt %0":"=m"(current));
     __asm__ volatile ("str %0":"=r"(tr));
+    __asm__ volatile ("mov %%cs,%0":"=r"(cs));
+    __asm__ volatile ("mov %%ds,%0":"=r"(ds));
+    __asm__ volatile ("mov %%ss,%0":"=r"(ss));
+    uint64_t tss_base=((gdt[3]>>16)&0xffffffull)|
+                      ((gdt[3]>>32)&0xff000000ull)|(gdt[4]<<32);
+    uint32_t tss_limit=(uint32_t)(gdt[3]&0xffffu)|
+                       (uint32_t)(((gdt[3]>>48)&0x0fu)<<16);
     return current.base==(uint64_t)(uintptr_t)gdt &&
-           current.limit==(uint16_t)(sizeof(gdt)-1u) && tr==0x18u &&
-           (gdt[3]&(1ull<<47))!=0 && ((gdt[3]>>40)&0x0fu)==0x09u;
+           current.limit==(uint16_t)(sizeof(gdt)-1u) &&
+           tr==0x18u && cs==0x08u && ds==0x10u && ss==0x10u &&
+           x86_tss_verify() &&
+           (gdt[3]&(1ull<<47))!=0 && ((gdt[3]>>40)&0x0fu)==0x09u &&
+           tss_base==(uint64_t)(uintptr_t)x86_tss_get() &&
+           tss_limit==(uint32_t)(sizeof(x86_tss_t)-1u);
 }

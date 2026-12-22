@@ -36,6 +36,8 @@ bool x86_idt_verify(void)
     if (current.base!=(uint64_t)(uintptr_t)idt || current.limit!=(uint16_t)(sizeof(idt)-1u))
         return false;
     for (unsigned int v=0;v<256u;++v)
-        if ((idt[v].attributes&0x80u)==0 || idt[v].selector!=0x08u) return false;
-    return true;
+        if ((idt[v].attributes&0x80u)==0 || idt[v].selector!=0x08u ||
+            (idt[v].attributes&0x0fu)!=0x0eu) return false;
+    return idt[8].ist==1u && idt[2].ist==2u && idt[18].ist==3u &&
+           idt[64].ist==0u;
 }

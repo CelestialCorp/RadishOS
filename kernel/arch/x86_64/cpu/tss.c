@@ -1,5 +1,6 @@
 #include "tss.h"
 #include <stddef.h>
+#include <stdbool.h>
 #define STACK_SIZE 16384u
 static x86_tss_t tss __attribute__((aligned(16)));
 static uint8_t rsp0_stack[STACK_SIZE] __attribute__((aligned(16)));
@@ -16,3 +17,11 @@ void x86_tss_init(void)
     tss.iomap_base = (uint16_t)sizeof(tss);
 }
 const x86_tss_t *x86_tss_get(void) { return &tss; }
+bool x86_tss_verify(void)
+{
+    return tss.rsp0!=0u && tss.ist1!=0u && tss.ist2!=0u && tss.ist3!=0u &&
+           (tss.rsp0&0x0fu)==0u && (tss.ist1&0x0fu)==0u &&
+           (tss.ist2&0x0fu)==0u && (tss.ist3&0x0fu)==0u &&
+           tss.iomap_base==(uint16_t)sizeof(tss) &&
+           tss.ist4==0u && tss.ist5==0u && tss.ist6==0u && tss.ist7==0u;
+}
