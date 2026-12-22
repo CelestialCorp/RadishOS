@@ -8,7 +8,7 @@
 #include "debug/serial.h"
 #include "panic.h"
 #if defined(RADISHOS_QEMU_TEST)
-#include "tests/kernel/test.h"
+#include "../tests/kernel/test.h"
 #endif
 
 extern volatile uint64_t limine_base_revision[3];
