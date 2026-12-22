@@ -5,7 +5,7 @@ VERSIONS_FILE="$ROOT_DIR/toolchain/versions.mk"
 EXPECTED_VERSION="$(sed -n 's/^LLVM_VERSION := //p' "$VERSIONS_FILE")"
 STATUS="$(sed -n 's/^TOOLCHAIN_STATUS := //p' "$VERSIONS_FILE")"
 if [[ -z "$EXPECTED_VERSION" || -z "$STATUS" ]]; then
-  echo "ERROR: cannot read candidate toolchain version" >&2
+  echo "ERROR: cannot read pinned toolchain version" >&2
   exit 2
 fi
 CLANG_BIN="${CLANG:-clang-23}"
@@ -19,7 +19,7 @@ lld_output="$("$LLD_BIN" --version)"
 readelf_output="$("$READELF_BIN" --version | head -n 1)"
 grep -Fq "clang version $EXPECTED_VERSION" <<<"$clang_output" || { echo "ERROR: expected Clang $EXPECTED_VERSION; got $(head -n 1 <<<"$clang_output")" >&2; exit 1; }
 grep -Fq "LLD $EXPECTED_VERSION" <<<"$lld_output" || { echo "ERROR: expected LLD $EXPECTED_VERSION; got $(head -n 1 <<<"$lld_output")" >&2; exit 1; }
-echo "Toolchain candidate status: $STATUS"
+echo "Toolchain pin status: $STATUS"
 echo "Expected LLVM version: $EXPECTED_VERSION"
 echo "Clang: $(head -n 1 <<<"$clang_output")"
 echo "LLD: $(head -n 1 <<<"$lld_output")"
