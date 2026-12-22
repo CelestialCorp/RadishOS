@@ -49,5 +49,4 @@ e frammenti make/*.mk.
 - [Codice di condotta](CODE_OF_CONDUCT.md)
 - [Changelog](CHANGELOG.md)
 
-La licenza del repository non è ancora stata scelta: consultare ADR 0016.
-La visibilità pubblica del repository non equivale a una licenza di riutilizzo.
+Licenza: [BSD-2-Clause](LICENSE), copyright © 2026 CelestialCorp. La licenza copre i materiali originali RadishOS; i componenti di terze parti mantengono le proprie licenze (vedere [THIRD_PARTY.md](THIRD_PARTY.md) e ADR 0016).
