@@ -1,5 +1,5 @@
-# Candidate for CI evaluation only; NOT APPROVED as the official pin.
-TOOLCHAIN_STATUS := proposed
+# Official initial project pin, accepted for M0 closure.
+TOOLCHAIN_STATUS := accepted
 LLVM_VERSION := 23.1.8
 LLVM_RELEASE_TAG := llvmorg-23.1.8
 LLVM_RELEASE_URL := https://github.com/llvm/llvm-project/releases/tag/llvmorg-23.1.8
@@ -9,7 +9,7 @@ HOST_BINUTILS_DEB_VERSION := 2.42-4ubuntu2.12
 HOST_MAKE_DEB_VERSION := 4.3-4.1build2
 HOST_PACKAGE_TARGET := ubuntu-24.04
 
-# Proposed M1 bootloader and protocol references; not founder-approved pins.
+# Accepted initial M1 bootloader and protocol references for the x86-64 boot path.
 LIMINE_VERSION := 12.12.0
 LIMINE_ARCHIVE_URL := https://github.com/Limine-Bootloader/Limine/releases/download/v12.12.0/limine-12.12.0.tar.gz
 LIMINE_ARCHIVE_SHA256 := 8c231fc8de9b7e89fce9ba0b9876af0d0000b82b4183662676e4c6189ea6aa23
