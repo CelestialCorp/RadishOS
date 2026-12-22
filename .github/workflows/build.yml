@@ -92,6 +92,7 @@ jobs:
           path: |
             build/ci-evidence.txt
             build/kernel.elf
+            build/kernel-boot.elf
             build/kernel-test.elf
             build/kernel-negative.elf
             build/radishos-test.iso
