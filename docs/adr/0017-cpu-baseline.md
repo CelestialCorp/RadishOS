@@ -1,9 +1,9 @@
 # ADR 0017 — Baseline CPU x86-64 per M1
 
-- **Stato:** Proposed — richiede approvazione esplicita del fondatore.
+- **Stato:** Accepted — approvato esplicitamente dal fondatore il 2026-12-22.
 - **Data:** 2026-12-22.
 - **Milestone:** M1.
-- **Autorità:** proposta tecnica del Coordinator; non è una decisione accettata.
+- **Autorità:** decisione approvata esplicitamente dal fondatore il 2026-12-22, in risposta alla raccomandazione tecnica del Coordinator.
 
 ## Contesto
 
@@ -11,9 +11,9 @@ ADR 0002 accetta x86-64 come piattaforma iniziale, ma lascia aperti il minimo CP
 
 Il contratto Limine fissato dal progetto richiede long mode e paging x86-64; l'handoff x86-64 usa System V ABI senza FP/SIMD. La specifica garantisce NX attivo solo se disponibile, quindi M1 non deve dichiarare NX come requisito universale senza una decisione separata.
 
-## Proposta
+## Decisione approvata
 
-Adottare **x86-64-v1** come baseline minima di RadishOS M1, con queste condizioni:
+Adottare **x86-64-v1** come baseline minima di RadishOS M1, con le condizioni seguenti, approvate dal fondatore:
 
 1. CPU x86-64 in long mode, con PAE e MSR necessari al long mode.
 2. Paging a quattro livelli; il kernel richiede e valida la modalità tramite Limine e non abilita LA57.
@@ -39,7 +39,7 @@ Adottare **x86-64-v1** come baseline minima di RadishOS M1, con queste condizion
 
 ## Conseguenze
 
-Se approvata, la baseline rende esplicito il target minimo e il modello CI. Non costituisce una certificazione di hardware fisico; i test QEMU dimostrano solo il comportamento nel modello emulato. La proposta non autorizza a dichiarare supporto per NX o per feature CPU successive.
+La baseline rende esplicito il target minimo e il modello CI. Non costituisce una certificazione di hardware fisico; i test QEMU dimostrano solo il comportamento nel modello emulato. La proposta non autorizza a dichiarare supporto per NX o per feature CPU successive.
 
 ## Riferimenti
 
