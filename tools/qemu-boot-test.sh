@@ -50,35 +50,21 @@ test -f "$BUILD_DIR/radishos-negative.iso"
 run_case positive "$BUILD_DIR/radishos-test.iso" 33 "RADISHOS:BOOT:PASS"
 run_case negative "$BUILD_DIR/radishos-negative.iso" 35 "RADISHOS:BOOT:FAIL:INJECTED"
 
-# Exercise UEFI with a matching CODE image and writable VARS copy.
-# Ubuntu 24.04 ships the 4 MiB pair; older layouts are accepted as fallback.
-if [[ -z "${OVMF_CODE:-}" ]]; then
-    for candidate in \
-        /usr/share/OVMF/OVMF_CODE_4M.fd \
-        /usr/share/OVMF/OVMF_CODE.fd \
-        /usr/share/edk2/ovmf/OVMF_CODE_4M.fd \
-        /usr/share/edk2/ovmf/OVMF_CODE.fd; do
-        if [[ -f "$candidate" ]]; then
-            OVMF_CODE="$candidate"
-            break
-        fi
-    done
-fi
-if [[ -z "${OVMF_VARS:-}" ]]; then
-    for candidate in \
-        /usr/share/OVMF/OVMF_VARS_4M.fd \
-        /usr/share/OVMF/OVMF_VARS.fd \
-        /usr/share/edk2/ovmf/OVMF_VARS_4M.fd \
-        /usr/share/edk2/ovmf/OVMF_VARS.fd; do
-        if [[ -f "$candidate" ]]; then
-            OVMF_VARS="$candidate"
+# Use the matching 4 MiB OVMF CODE/VARS pair shipped by the pinned
+# Ubuntu 24.04 package. Explicit overrides must provide both images.
+if [[ -z "${OVMF_CODE:-}" && -z "${OVMF_VARS:-}" ]]; then
+    for firmware_dir in /usr/share/OVMF /usr/share/edk2/ovmf; do
+        if [[ -f "$firmware_dir/OVMF_CODE_4M.fd" &&
+              -f "$firmware_dir/OVMF_VARS_4M.fd" ]]; then
+            OVMF_CODE="$firmware_dir/OVMF_CODE_4M.fd"
+            OVMF_VARS="$firmware_dir/OVMF_VARS_4M.fd"
             break
         fi
     done
 fi
 if [[ -z "${OVMF_CODE:-}" || ! -f "$OVMF_CODE" ||
       -z "${OVMF_VARS:-}" || ! -f "$OVMF_VARS" ]]; then
-    echo "QEMU UEFI: matching OVMF CODE and VARS images are required; set OVMF_CODE and OVMF_VARS" >&2
+    echo "QEMU UEFI: matching OVMF_CODE_4M.fd and OVMF_VARS_4M.fd are required; set both OVMF_CODE and OVMF_VARS" >&2
     exit 1
 fi
 OVMF_VARS_COPY="$BUILD_DIR/OVMF_VARS.fd"
