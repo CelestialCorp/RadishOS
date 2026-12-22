@@ -1,4 +1,7 @@
-.PHONY: verify-negative reproducible test-libk test
+.PHONY: verify-negative verify-boot-negative reproducible test-libk test
+
+verify-boot-negative:
+	CLANG="$(CLANG)" LLD="$(LLD)" READELF="$(READELF)" OBJDUMP="$(OBJDUMP)" BUILD_DIR="$(BUILD_DIR)" bash tools/test-verify-boot-elf-negative.sh
 verify-negative:
 	CLANG="$(CLANG)" LLD="$(LLD)" READELF="$(READELF)" bash tools/test-verify-negative.sh
 
