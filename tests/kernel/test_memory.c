@@ -10,6 +10,11 @@
 #include <kernel/limits.h>
 #include <stdint.h>
 
+static void zero_page(uint64_t *page)
+{
+    for (uint32_t i = 0; i < 512u; ++i) page[i] = 0;
+}
+
 static void require(bool condition, uint32_t code)
 {
     if (!condition) {
@@ -25,6 +30,7 @@ void kernel_memory_test_run(void)
     uint64_t free_before = pmm_free_pages();
     uint64_t physical = pmm_alloc_page();
     require(physical != 0 && (physical & (KERNEL_PAGE_SIZE - 1u)) == 0, 0x31u);
+    require(!pmm_free_page(physical + 1u), 0x65u);
 
     void *direct = x86_hhdm_phys_to_virt(physical);
     uint64_t round_trip = UINT64_MAX;
@@ -48,6 +54,10 @@ void kernel_memory_test_run(void)
     require(!vmm_map_page(test_virtual, physical,
                           X86_PAGE_WRITE | X86_PAGE_USER), 0x4eu);
     require(vmm_map_page(test_virtual, physical, X86_PAGE_WRITE), 0x48u);
+    const uint64_t first_pattern = 0x1111222233334444ull;
+    *(volatile uint64_t *)(uintptr_t)test_virtual = first_pattern;
+    require(*(volatile uint64_t *)x86_hhdm_phys_to_virt(physical) == first_pattern,
+            0x60u);
 
     uint64_t translated = 0, flags = 0;
     require(vmm_translate(test_virtual + 17u, &translated, &flags) &&
@@ -56,6 +66,18 @@ void kernel_memory_test_run(void)
     uint64_t unmapped = 0;
     require(vmm_unmap_page(test_virtual, &unmapped) && unmapped == physical, 0x4au);
     require(!vmm_translate(test_virtual, &translated, 0), 0x4bu);
+    uint64_t replacement = pmm_alloc_page();
+    require(replacement != 0, 0x61u);
+    uint64_t *replacement_memory =
+        (uint64_t *)x86_hhdm_phys_to_virt(replacement);
+    require(replacement_memory != 0, 0x62u);
+    const uint64_t second_pattern = 0xaaaabbbbccccddddull;
+    replacement_memory[0] = second_pattern;
+    require(vmm_map_page(test_virtual, replacement, X86_PAGE_WRITE), 0x63u);
+    require(*(volatile uint64_t *)(uintptr_t)test_virtual == second_pattern, 0x64u);
+    require(vmm_unmap_page(test_virtual, &unmapped) &&
+            unmapped == replacement, 0x66u);
+    require(pmm_free_page(replacement), 0x67u);
     require(pmm_free_page(physical), 0x4cu);
 
     address_space_t space = {0};
@@ -114,6 +136,37 @@ void kernel_memory_test_run(void)
     require(!space.valid, 0x41u);
     require(pmm_is_allocated_page(secondary_frame), 0x57u);
     require(pmm_free_page(secondary_frame), 0x58u);
+
+    uint64_t large_root_phys = pmm_alloc_page();
+    uint64_t large_pdpt_phys = pmm_alloc_page();
+    uint64_t large_pd_phys = pmm_alloc_page();
+    require(large_root_phys != 0 && large_pdpt_phys != 0 &&
+            large_pd_phys != 0, 0x68u);
+    uint64_t *large_root = (uint64_t *)x86_hhdm_phys_to_virt(large_root_phys);
+    uint64_t *large_pdpt = (uint64_t *)x86_hhdm_phys_to_virt(large_pdpt_phys);
+    uint64_t *large_pd = (uint64_t *)x86_hhdm_phys_to_virt(large_pd_phys);
+    require(large_root != 0 && large_pdpt != 0 && large_pd != 0, 0x69u);
+    zero_page(large_root);
+    zero_page(large_pdpt);
+    zero_page(large_pd);
+    const uint64_t large_virtual = 0x0000004000123456ull;
+    large_root[0] = large_pdpt_phys | X86_PAGE_PRESENT | X86_PAGE_WRITE;
+    large_pdpt[256] = 0x40000000ull | X86_PAGE_PRESENT |
+                      X86_PAGE_WRITE | X86_PAGE_LARGE;
+    require(x86_paging_translate_in_root(large_root, large_virtual,
+                                         &translated, &flags) &&
+            translated == 0x40123456ull &&
+            (flags & X86_PAGE_LARGE) != 0, 0x6au);
+    large_pdpt[256] = large_pd_phys | X86_PAGE_PRESENT | X86_PAGE_WRITE;
+    large_pd[0] = 0x00800000ull | X86_PAGE_PRESENT |
+                  X86_PAGE_WRITE | X86_PAGE_LARGE;
+    require(x86_paging_translate_in_root(large_root, large_virtual,
+                                         &translated, &flags) &&
+            translated == 0x00923456ull &&
+            (flags & X86_PAGE_LARGE) != 0, 0x6bu);
+    require(pmm_free_page(large_pd_phys), 0x6cu);
+    require(pmm_free_page(large_pdpt_phys), 0x6du);
+    require(pmm_free_page(large_root_phys), 0x6eu);
 
     uint8_t *heap = (uint8_t *)heap_alloc(8192u);
     require(heap != 0, 0x42u);
