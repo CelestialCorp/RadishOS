@@ -4,7 +4,7 @@ RadishOS è un progetto sperimentale di sistema operativo per x86-64.
 
 ## Stato del progetto
 
-**M0 è in lavorazione e non è ancora chiusa.** Il repository mantiene un canary
+**M0 è in chiusura:** le decisioni e i documenti sono consolidati; resta la verifica CI finale T1/T2 sul commit di chiusura. Il repository mantiene un canary
 freestanding host-side per T1/T2 e ora contiene anche un percorso M1 separato,
 con kernel higher-half, richieste Limine, output seriale e generazione ISO.
 Il boot BIOS T3/T4 è stato verificato in QEMU; il Blocco 5 consolida ora
@@ -32,9 +32,7 @@ e l'assenza di segmenti LOAD contemporaneamente scrivibili ed eseguibili.
 - Script linker del canary: `boot/linker/`
 - Informazioni toolchain: [toolchain/README.md](toolchain/README.md)
 
-La famiglia LLVM/Clang + LLD è approvata; la candidata 23.1.8 resta Proposed.
-Anche Limine 12.12.0, base revision 6 e il layout higher-half restano proposte
-in attesa di approvazione del fondatore.
+La toolchain iniziale LLVM/Clang/LLD 23.1.8 è fissata in ADR 0013. Il primo percorso di boot M1 usa Limine v12.12.0, base revision 6 e layout higher-half secondo ADR 0007/0008. Il boot BIOS/QEMU è stato verificato; UEFI resta da verificare.
 
 Per il percorso M1: consultare [guida build](docs/development/build.md),
 [guida QEMU](docs/development/run-qemu.md), [test](docs/development/testing.md)
