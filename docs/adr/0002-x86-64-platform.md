@@ -12,13 +12,11 @@ Il codice e la roadmap correnti hanno come target iniziale x86-64. Il target di 
 
 Usare x86-64 in long mode come unica piattaforma iniziale del progetto. Per il primo boot M1 si richiede paging x86-64 a quattro livelli secondo il contratto Limine accettato in ADR 0007. Il codice early kernel non usa FPU/SIMD e viene compilato con `-mgeneral-regs-only`.
 
-Questa decisione non dichiara ancora un minimo modello CPU commerciale né un profilo completo di feature CPUID. Questi requisiti devono essere fissati e testati in M1 prima di dichiarare una matrice di compatibilità hardware.
+Questa decisione non dichiara ancora un minimo modello CPU commerciale né un profilo completo di feature CPUID. Questi requisiti sono stati fissati per M1 nell'ADR 0017 Accepted: baseline x86-64-v1, paging a quattro livelli, NX facoltativo e modello QEMU `qemu64`. La decisione non certifica hardware fisico.
 
 ## Questioni aperte
 
-- Baseline architetturale minima e modello CPU QEMU.
-- Obbligatorietà di NX e feature CPUID.
-- Politica FPU/SSE per l'avvio precoce e per le milestone successive.
+- La baseline M1 è definita da ADR 0017; le feature aggiuntive, FPU ownership e protezione NX hardware restano da specificare nelle milestone successive.
 - Eventuale supporto futuro ad altre architetture.
 
 ## Conseguenze
