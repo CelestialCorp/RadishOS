@@ -14,6 +14,10 @@ The current canary build also uses GNU Make for build orchestration and GNU `rea
 
 Limine is the proposed boot protocol/bootloader for M1. The exact protocol specification commit, base revision, bootloader release, and artifact hashes must be recorded before implementation is treated as reproducible. This proposal is not yet a final founder-approved ADR.
 
+## Project license
+
+Original RadishOS source code and documentation are designated BSD-2-Clause by accepted ADR 0016. This does not change the license of third-party tools, bootloaders, firmware, specifications, or other upstream materials. Record each dependency's own license and notices independently. The root LICENSE file and copyright notice are pending the founder's exact copyright-holder text.
+
 ## Dependency admission requirements
 
 Before adding a third-party library, source tree, tool, binary, or generated artifact:
