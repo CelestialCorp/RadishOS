@@ -24,14 +24,14 @@ Ogni test registra comando, versione strumenti, timeout, exit code, log, hash de
 
 - T1: ELF canary e controlli positivi/negativi.
 - T2: due build pulite e confronto deterministico.
-- T3: boot positivo QEMU, assegnato a M1.
-- T4: percorso negativo controllato, assegnato a M1.
+- T3: boot positivo QEMU BIOS e UEFI/OVMF, assegnato a M1.
+- T4: percorso negativo controllato BIOS con errore kernel iniettato, assegnato a M1.
 - T5: eccezione controllata, assegnato a M2 perché dipende da IDT/eccezioni.
 
 ## Questioni aperte
 
-- Versioni QEMU/firmware normative e matrice BIOS/UEFI.
-- Politica per artefatti, retention e status checks obbligatori.
+- Status checks obbligatori per la protezione di `main`; la CI resta informativa finché non vengono configurati esplicitamente.
+- Estensione futura della matrice a hardware fisico, non coperta da QEMU/OVMF.
 - Distinzione tra test di regressione del kernel e test della capacità dell'harness di riconoscere un fallimento.
 
 ## Conseguenze
