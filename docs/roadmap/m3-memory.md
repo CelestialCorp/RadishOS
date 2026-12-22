@@ -1,6 +1,6 @@
 # M3 — Memory Management
 
-**Status: COMPLETED — 2026-12-22.** All M3 exit criteria passed on implementation commit `9afa437dd09a7eb3c4190997ab11794c7739da4e`; final evidence is recorded below.
+**Status: COMPLETED — 2026-12-22.** The M3 implementation was hardened and regression-tested through code commit `83d935b5de4273939679ee83da59174924d4a6dd`; the original implementation commit is `9afa437dd09a7eb3c4190997ab11794c7739da4e`.
 
 ## Scope
 
@@ -17,7 +17,7 @@ Out of scope: user-mode mappings, demand paging, copy-on-write, swap, slab, proc
 
 ## Technical contract
 
-The implementation follows accepted ADR 0008 (higher-half ELF) and ADR 0017 (four-level paging; NX optional). PMM uses a bitmap sized from the memory map, with metadata stored in usable RAM and excluded from allocation. It reserves the first MiB and linked kernel physical image. Paging retains Limine's active CR3 and creates supervisor-only 4 KiB mappings; user and global-page flags are rejected. VMM only allocates virtual pages after the end of the HHDM span and before the kernel image base, and only maps PMM-owned frames. HHDM is used for page-table access. Address spaces share the upper half and start with an empty lower half; only software-owned lower-half page-table trees are reclaimed on destroy, never leaf data frames. Page faults are fatal in M3. The bootstrap heap allocates contiguous PMM pages through HHDM.
+The implementation follows accepted ADR 0008 (higher-half ELF) and ADR 0017 (four-level paging; NX optional). PMM uses a bitmap sized from the memory map, with metadata stored in usable RAM and excluded from allocation. It reserves the first MiB and linked kernel physical image. Paging retains Limine's active CR3 and creates supervisor-only 4 KiB mappings; user and global-page flags are rejected. VMM only allocates virtual pages after the end of the HHDM span and before the kernel image base, and only maps PMM-owned frames. HHDM is used for page-table access. Address spaces share the upper half and start with an empty lower half; paging operations through secondary (non-boot) roots may map or unmap only lower-half addresses. This protects shared upper-half kernel mappings and ensures destroy reclaims only software-owned lower-half page-table trees, never leaf data frames. Page faults are fatal in M3. The bootstrap heap allocates contiguous PMM pages through HHDM.
 
 ## Files
 
@@ -39,7 +39,7 @@ The implementation follows accepted ADR 0008 (higher-half ELF) and ADR 0017 (fou
 - PMM: aligned allocation, misaligned-free rejection, contiguous allocation/alignment, free, duplicate-free rejection, allocation ownership, and exact free-page accounting (before/after values match).
 - HHDM: physical-to-virtual-to-physical round trip and rejection of non-HHDM kernel virtual addresses.
 - Paging/VMM/TLB: 4 KiB map/translate/unmap, actual mapped writes, remapping to a different frame, frame ownership, supervisor-only permissions, global/user rejection, HHDM/reserved-range rejection, and 1 GiB/2 MiB large-page translation.
-- Address spaces: create, kernel-half inheritance, empty lower half, forged-root rejection, active-root destroy rejection, private lower-half mapping, CR3 switch/restore, and teardown without freeing leaf frames.
+- Address spaces: create, kernel-half inheritance, empty lower half, forged-root rejection, active-root destroy rejection, rejection of upper-half map/unmap through secondary roots, private lower-half mapping, CR3 switch/restore, and teardown without freeing leaf frames.
 - Heap: multi-page allocation, write/read, and release.
 - Fault policy: unhandled vector 14 must report CR2 and enter panic.
 - CI: pinned Clang/LLD build, existing host tests, QEMU BIOS and UEFI, plus all M1/M2 regressions.
@@ -74,5 +74,15 @@ Artifacts were downloaded and inspected; their ZIP SHA-256 digests are:
 - M2 PR artifact [17591359584](https://github.com/CelestialCorp/RadishOS/actions/runs/51166648727/artifacts/17591359584): `3cdd61cc2bc1c4d9408f753edf779970272d9c0b7c807e443bd92a3807d4db71`.
 
 The inspected BIOS and UEFI positive logs contain all six M3 PASS markers (PMM, HHDM, PAGING, VMM, ADDRESS_SPACE, HEAP) followed by `RADISHOS:BOOT:PASS`. PMM free-page counts are unchanged after the complete test sequence: BIOS 56829 before/after; UEFI 44819 or 44805 depending on the firmware memory map. The negative page-fault image reports `RADISHOS:M3:PAGE_FAULT:FATAL` with CR2, error code and RIP, then enters the expected panic. The injected boot-failure and unhandled-UD2 regressions also behave as expected. The M2 GDB remote-stub smoke test passes.
+
+### Follow-up hardening — secondary address-space upper half
+
+A deeper regression review found that an earlier address-space test attempted to create a private mapping at a higher-half kernel virtual address. Since address-space destruction intentionally reclaims only owned lower-half page-table trees, that misuse could leave a private upper-half page-table tree unreclaimed. The test surfaced as PMM accounting failure <code>0x46</code>.
+
+The fix rejects both map and unmap operations in the upper half whenever the supplied root is a secondary (non-boot) root. The shared kernel half is therefore immutable through secondary roots; private mappings remain in the lower half. Regression checks now verify both rejections, and the final memory test still requires exact PMM free-page accounting after teardown.
+
+- Hardening: <code>0171cc6f50de4092c57372d51fc6708f9a2b623c</code>.
+- Contract documentation: <code>4ec09d6c7bd07c47adb11adf2c89645111ada07c</code>.
+- Final regression-test correction: <code>83d935b5de4273939679ee83da59174924d4a6dd</code>.
 
 M3 is complete within the scope above. This does not claim user-mode memory, demand paging, copy-on-write, swap, slab allocation, SMP synchronization, DMA/IOMMU isolation, or physical-hardware certification. QEMU/OVMF results are virtual-platform evidence only. PR #1 remains Draft, open and unmerged; `main` was not modified.
