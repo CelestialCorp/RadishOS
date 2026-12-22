@@ -1,39 +1,59 @@
 # x86-64 CPU Requirements — Initial Baseline
 
-**Status:** requirements draft. The exact minimum CPU model and feature bitmap are not yet approved.
+**Status:** proposta tecnica M1 in attesa di approvazione del fondatore; vedere ADR 0017. Non dichiarare una matrice hardware supportata finché la proposta non è accettata e i test CI sul commit finale non sono PASS.
 
-## Platform target
+## Piattaforma e baseline proposta
 
-The initial kernel target is x86-64. The canary's compiler target triple is `x86_64-unknown-none-elf`; this establishes the compilation target, not a complete hardware compatibility contract.
+La piattaforma iniziale è x86-64 (ADR 0002). Per M1 si propone la baseline **x86-64-v1**:
 
-## Contract da fissare prima di dichiarare il supporto M1
+- CPU x86-64 in long mode; PAE e MSR sono prerequisiti architetturali del long mode.
+- Paging x86-64 a quattro livelli richiesto tramite Limine e verificato dal kernel.
+- Generazione codice C con `-march=x86-64`; il kernel usa anche `-mgeneral-regs-only`.
+- Nessuna istruzione FPU/SIMD è ammessa nel percorso early-kernel M1, verificata dal controllo ELF.
+- Modello CPU normativo per i test QEMU: `qemu64`, esplicitato per BIOS e UEFI.
+- NX non è dichiarato requisito minimo M1: il protocollo Limine lo abilita se disponibile. M1 non modifica le page table e non promette W^X hardware quando NX manca.
+- APIC, timer, SMP, gestione FPU e feature CPU successive sono fuori dal perimetro M1.
 
-The M1 implementation and its compatibility claim must identify:
-- required CPU mode and long-mode assumptions;
-- supported paging mode and page sizes;
-- required CPUID features, if any;
-- NX support policy;
-- SSE/FPU state assumptions, the Limine handoff ABI (System V x86-64 without FP/SIMD), and whether the early kernel avoids SIMD;
-- supported APIC/timer assumptions for later milestones;
-- firmware/bootloader guarantees versus CPU guarantees;
-- behavior when an optional feature is unavailable.
+Questa è una proposta e non amplia l'approvazione già presente in ADR 0002. La baseline diventa vincolante solo dopo approvazione esplicita del fondatore.
 
-## Compatibility policy
+## Contratto di boot e feature
 
-Do not infer a minimum processor generation from the target triple. Optional CPU features must be detected before use. Unsupported mandatory features must produce a clear boot-time failure rather than undefined behavior.
+Il kernel M1 dipende dalle garanzie dichiarate dal protocollo Limine fissato in ADR 0007:
+- ingresso x86-64 in long mode;
+- paging a quattro livelli richiesto e validato;
+- ABI System V x86-64 senza FP/SIMD durante l'handoff;
+- nessuna assunzione che IDT, TSS o interrupt siano già inizializzati;
+- NX attivo solo se disponibile secondo la specifica;
+- nessun uso di APIC, timer, SMP o FPU/SIMD in M1.
 
-## Open questions
+Il kernel non deve dedurre la disponibilità di una feature dal solo target triplet del compilatore. Ogni feature opzionale usata in milestone future deve essere verificata prima dell'uso, con un errore chiaro quando è obbligatoria e assente.
 
-- Minimum supported x86-64 architectural baseline.
-- Whether NX is mandatory for the first bootable kernel.
-- Exact paging mode required from Limine.
-- Required FPU/SSE initialization policy.
-- QEMU CPU model used for the normative test configuration.
+## Verifica e prove richieste
 
-These questions must be resolved with primary architecture documentation and a testable M1 contract. Until then, the current QEMU configuration is a tested environment, not a declared minimum-hardware compatibility baseline.
+- Compilazione del kernel M1 con `-march=x86-64` e `-mgeneral-regs-only`.
+- Verificatore ELF per architettura, entry, richieste Limine, segmenti e assenza di istruzioni FP/SIMD vietate.
+- Test BIOS e UEFI con modello QEMU `qemu64`.
+- Registrazione in CI di modello CPU, versione QEMU, versione OVMF, versioni host, exit code, marker seriali e hash degli artefatti.
+- I test QEMU dimostrano il comportamento nel modello emulato, non certificano hardware fisico.
+- Prima della chiusura M1, approvare formalmente la baseline e ottenere CI PASS sul commit finale.
 
-## Boot-time constraints observed in the Limine contract
+## Politica NX
 
-The accepted initial boot contract records Limine Boot Protocol commit `877c2d4c50e170575f8b8e7fbf7b8fa89b1dc157` and base revision 6 in ADR 0007. The protocol specifies the x86-64 handoff ABI as System V without FP/SIMD. For base revision 5 or greater, other CR0/CR4/EFER bits beyond those explicitly specified are cleared; the early kernel must therefore not assume OSFXSR or SIMD state is enabled. The M1 build currently uses `-mgeneral-regs-only` and the ELF verifier rejects FP/SIMD instructions; these are implementation safeguards, not a final CPU compatibility policy.
+NX è una feature di protezione della memoria e non è un prerequisito dichiarato della baseline proposta per M1. Limine imposta NX se disponibile; senza NX il processore non può applicare la non-eseguibilità hardware alle pagine. M1 non gestisce direttamente le page table, quindi non deve presentare i flag ELF come prova di W^X hardware. La milestone che implementerà la gestione memoria dovrà definire se NX diventa obbligatorio e aggiungere il controllo CPUID appropriato.
 
-Source: [Limine Boot Protocol, PROTOCOL.md at immutable commit](https://github.com/Limine-Bootloader/limine-protocol/blob/877c2d4c50e170575f8b8e7fbf7b8fa89b1dc157/PROTOCOL.md) (ABI and x86-64 machine-state sections).
+## Politica FPU/SSE
+
+Il protocollo Limine usa System V ABI x86-64 senza FP/SIMD al passaggio di controllo. M1 evita FPU/SIMD nel kernel e compila con `-mgeneral-regs-only`; il verificatore ELF controlla i binari prodotti. L'eventuale uso futuro richiederà una decisione sulla proprietà dello stato FPU/SIMD e sull'inizializzazione CPU in una milestone successiva.
+
+## Questioni da approvare
+
+1. Accettare o modificare la baseline x86-64-v1 proposta in ADR 0017.
+2. Confermare il modello QEMU normativo `qemu64`.
+3. Confermare NX facoltativo per M1 e rinviare la policy di protezione hardware alla milestone memoria.
+
+## Fonti normative
+
+- ADR 0002 — piattaforma iniziale x86-64.
+- ADR 0007 — protocollo Limine e revisione fissata.
+- ADR 0017 — proposta CPU M1, stato Proposed.
+- Limine Boot Protocol, commit immutabile `877c2d4c50e170575f8b8e7fbf7b8fa89b1dc157`, sezioni ABI x86-64, memory layout e machine state.
