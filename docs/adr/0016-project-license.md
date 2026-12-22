@@ -13,7 +13,7 @@ The repository is public, but public visibility alone does not grant permission 
 
 The founder has explicitly selected **BSD 2-Clause "Simplified" License (SPDX: BSD-2-Clause)** for original RadishOS source code and project documentation.
 
-The exact copyright notice holder has not yet been supplied. The root `LICENSE` file must be created with the correct holder and year before this ADR's implementation is considered complete. Do not invent a legal person or organization from the repository owner name.
+The founder supplied the exact copyright notice holder: `CelestialCorp`. The root `LICENSE` file contains the complete BSD-2-Clause text with `Copyright (c) 2026, CelestialCorp`.
 
 ## Scope and third-party materials
 
