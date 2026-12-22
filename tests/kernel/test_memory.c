@@ -89,6 +89,11 @@ void kernel_memory_test_run(void)
     require(heap_free(heap), 0x44u);
     require(!heap_free(heap), 0x45u);
 
+    serial_write("RADISHOS:M3:PMM:FREE_BEFORE=");
+    kprint_u64(free_before);
+    serial_write(" FREE_AFTER=");
+    kprint_u64(pmm_free_pages());
+    serial_write("\n");
     require(pmm_free_pages() == free_before, 0x46u);
     serial_write("RADISHOS:M3:PMM:PASS\n");
     serial_write("RADISHOS:M3:HHDM:PASS\n");
