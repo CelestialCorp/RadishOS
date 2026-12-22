@@ -67,7 +67,7 @@ reclaimable del bootloader.
 ## Questioni M1 ancora aperte
 
 - Approvazione del contratto CPU proposto x86-64-v1, paging a quattro livelli, policy NX e modello QEMU `qemu64` (ADR 0017).
-- Autoreview finale del diff e aggiornamento della descrizione PR con evidenze correnti; nessuna review esterna è registrata. ADR 0015 non richiede approvazione indipendente obbligatoria se il fondatore è l'unico maintainer.
+- La PR #1 ora contiene il riepilogo delle evidenze e l'autoreview M1; nessuna review esterna è registrata. ADR 0015 non richiede approvazione indipendente obbligatoria se il fondatore è l'unico maintainer.
 - Limite di riproducibilità: runner Ubuntu 24.04 e repository apt non sono snapshot immutabili, anche se le versioni dei pacchetti sono fissate e registrate.
 
 ## Evidenze CI aggiornate — 2026-12-22
@@ -149,7 +149,7 @@ Il test smoke locale con QEMU fittizio era soltanto un controllo dell'harness e 
 - **Implementazione M1:** completata per il perimetro di boot/diagnostica/test definito in questa roadmap.
 - **Verifica automatica M1:** PASS su push e pull_request per il commit indicato.
 - **Decisione CPU:** ancora Proposed in ADR 0017; richiede approvazione del fondatore.
-- **PR #1:** aperta Draft, non mergiata; la descrizione deve essere aggiornata e l'autore deve completare l'autoreview finale.
+- **PR #1:** aperta Draft, non mergiata; descrizione aggiornata con CI, artefatto, limiti e autoreview M1.
 - **Main:** non modificato direttamente e nessun merge eseguito.
 
-M1 non può essere marcata formalmente 100% completa finché il fondatore non approva o modifica ADR 0017 e la PR non è aggiornata con il risultato dell'autoreview. La review indipendente Gemini/Perplexity non è un gate obbligatorio secondo ADR 0015 e non viene dichiarata come eseguita.
+M1 non può essere marcata formalmente 100% completa finché il fondatore non approva o modifica ADR 0017. La CI push/PR è PASS e la descrizione PR contiene l'autoreview M1. La review indipendente Gemini/Perplexity non è un gate obbligatorio secondo ADR 0015 e non viene dichiarata come eseguita.
