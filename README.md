@@ -4,15 +4,14 @@ RadishOS è un progetto sperimentale di sistema operativo per x86-64.
 
 ## Stato del progetto
 
-**M0 è in chiusura:** le decisioni e i documenti sono consolidati; resta la verifica CI finale T1/T2 sul commit di chiusura. Il repository mantiene un canary
+**M0 — COMPLETATA** sul commit `2547abb42ff6c82c2ab382dac031478956bf659e`: T1/T2 PASS e workflow GitHub Actions push/PR SUCCESS. Limiti e prossimi obiettivi sono tracciati nella [roadmap generale](docs/roadmap/overview.md). Il repository mantiene un canary
 freestanding host-side per T1/T2 e ora contiene anche un percorso M1 separato,
 con kernel higher-half, richieste Limine, output seriale e generazione ISO.
 Il boot BIOS T3/T4 è stato verificato in QEMU; il Blocco 5 consolida ora
 le interfacce di boot, la memory map, la diagnostica e la build modulare.
 
 Il canary T1/T2 e il kernel M1 avviabile sono mantenuti nel branch
-`feature/m1-kernel-canary`. L'implementazione M1 è in corso e non sostituisce
-i criteri di uscita M0, che restano aperti fino alla loro verifica e approvazione.
+`feature/m1-kernel-canary`. L'implementazione M1 è in corso; la chiusura M0 non implica il completamento M1.
 
 ## Build del kernel e primo boot M1
 
