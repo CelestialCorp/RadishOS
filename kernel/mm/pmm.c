@@ -51,6 +51,10 @@ bool pmm_init(void)
     initialized = false;
     bitmap = 0;
     page_count = 0;
+    bitmap_physical = 0;
+    bitmap_end = 0;
+    kernel_physical_start = 0;
+    kernel_physical_end = 0;
     free_pages = 0;
     if (!x86_hhdm_is_initialized() || memory_map_count() == 0) return false;
     uint64_t max_address = 0;
@@ -119,8 +123,17 @@ bool pmm_init(void)
             }
         }
     }
+    if (free_pages == 0) {
+        bitmap = 0;
+        page_count = 0;
+        bitmap_physical = 0;
+        bitmap_end = 0;
+        kernel_physical_start = 0;
+        kernel_physical_end = 0;
+        return false;
+    }
     initialized = true;
-    return free_pages != 0;
+    return true;
 }
 bool pmm_is_initialized(void) { return initialized; }
 uint64_t pmm_alloc_contiguous(uint64_t count, uint64_t alignment_pages)

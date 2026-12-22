@@ -8,6 +8,7 @@
 static bool initialized;
 #define PTE_SOFTWARE_OWNED (1ull << 9)
 static bool nx_available;
+static uint64_t boot_root_physical;
 static bool canonical(uint64_t value)
 {
     uint64_t upper = value >> 48;
@@ -77,8 +78,16 @@ bool x86_paging_init(void)
                            (verify & (1ull << 11)) != 0;
         }
     }
+    boot_root_physical = cr3 & X86_PAGE_ADDRESS_MASK;
     initialized = true;
     return true;
+}
+bool x86_paging_root_is_valid(uint64_t physical)
+{
+    if (!initialized || (physical & 0xfffull) != 0 ||
+        (physical & ~X86_PAGE_ADDRESS_MASK) != 0)
+        return false;
+    return physical == boot_root_physical || pmm_is_allocated_page(physical);
 }
 uint64_t x86_paging_current_root_phys(void)
 {
@@ -97,13 +106,18 @@ bool x86_paging_map_in_root(uint64_t *root, uint64_t virtual_address,
     const uint64_t allowed = X86_PAGE_WRITE | X86_PAGE_USER |
         X86_PAGE_WRITE_THROUGH | X86_PAGE_CACHE_DISABLE | X86_PAGE_GLOBAL |
         X86_PAGE_NO_EXECUTE;
-    if (!initialized || root == 0 || !canonical(virtual_address) ||
+    if (!initialized || !canonical(virtual_address) ||
         (virtual_address & 0xfffull) != 0 ||
         (physical_address & 0xfffull) != 0 ||
         (physical_address & ~X86_PAGE_ADDRESS_MASK) != 0 ||
         !pmm_is_allocated_page(physical_address) ||
         (flags & ~allowed) != 0 || (flags & X86_PAGE_USER) != 0 ||
         ((flags & X86_PAGE_NO_EXECUTE) != 0 && !nx_available))
+        return false;
+    uint64_t root_physical = 0;
+    if (root == 0 ||
+        !x86_hhdm_virt_to_phys(root, &root_physical) ||
+        !x86_paging_root_is_valid(root_physical))
         return false;
     volatile uint64_t *tables[4];
     uint64_t table_phys[4] = {0, 0, 0, 0};
@@ -132,8 +146,13 @@ bool x86_paging_map_in_root(uint64_t *root, uint64_t virtual_address,
 bool x86_paging_unmap_in_root(uint64_t *root, uint64_t virtual_address,
                               uint64_t *physical_address)
 {
-    if (!initialized || root == 0 || physical_address == 0 ||
+    if (!initialized || physical_address == 0 ||
         !canonical(virtual_address) || (virtual_address & 0xfffull) != 0)
+        return false;
+    uint64_t root_physical = 0;
+    if (root == 0 ||
+        !x86_hhdm_virt_to_phys(root, &root_physical) ||
+        !x86_paging_root_is_valid(root_physical))
         return false;
     volatile uint64_t *tables[4];
     uint64_t table_phys[4] = {0, 0, 0, 0};
@@ -163,8 +182,13 @@ bool x86_paging_unmap_in_root(uint64_t *root, uint64_t virtual_address,
 bool x86_paging_translate_in_root(uint64_t *root, uint64_t virtual_address,
                                   uint64_t *physical_address, uint64_t *flags)
 {
-    if (!initialized || root == 0 || physical_address == 0 ||
+    if (!initialized || physical_address == 0 ||
         !canonical(virtual_address)) return false;
+    uint64_t root_physical = 0;
+    if (root == 0 ||
+        !x86_hhdm_virt_to_phys(root, &root_physical) ||
+        !x86_paging_root_is_valid(root_physical))
+        return false;
     volatile uint64_t *table = (volatile uint64_t *)root;
     for (int level = 4; level >= 1; --level) {
         uint32_t index = (uint32_t)((virtual_address >> (12 + 9 * (level - 1))) & 0x1ffu);

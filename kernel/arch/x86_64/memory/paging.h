@@ -15,6 +15,7 @@ bool x86_paging_init(void);
 uint64_t x86_paging_current_root_phys(void);
 uint64_t *x86_paging_current_root(void);
 bool x86_paging_nx_supported(void);
+bool x86_paging_root_is_valid(uint64_t root_physical);
 bool x86_paging_map_in_root(uint64_t *root, uint64_t virtual_address,
                             uint64_t physical_address, uint64_t flags);
 bool x86_paging_unmap_in_root(uint64_t *root, uint64_t virtual_address,

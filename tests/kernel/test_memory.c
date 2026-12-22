@@ -67,6 +67,8 @@ void kernel_memory_test_run(void)
     require(x86_paging_current_root_phys() == original.root_physical, 0x52u);
     require(address_space_destroy(&space), 0x40u);
     require(!space.valid, 0x41u);
+    require(pmm_is_allocated_page(secondary_frame), 0x57u);
+    require(pmm_free_page(secondary_frame), 0x58u);
 
     uint8_t *heap = (uint8_t *)heap_alloc(8192u);
     require(heap != 0, 0x42u);

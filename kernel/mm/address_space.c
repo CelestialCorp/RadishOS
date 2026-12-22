@@ -3,6 +3,19 @@
 #include "arch/x86_64/memory/paging.h"
 #include "arch/x86_64/memory/tlb.h"
 #include "pmm.h"
+#define PTE_SOFTWARE_OWNED (1ull << 9)
+static bool address_space_root_valid(const address_space_t *space)
+{
+    uint64_t physical = 0;
+    if (space == 0 || !space->valid || space->root_virtual == 0 ||
+        space->root_physical == 0 || (space->root_physical & 0xfffull) != 0 ||
+        ((uintptr_t)space->root_virtual & 0xfffull) != 0 ||
+        !x86_hhdm_virt_to_phys(space->root_virtual, &physical) ||
+        physical != space->root_physical ||
+        x86_hhdm_phys_to_virt(space->root_physical) != space->root_virtual)
+        return false;
+    return x86_paging_root_is_valid(space->root_physical);
+}
 static bool free_table_children(uint64_t physical, unsigned int level)
 {
     volatile uint64_t *table = (volatile uint64_t *)x86_hhdm_phys_to_virt(physical);
@@ -10,10 +23,12 @@ static bool free_table_children(uint64_t physical, unsigned int level)
     for (uint32_t i = 0; i < 512u; ++i) {
         uint64_t entry = table[i];
         if ((entry & X86_PAGE_PRESENT) == 0) continue;
-        if (level > 1u && (entry & X86_PAGE_LARGE) == 0) {
+        if (level > 1u && (entry & X86_PAGE_LARGE) == 0 &&
+            (entry & PTE_SOFTWARE_OWNED) != 0) {
             uint64_t child = entry & X86_PAGE_ADDRESS_MASK;
-            if (!free_table_children(child, level - 1u)) return false;
-            if (!pmm_free_page(child)) return false;
+            if (!pmm_is_allocated_page(child) ||
+                !free_table_children(child, level - 1u) ||
+                !pmm_free_page(child)) return false;
         }
         table[i] = 0;
     }
@@ -38,16 +53,19 @@ bool address_space_create(address_space_t *space)
 }
 bool address_space_destroy(address_space_t *space)
 {
-    if (space == 0 || !space->valid ||
-        space->root_physical == x86_paging_current_root_phys()) return false;
+    if (!address_space_root_valid(space) ||
+        space->root_physical == x86_paging_current_root_phys() ||
+        !pmm_is_allocated_page(space->root_physical)) return false;
     volatile uint64_t *root = (volatile uint64_t *)space->root_virtual;
     for (uint32_t i = 0; i < 256u; ++i) {
         uint64_t entry = root[i];
         if ((entry & X86_PAGE_PRESENT) == 0) continue;
-        if ((entry & X86_PAGE_LARGE) == 0) {
+        if ((entry & X86_PAGE_LARGE) == 0 &&
+            (entry & PTE_SOFTWARE_OWNED) != 0) {
             uint64_t child = entry & X86_PAGE_ADDRESS_MASK;
-            if (!free_table_children(child, 3u)) return false;
-            if (!pmm_free_page(child)) return false;
+            if (!pmm_is_allocated_page(child) ||
+                !free_table_children(child, 3u) ||
+                !pmm_free_page(child)) return false;
         }
         root[i] = 0;
     }
@@ -59,8 +77,7 @@ bool address_space_destroy(address_space_t *space)
 }
 bool address_space_switch(const address_space_t *space)
 {
-    if (space == 0 || !space->valid || space->root_physical == 0 ||
-        (space->root_physical & 0xfffull) != 0) return false;
+    if (!address_space_root_valid(space)) return false;
     __asm__ volatile ("mov %0,%%cr3" : : "r"(space->root_physical) : "memory");
     x86_tlb_flush_all();
     return true;
