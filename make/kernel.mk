@@ -45,7 +45,7 @@ $(BUILD_DIR)/m1/kernel/boot/entry.o: kernel/boot/entry.S | $(BUILD_DIR)
 	@mkdir -p $(dir $@)
 	$(CLANG) $(BOOT_ASFLAGS) -c $< -o $@
 
-$(BUILD_DIR)/m1/kernel/arch/x86_64/cpu/interrupts.o: kernel/arch/x86_64/cpu/interrupts.S | $(BUILD_DIR)
+$(BUILD_DIR)/m1/kernel/arch/x86_64/cpu/interrupt-stubs.o: kernel/arch/x86_64/cpu/interrupts.S | $(BUILD_DIR)
 	@mkdir -p $(dir $@)
 	$(CLANG) $(BOOT_ASFLAGS) -c $< -o $@
 
