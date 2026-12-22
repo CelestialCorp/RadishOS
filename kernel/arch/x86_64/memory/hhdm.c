@@ -1,5 +1,6 @@
 #include "hhdm.h"
 #include "boot/boot_info.h"
+#include "boot/memory_map.h"
 static uint64_t offset;
 static bool initialized;
 static bool canonical(uint64_t value)
@@ -31,7 +32,18 @@ bool x86_hhdm_virt_to_phys(const void *virtual_address, uint64_t *physical_addre
     if (!initialized || virtual_address == 0 || physical_address == 0) return false;
     uint64_t address = (uint64_t)(uintptr_t)virtual_address;
     if (!canonical(address) || address < offset) return false;
-    *physical_address = address - offset;
+    uint64_t physical = address - offset;
+    bool covered = false;
+    for (size_t i = 0; i < memory_map_count(); ++i) {
+        const memory_region_t *region = memory_map_get(i);
+        if (region == 0 || region->base > UINT64_MAX - region->length) continue;
+        if (physical >= region->base && physical < region->base + region->length) {
+            covered = true;
+            break;
+        }
+    }
+    if (!covered) return false;
+    *physical_address = physical;
     return true;
 }
 uint64_t x86_hhdm_offset(void) { return initialized ? offset : 0; }

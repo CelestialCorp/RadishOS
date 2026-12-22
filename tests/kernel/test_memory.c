@@ -21,6 +21,8 @@ void kernel_memory_test_run(void)
     uint64_t round_trip = UINT64_MAX;
     require(direct != 0 && x86_hhdm_virt_to_phys(direct, &round_trip) &&
             round_trip == physical, 0x32u);
+    require(!x86_hhdm_virt_to_phys((const void *)(uintptr_t)0xffffffff80000000ull,
+                                   &round_trip), 0x4du);
     require(pmm_free_page(physical), 0x33u);
     require(!pmm_free_page(physical), 0x34u);
 
@@ -34,6 +36,8 @@ void kernel_memory_test_run(void)
     require(!vmm_map_page(x86_hhdm_offset() + KERNEL_PAGE_SIZE,
                           physical, X86_PAGE_WRITE), 0x38u);
     require(!vmm_map_page(test_virtual, KERNEL_PAGE_SIZE, X86_PAGE_WRITE), 0x47u);
+    require(!vmm_map_page(test_virtual, physical,
+                          X86_PAGE_WRITE | X86_PAGE_USER), 0x4eu);
     require(vmm_map_page(test_virtual, physical, X86_PAGE_WRITE), 0x48u);
     uint64_t translated = 0, flags = 0;
     require(vmm_translate(test_virtual + 17u, &translated, &flags) &&
@@ -52,6 +56,15 @@ void kernel_memory_test_run(void)
             space.root_virtual[511] == current[511], 0x3eu);
     for (uint32_t i = 0; i < 256u; ++i)
         require(space.root_virtual[i] == 0, 0x3fu);
+    address_space_t original = {
+        .root_physical = x86_paging_current_root_phys(),
+        .root_virtual = x86_paging_current_root(),
+        .valid = true
+    };
+    require(address_space_switch(&space), 0x4fu);
+    require(x86_paging_current_root_phys() == space.root_physical, 0x50u);
+    require(address_space_switch(&original), 0x51u);
+    require(x86_paging_current_root_phys() == original.root_physical, 0x52u);
     require(address_space_destroy(&space), 0x40u);
     require(!space.valid, 0x41u);
 

@@ -37,9 +37,9 @@ The implementation follows accepted ADR 0008 (higher-half ELF) and ADR 0017 (fou
 ## Verification plan
 
 - PMM: aligned allocation, contiguous allocation, free, duplicate-free rejection, and free-page accounting.
-- HHDM: physical-to-virtual-to-physical round trip.
-- Paging/VMM: map, translate, unmap, and frame ownership.
-- Address spaces: create, kernel-half inheritance, empty lower half, destroy.
+- HHDM: physical-to-virtual-to-physical round trip and rejection of non-HHDM kernel virtual addresses.
+- Paging/VMM: map, translate, unmap, frame ownership, supervisor-only permissions, and rejection of HHDM/reserved ranges.
+- Address spaces: create, kernel-half inheritance, empty lower half, CR3 switch and restore, destroy.
 - Heap: multi-page allocation, write/read, and release.
 - Fault policy: unhandled vector 14 must report CR2 and enter panic.
 - CI: pinned Clang/LLD build, existing host tests, QEMU BIOS and UEFI, plus all M1/M2 regressions.

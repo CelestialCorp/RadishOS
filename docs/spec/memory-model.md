@@ -6,7 +6,7 @@
 
 - Physical addresses identify machine RAM or MMIO and are never interchangeable with C pointers.
 - Kernel virtual addresses identify the active kernel address space.
-- The Limine HHDM maps physical memory at a bootloader-provided offset. The offset is validated at boot and is not hard-coded.
+- The Limine HHDM maps physical memory at a bootloader-provided offset. The offset is validated at boot and is not hard-coded. Reverse conversion rejects virtual addresses whose physical result is outside every memory-map region.
 - The kernel ELF is linked in the higher half at 0xffffffff80000000; its physical load relationship follows boot/linker/limine-kernel.ld.
 
 ## Paging
@@ -21,7 +21,7 @@ Allocation returns a physical page-aligned address, or zero on failure. Free ope
 
 ## Virtual memory
 
-Paging provides map, unmap, and translate primitives for a supplied PML4 root. VMM wraps these operations for the current address space, rejects physical frames not currently allocated by PMM, and restricts dynamic mappings to the page-aligned interval after the HHDM span and before the higher-half kernel image. It invalidates the relevant TLB entry. Address-space objects allocate a new PML4, share upper-half kernel mappings, and start with an empty lower half. Destroying an address space releases its lower-half page-table pages but never assumes ownership of leaf data frames.
+Paging provides map, unmap, and translate primitives for a supplied PML4 root. VMM wraps these operations for the current address space, rejects physical frames not currently allocated by PMM, and restricts dynamic mappings to the page-aligned interval after the HHDM span and before the higher-half kernel image. It invalidates the relevant TLB entry. Address-space objects allocate a new PML4, share upper-half kernel mappings, start with an empty lower half, and support switching CR3 back and forth. The current kernel mappings remain shared. Destroying an address space releases its lower-half page-table pages but never assumes ownership of leaf data frames.
 
 ## Kernel heap
 

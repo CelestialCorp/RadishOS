@@ -15,7 +15,7 @@ The bootloader owns the initial page tables. M3 does not replace them during boo
 ## Contracts
 
 - Physical addresses are byte addresses; page APIs require 4 KiB alignment.
-- HHDM conversions are arithmetic conversions and do not claim that every physical address is mapped or usable.
+- HHDM physical-to-virtual conversion is arithmetic; virtual-to-physical conversion also verifies that the resulting physical address falls inside a reported memory-map region.
 - PMM returns zero on allocation failure. It allocates only complete pages described as MEMORY_REGION_USABLE.
 - PMM reserves the first MiB, the linked kernel image, and its bitmap storage.
 - The PMM bitmap is sized from the maximum physical address in the boot memory map. Its storage is carved from a usable region and remains reserved.
