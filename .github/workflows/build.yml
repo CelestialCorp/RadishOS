@@ -83,6 +83,9 @@ jobs:
             echo "=== Toolchain ==="
             bash tools/check-toolchain.sh
             echo
+            echo "=== Source format ==="
+            make check-format
+            echo
             echo "=== T1 ==="
             make all verify
             echo
