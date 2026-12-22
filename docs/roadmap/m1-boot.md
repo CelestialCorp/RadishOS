@@ -1,6 +1,6 @@
 # M1 — Build e primo boot
 
-**Stato:** Blocco 4 T1–T4 superato sul commit 862f0158539b2e3c3fb78fe35f386e124cd7da02. Blocco 5 implementato sul branch di lavoro; la nuova verifica CI è in corso. M1 resta aperta fino a verifica del nuovo kernel modulare, prova UEFI e completamento dei criteri M1 ancora non soddisfatti.
+**Stato aggiornato al 2026-12-22:** build modulare M1 e test T1–T4 verificati sul commit `23aa762160b02778ab3d810c7f523b7142fb2b12` nelle run push/PR 51023372494 e 51023380738. M1 NON è ancora chiusa: restano da risolvere il contratto CPU minimo, il boot UEFI, la decisione documentata sulla sintassi Assembly e la revisione tecnica indipendente. La verifica BIOS non equivale a verifica UEFI.
 
 ## Obiettivo
 
@@ -71,7 +71,16 @@ reclaimable del bootloader.
 - Boot UEFI verificato con firmware QEMU.
 - Review tecnica indipendente delle interfacce e della struttura M1.
 
-## Evidenze Blocco 4
+## Evidenze CI aggiornate — 2026-12-22
+
+Commit: `23aa762160b02778ab3d810c7f523b7142fb2b12`.
+
+- Push run [51023372494](https://github.com/CelestialCorp/RadishOS/actions/runs/51023372494): SUCCESS.
+- PR run [51023380738](https://github.com/CelestialCorp/RadishOS/actions/runs/51023380738): SUCCESS.
+- Il workflow esegue T1/T2, build kernel M1, verify-boot, verify-boot-negative, test-libk e T3/T4 QEMU.
+- UEFI non è testata dal workflow corrente.
+
+## Evidenze Blocco 4 (storiche)
 
 Commit testato: `862f0158539b2e3c3fb78fe35f386e124cd7da02`.
 
