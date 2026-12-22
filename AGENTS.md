@@ -43,4 +43,4 @@
 
 ## Licenza
 
-Finché il fondatore non approva una licenza e il repository non contiene il relativo file, non assumere che la visibilità pubblica autorizzi riuso, modifica o redistribuzione.
+La licenza dei materiali originali RadishOS è BSD-2-Clause; consultare `LICENSE` e ADR 0016. I componenti terzi mantengono licenze e obblighi propri. Non attribuire automaticamente BSD-2-Clause a codice, strumenti, firmware o artefatti upstream.
