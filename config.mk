@@ -1,4 +1,4 @@
-# RadishOS build configuration — candidate toolchain, not an approved pin.
+# RadishOS build configuration — approved LLVM/Clang/LLD 23.1.8 pin (ADR 0013).
 CLANG ?= clang-23
 LLD ?= ld.lld-23
 READELF ?= readelf
