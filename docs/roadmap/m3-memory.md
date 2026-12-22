@@ -1,6 +1,6 @@
 # M3 — Memory Management
 
-**Status: IN PROGRESS.** The implementation is not complete until the exit criteria below pass on the final commit.
+**Status: COMPLETED — 2026-12-22.** All M3 exit criteria passed on implementation commit `9afa437dd09a7eb3c4190997ab11794c7739da4e`; final evidence is recorded below.
 
 ## Scope
 
@@ -21,24 +21,24 @@ The implementation follows accepted ADR 0008 (higher-half ELF) and ADR 0017 (fou
 
 ## Files
 
-- [ ] docs/spec/memory-model.md
-- [ ] docs/roadmap/m3-memory.md
-- [ ] kernel/arch/x86_64/memory/paging.c/.h
-- [ ] kernel/arch/x86_64/memory/tlb.c/.h
-- [ ] kernel/arch/x86_64/memory/hhdm.c/.h
-- [ ] kernel/mm/README.md
-- [ ] kernel/mm/pmm.c/.h
-- [ ] kernel/mm/vmm.c/.h
-- [ ] kernel/mm/address_space.c/.h
-- [ ] kernel/mm/page_fault.c/.h
-- [ ] kernel/mm/heap.c/.h
-- [ ] tests/kernel/test_memory.c
+- [x] docs/spec/memory-model.md
+- [x] docs/roadmap/m3-memory.md
+- [x] kernel/arch/x86_64/memory/paging.c/.h
+- [x] kernel/arch/x86_64/memory/tlb.c/.h
+- [x] kernel/arch/x86_64/memory/hhdm.c/.h
+- [x] kernel/mm/README.md
+- [x] kernel/mm/pmm.c/.h
+- [x] kernel/mm/vmm.c/.h
+- [x] kernel/mm/address_space.c/.h
+- [x] kernel/mm/page_fault.c/.h
+- [x] kernel/mm/heap.c/.h
+- [x] tests/kernel/test_memory.c
 
 ## Verification plan
 
-- PMM: aligned allocation, contiguous allocation, free, duplicate-free rejection, and free-page accounting.
+- PMM: aligned allocation, misaligned-free rejection, contiguous allocation/alignment, free, duplicate-free rejection, allocation ownership, and exact free-page accounting (before/after values match).
 - HHDM: physical-to-virtual-to-physical round trip and rejection of non-HHDM kernel virtual addresses.
-- Paging/VMM: map, translate, unmap, frame ownership, supervisor-only permissions, and rejection of HHDM/reserved ranges.
+- Paging/VMM/TLB: 4 KiB map/translate/unmap, actual mapped writes, remapping to a different frame, frame ownership, supervisor-only permissions, global/user rejection, HHDM/reserved-range rejection, and 1 GiB/2 MiB large-page translation.
 - Address spaces: create, kernel-half inheritance, empty lower half, forged-root rejection, active-root destroy rejection, private lower-half mapping, CR3 switch/restore, and teardown without freeing leaf frames.
 - Heap: multi-page allocation, write/read, and release.
 - Fault policy: unhandled vector 14 must report CR2 and enter panic.
@@ -46,11 +46,33 @@ The implementation follows accepted ADR 0008 (higher-half ELF) and ADR 0017 (fou
 
 ## Exit criteria
 
-- [ ] All assigned source and documentation files are integrated.
-- [ ] PMM, paging, HHDM, TLB, VMM, address-space, page-fault, and heap tests pass.
-- [ ] Positive BIOS and UEFI boot tests pass.
-- [ ] Expected negative page-fault test passes.
-- [ ] Existing M1/M2 positive and negative tests pass.
-- [ ] CI push and pull-request runs succeed on the same final head commit.
-- [ ] Artifacts and SHA-256 digests are recorded.
-- [ ] No known blocking defect remains.
+- [x] All assigned source and documentation files are integrated.
+- [x] PMM, paging, HHDM, TLB, VMM, address-space, page-fault, and heap tests pass.
+- [x] Positive BIOS and UEFI boot tests pass.
+- [x] Expected negative page-fault test passes.
+- [x] Existing M1/M2 positive and negative tests pass.
+- [x] CI push and pull-request runs succeed on the same final head commit.
+- [x] Artifacts and SHA-256 digests are recorded.
+- [x] No known blocking defect remains.
+
+## Final verification evidence
+
+Implementation commit: `9afa437dd09a7eb3c4190997ab11794c7739da4e`
+
+All four required GitHub Actions runs completed successfully on that exact commit:
+
+- Build/BIOS/UEFI push run [51166630227](https://github.com/CelestialCorp/RadishOS/actions/runs/51166630227): SUCCESS.
+- Build/BIOS/UEFI pull-request run [51166648618](https://github.com/CelestialCorp/RadishOS/actions/runs/51166648618): SUCCESS.
+- M2 regression push run [51166630194](https://github.com/CelestialCorp/RadishOS/actions/runs/51166630194): SUCCESS.
+- M2 regression pull-request run [51166648727](https://github.com/CelestialCorp/RadishOS/actions/runs/51166648727): SUCCESS.
+
+Artifacts were downloaded and inspected; their ZIP SHA-256 digests are:
+
+- M1 push artifact [17594060078](https://github.com/CelestialCorp/RadishOS/actions/runs/51166630227/artifacts/17594060078): `69c6855b77b88a0b8da1b38f7100c4a4e886ba4159d8cf24d63cd7903922acba`.
+- M1 PR artifact [17593701842](https://github.com/CelestialCorp/RadishOS/actions/runs/51166648618/artifacts/17593701842): `a9e8864951f6db3ea650026d7576975aa3a88792edf5e167b85c4af20611bfbb`.
+- M2 push artifact [17592257673](https://github.com/CelestialCorp/RadishOS/actions/runs/51166630194/artifacts/17592257673): `ace07c2c352dae1cfc206bf2989fc5da0e6250d430d19a22a856afd783266e51`.
+- M2 PR artifact [17591359584](https://github.com/CelestialCorp/RadishOS/actions/runs/51166648727/artifacts/17591359584): `3cdd61cc2bc1c4d9408f753edf779970272d9c0b7c807e443bd92a3807d4db71`.
+
+The inspected BIOS and UEFI positive logs contain all six M3 PASS markers (PMM, HHDM, PAGING, VMM, ADDRESS_SPACE, HEAP) followed by `RADISHOS:BOOT:PASS`. PMM free-page counts are unchanged after the complete test sequence: BIOS 56829 before/after; UEFI 44819 or 44805 depending on the firmware memory map. The negative page-fault image reports `RADISHOS:M3:PAGE_FAULT:FATAL` with CR2, error code and RIP, then enters the expected panic. The injected boot-failure and unhandled-UD2 regressions also behave as expected. The M2 GDB remote-stub smoke test passes.
+
+M3 is complete within the scope above. This does not claim user-mode memory, demand paging, copy-on-write, swap, slab allocation, SMP synchronization, DMA/IOMMU isolation, or physical-hardware certification. QEMU/OVMF results are virtual-platform evidence only. PR #1 remains Draft, open and unmerged; `main` was not modified.
