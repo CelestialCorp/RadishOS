@@ -1,5 +1,6 @@
 #include "timer.h"
 #include "apic.h"
+#include "../cpu/msr.h"
 #include "debug/log.h"
 #define PIT_CHANNEL2 0x42u
 #define PIT_COMMAND 0x43u
