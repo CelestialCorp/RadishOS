@@ -7,6 +7,11 @@
 #include "drivers/framebuffer/framebuffer.h"
 #include "debug/serial.h"
 #include "panic.h"
+#include "arch/x86_64/cpu/tss.h"
+#include "arch/x86_64/cpu/gdt.h"
+#include "arch/x86_64/cpu/interrupts.h"
+#include "arch/x86_64/cpu/exceptions.h"
+#include "arch/x86_64/interrupt/pic.h"
 #if defined(RADISHOS_QEMU_TEST)
 #include "../tests/kernel/test.h"
 #endif
@@ -16,16 +21,14 @@ extern volatile uint64_t limine_base_revision[3];
 #if !defined(RADISHOS_QEMU_TEST)
 static __attribute__((noreturn)) void halt_forever(void)
 {
-    for (;;) {
-        __asm__ volatile ("cli; hlt");
-    }
+    for (;;) { __asm__ volatile ("cli; hlt"); }
 }
 #endif
 
 void kernel_main(void)
 {
     serial_init();
-    log_info("RadishOS M1 kernel entry");
+    log_info("RadishOS M2 kernel entry");
 
     if (limine_base_revision[2] != 0) {
         log_error("Limine base revision unsupported");
@@ -92,12 +95,24 @@ void kernel_main(void)
 #endif
     }
 
+    /* Install kernel-owned CPU tables while IF is still clear. */
+    x86_tss_init();
+    x86_gdt_init();
+    x86_interrupts_init();
+    x86_pic_init_masked();
+    log_info("M2 GDT/TSS/IDT initialized; legacy PIC remapped and masked");
+
 #if defined(RADISHOS_TEST_FORCE_FAILURE)
     kernel_test_fail_injected();
 #elif defined(RADISHOS_QEMU_TEST)
+    x86_exception_test_arm();
+    __asm__ volatile ("int3");
+    if (!x86_exception_test_seen())
+        kernel_test_fail(0x13);
+    serial_write("RADISHOS:M2:T5:PASS\n");
     kernel_test_pass();
 #else
-    serial_write("RADISHOS:BOOT:READY\n");
+    serial_write("RADISHOS:M2:ARCH:READY\n");
     halt_forever();
 #endif
 }

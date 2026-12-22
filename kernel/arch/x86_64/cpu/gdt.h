@@ -1,0 +1,4 @@
+#ifndef RADISHOS_X86_64_GDT_H
+#define RADISHOS_X86_64_GDT_H
+void x86_gdt_init(void);
+#endif

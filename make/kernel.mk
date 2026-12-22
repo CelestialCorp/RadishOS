@@ -23,13 +23,17 @@ verify: $(BUILD_DIR)/kernel.elf
 	$(READELF) -lW $< | awk '$$1 == "LOAD" { flags = ""; for (i = 7; i <= NF; i++) flags = flags $$i; if (flags ~ /W/ && flags ~ /E/) bad = 1 } END { exit bad }'
 	@echo "ELF verification: PASS"
 
-# M1 boot kernel modules.
+# M1 boot kernel and M2 CPU/exception foundation.
 BOOT_C_SOURCES := kernel/boot/limine_requests.c kernel/boot/boot_info.c \
                   kernel/boot/memory_map.c kernel/drivers/serial/serial.c \
                   kernel/drivers/framebuffer/framebuffer.c kernel/debug/log.c kernel/debug/format.c \
-                  kernel/panic.c libk/string.c libk/memory.c libk/format.c libk/assert.c
+                  kernel/panic.c libk/string.c libk/memory.c libk/format.c libk/assert.c \
+                  kernel/arch/x86_64/cpu/cpuid.c kernel/arch/x86_64/cpu/msr.c \
+                  kernel/arch/x86_64/cpu/tss.c kernel/arch/x86_64/cpu/gdt.c \
+                  kernel/arch/x86_64/cpu/idt.c kernel/arch/x86_64/cpu/exceptions.c \
+                  kernel/arch/x86_64/cpu/interrupts.c kernel/arch/x86_64/interrupt/pic.c
 BOOT_C_OBJECTS := $(patsubst %.c,$(BUILD_DIR)/m1/%.o,$(BOOT_C_SOURCES))
-BOOT_ASM_OBJECTS := $(BUILD_DIR)/m1/kernel/boot/entry.o
+BOOT_ASM_OBJECTS := $(BUILD_DIR)/m1/kernel/boot/entry.o $(BUILD_DIR)/m1/kernel/arch/x86_64/cpu/interrupts.o
 BOOT_TEST_C_SOURCES := tests/kernel/test.c tests/kernel/test_serial.c tests/kernel/test_exit.c
 BOOT_TEST_C_OBJECTS := $(patsubst %.c,$(BUILD_DIR)/m1/%.o,$(BOOT_TEST_C_SOURCES))
 
@@ -38,6 +42,10 @@ $(BUILD_DIR)/m1/%.o: %.c | $(BUILD_DIR)
 	$(CLANG) $(BOOT_CFLAGS) -c $< -o $@
 
 $(BUILD_DIR)/m1/kernel/boot/entry.o: kernel/boot/entry.S | $(BUILD_DIR)
+	@mkdir -p $(dir $@)
+	$(CLANG) $(BOOT_ASFLAGS) -c $< -o $@
+
+$(BUILD_DIR)/m1/kernel/arch/x86_64/cpu/interrupts.o: kernel/arch/x86_64/cpu/interrupts.S | $(BUILD_DIR)
 	@mkdir -p $(dir $@)
 	$(CLANG) $(BOOT_ASFLAGS) -c $< -o $@
 
@@ -65,7 +73,6 @@ $(BUILD_DIR)/kernel-negative.elf: $(BOOT_ASM_OBJECTS) $(BOOT_C_OBJECTS) $(BOOT_T
 .PHONY: all verify boot-kernel verify-boot
 boot-kernel: $(BUILD_DIR)/kernel-boot.elf
 
-# Verify every ELF that can be booted or packaged, not only the positive test.
 verify-boot: $(BUILD_DIR)/kernel-boot.elf $(BUILD_DIR)/kernel-test.elf $(BUILD_DIR)/kernel-negative.elf
 	@set -e; for elf in $^; do \
 		READELF="$(READELF)" OBJDUMP="$(OBJDUMP)" BUILD_DIR="$(BUILD_DIR)" bash tools/verify-boot-elf.sh "$$elf"; \
