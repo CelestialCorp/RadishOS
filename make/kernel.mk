@@ -29,8 +29,7 @@ BOOT_C_SOURCES := kernel/boot/limine_requests.c kernel/boot/boot_info.c \
                   kernel/drivers/framebuffer/framebuffer.c kernel/debug/log.c kernel/debug/format.c \
                   kernel/panic.c libk/string.c libk/memory.c libk/format.c libk/assert.c
 BOOT_C_OBJECTS := $(patsubst %.c,$(BUILD_DIR)/m1/%.o,$(BOOT_C_SOURCES))
-BOOT_ASM_OBJECTS := $(BUILD_DIR)/m1/kernel/boot/entry.o
-
+BOOT_ASM_OBJECTS := $(BUILD_DIR)/m1/kernel/boot/entry.o\nBOOT_TEST_C_SOURCES := tests/kernel/test.c tests/kernel/test_serial.c tests/kernel/test_exit.c\nBOOT_TEST_C_OBJECTS := $(patsubst %.c,$(BUILD_DIR)/m1/%.o,$(BOOT_TEST_C_SOURCES))\n
 $(BUILD_DIR)/m1/%.o: %.c | $(BUILD_DIR)
 	@mkdir -p $(dir $@)
 	$(CLANG) $(BOOT_CFLAGS) -c $< -o $@
@@ -54,11 +53,11 @@ $(BUILD_DIR)/m1/kernel/kernel-negative.o: kernel/kernel.c | $(BUILD_DIR)
 $(BUILD_DIR)/kernel-boot.elf: $(BOOT_ASM_OBJECTS) $(BOOT_C_OBJECTS) $(BUILD_DIR)/m1/kernel/kernel.o boot/linker/limine-kernel.ld
 	$(LLD) $(BOOT_LDFLAGS) -o $@ $(BOOT_ASM_OBJECTS) $(BOOT_C_OBJECTS) $(BUILD_DIR)/m1/kernel/kernel.o
 
-$(BUILD_DIR)/kernel-test.elf: $(BOOT_ASM_OBJECTS) $(BOOT_C_OBJECTS) $(BUILD_DIR)/m1/kernel/kernel-test.o boot/linker/limine-kernel.ld
-	$(LLD) $(BOOT_LDFLAGS) -o $@ $(BOOT_ASM_OBJECTS) $(BOOT_C_OBJECTS) $(BUILD_DIR)/m1/kernel/kernel-test.o
+$(BUILD_DIR)/kernel-test.elf: $(BOOT_ASM_OBJECTS) $(BOOT_C_OBJECTS) $(BOOT_TEST_C_OBJECTS) $(BUILD_DIR)/m1/kernel/kernel-test.o boot/linker/limine-kernel.ld
+	$(LLD) $(BOOT_LDFLAGS) -o $@ $(BOOT_ASM_OBJECTS) $(BOOT_C_OBJECTS) $(BOOT_TEST_C_OBJECTS) $(BUILD_DIR)/m1/kernel/kernel-test.o
 
-$(BUILD_DIR)/kernel-negative.elf: $(BOOT_ASM_OBJECTS) $(BOOT_C_OBJECTS) $(BUILD_DIR)/m1/kernel/kernel-negative.o boot/linker/limine-kernel.ld
-	$(LLD) $(BOOT_LDFLAGS) -o $@ $(BOOT_ASM_OBJECTS) $(BOOT_C_OBJECTS) $(BUILD_DIR)/m1/kernel/kernel-negative.o
+$(BUILD_DIR)/kernel-negative.elf: $(BOOT_ASM_OBJECTS) $(BOOT_C_OBJECTS) $(BOOT_TEST_C_OBJECTS) $(BUILD_DIR)/m1/kernel/kernel-negative.o boot/linker/limine-kernel.ld
+	$(LLD) $(BOOT_LDFLAGS) -o $@ $(BOOT_ASM_OBJECTS) $(BOOT_C_OBJECTS) $(BOOT_TEST_C_OBJECTS) $(BUILD_DIR)/m1/kernel/kernel-negative.o
 
 .PHONY: all verify boot-kernel verify-boot
 boot-kernel: $(BUILD_DIR)/kernel-boot.elf
