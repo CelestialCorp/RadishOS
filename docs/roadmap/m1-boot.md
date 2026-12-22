@@ -123,7 +123,7 @@ Correzioni pubblicate sul branch:
 - modello CPU QEMU esplicito `qemu64` per BIOS e UEFI;
 - compilazione C con `-march=x86-64` oltre a `-mgeneral-regs-only`.
 
-Ultimo commit pubblicato in questo aggiornamento: `68afea2c11a7bad258820d8f4c8acdeac51e989d`. Le modifiche via API GitHub non hanno ancora restituito una nuova run CI associata a questo commit; non attribuire PASS UEFI né PASS complessivo al nuovo stato finché una run completa non termina.
+Nota storica: al momento di questa prima correzione il commit `68afea2c11a7bad258820d8f4c8acdeac51e989d` non aveva ancora una nuova run CI. La verifica successiva è stata completata con PASS sul commit `3ee032cc3c91d5ab05bbc20a5245db45d3461d3b`, come documentato nella sezione Evidenze CI aggiornate.
 
 ### CPU
 
@@ -135,10 +135,7 @@ ADR 0015 non richiede una review indipendente obbligatoria quando il fondatore �
 
 ### Stato complessivo
 
-M1 resta **NON COMPLETATA** finché:
-1. il fondatore non approva o modifica ADR 0017;
-2. la CI sul commit finale non dimostra T1/T2, build/ELF, test host, T3/T4 BIOS e T3 UEFI tutti PASS, con log e artefatti conservati;
-3. l'autoreview finale e il controllo della PR non risultano documentati.
+M1 resta **NON COMPLETATA** finché il fondatore non approva o modifica ADR 0017. La condizione CI è stata soddisfatta sul commit `3ee032cc3c91d5ab05bbc20a5245db45d3461d3b`; resta da registrare l'autoreview M1 nella descrizione della PR. La review indipendente esterna non è obbligatoria secondo ADR 0015.
 
 
 ## Chiusura tecnica CI M1 — 22 dicembre 2026
