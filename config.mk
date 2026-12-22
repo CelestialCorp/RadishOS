@@ -7,7 +7,7 @@ QEMU ?= qemu-system-x86_64
 BUILD_DIR ?= build
 TARGET := x86_64-unknown-none-elf
 
-COMMON_CFLAGS := --target=$(TARGET) -std=c17 -O2 -Wall -Wextra -Werror \
+COMMON_CFLAGS := --target=$(TARGET) -march=x86-64 -std=c17 -O2 -Wall -Wextra -Werror \
                  -ffreestanding -fno-builtin -fno-stack-protector \
                  -fno-pic -fno-pie -mno-red-zone -mcmodel=kernel \
                  -mgeneral-regs-only
