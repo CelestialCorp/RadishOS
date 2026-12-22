@@ -4,6 +4,8 @@ Notable project changes are recorded here. Entries describe repository changes, 
 
 ## Unreleased
 
+- Closed M0 foundation: accepted initial x86-64/Limine/higher-half contract, pinned LLVM/Clang/LLD 23.1.8, BSD-2-Clause license, formal T1/T2 gates, and green CI evidence.
+
 - Added M0 foundation, boot-contract, device-ownership, testing, and ADR documentation.
 - Added a freestanding ELF canary for compiler/linker pipeline verification.
 - Strengthened canary ELF verification and documented its current test evidence.
