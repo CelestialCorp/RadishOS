@@ -17,9 +17,10 @@ if "$READELF_BIN" -lW "$ELF" | grep 'INTERP' >/dev/null; then
     exit 1
 fi
 
-# Limine enters the kernel without promising that CR0/CR4 have enabled the
-# FPU/SSE state. Reject x87, MMX, SSE/AVX register use and state-management
-# instructions until the kernel explicitly initializes and owns that state.
+# M4 owns baseline FXSAVE/FXRSTOR state after CPUID validation. Permit only
+# the small initialization/save/restore/MXCSR instruction set used by that
+# contract. Continue rejecting x87 arithmetic, MMX, SIMD registers, AVX and
+# extended-state management.
 if "$OBJDUMP_BIN" -d --no-show-raw-insn "$ELF" | awk '
     /^[[:space:]]*[[:xdigit:]]+:/ {
         line = $0
@@ -27,10 +28,13 @@ if "$OBJDUMP_BIN" -d --no-show-raw-insn "$ELF" | awk '
         split(line, fields, /[[:space:]]+/)
         mnemonic = fields[1]
         operands = line
+        allowed_m4 = (mnemonic == "fninit" || mnemonic == "fxsave64" ||
+                      mnemonic == "fxrstor64" || mnemonic == "ldmxcsr" ||
+                      mnemonic == "stmxcsr")
         if (operands ~ /%?(xmm|ymm|zmm)[0-9]+/ ||
             operands ~ /%?mm[0-7]/ ||
-            mnemonic ~ /^f/ ||
-            mnemonic ~ /^(fxsave|fxrstor|xsave|xrstor|xgetbv|xsetbv|ldmxcsr|stmxcsr|emms|femms|vzeroupper|vzeroall|clts)/) {
+            (mnemonic ~ /^f/ && !allowed_m4) ||
+            mnemonic ~ /^(xsave|xrstor|xgetbv|xsetbv|emms|femms|vzeroupper|vzeroall|clts)/) {
             print "Forbidden FPU/SIMD instruction: " $0 > "/dev/stderr"
             bad = 1
         }
