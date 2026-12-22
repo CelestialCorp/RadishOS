@@ -1,14 +1,22 @@
 # ADR 0010 — Harness di test host-side e QEMU
 
-- **Stato:** Proposed per i dettagli di implementazione; baseline T1–T5 approvata.
+- **Stato:** Accepted per la baseline e i gate M0/M1/M2.
 - **Milestone:** M0 (contratto); M1–M2 (test).
-- **Autorità:** la baseline T1–T5 è approvata; questo ADR non amplia i gate approvati.
+- **Autorità:** baseline T1–T5 approvata dal fondatore; gate M0 T1/T2 formalizzati con l'autorizzazione di chiusura M0 del 2026-12-22.
 
 ## Contesto
 
 La strategia T1–T5 definisce famiglie di test e dipendenze. I dettagli del runner devono rendere i risultati osservabili e riproducibili.
 
-## Proposta
+## Decisione
+
+T1 e T2 sono criteri obbligatori di uscita M0. T1 deve dimostrare la produzione e la verifica dell'ELF freestanding con il pin ufficiale LLVM/Clang/LLD 23.1.8. T2 deve dimostrare due build pulite riproducibili sullo stesso commit e ambiente fissato, con hash identici.
+
+T3 e T4 sono criteri M1 e non bloccano M0. T5 è criterio M2, subordinato a IDT/eccezioni.
+
+La CI M0 deve eseguire T1/T2 sul commit candidato alla chiusura e conservare log, versioni e hash. Un'esecuzione CI non riuscita o assente non è PASS.
+
+## Implementazione
 
 Ogni test registra comando, versione strumenti, timeout, exit code, log, hash degli artefatti e marker attesi. Su x86-64 QEMU, il percorso di uscita host-side deve usare un dispositivo supportato dalla macchina emulata, non presumere semihosting.
 
@@ -22,11 +30,10 @@ Ogni test registra comando, versione strumenti, timeout, exit code, log, hash de
 
 ## Questioni aperte
 
-- Gate formale M0 per T1/T2 e relativa approvazione.
 - Versioni QEMU/firmware normative e matrice BIOS/UEFI.
 - Politica per artefatti, retention e status checks obbligatori.
 - Distinzione tra test di regressione del kernel e test della capacità dell'harness di riconoscere un fallimento.
 
 ## Conseguenze
 
-Le prove T3/T4 storiche non dimostrano automaticamente la correttezza di commit successivi. La CI resta informativa finché la policy GitHub non richiede esplicitamente gli status check.
+T1/T2 sono gate M0; T3/T4 non sono gate M0. Le prove T3/T4 storiche non dimostrano automaticamente la correttezza di commit successivi. La CI resta informativa finché la policy GitHub non richiede esplicitamente gli status check.
