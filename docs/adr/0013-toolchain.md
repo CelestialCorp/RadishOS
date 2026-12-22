@@ -15,11 +15,11 @@ Adottare **LLVM/Clang + LLD**, fissando **LLVM/Clang/LLD 23.1.8** come versione 
 
 Il lock operativo è registrato in `toolchain/versions.mk`: release/tag upstream, SHA-256 dell'archivio Linux x86-64, versione apt esatta di clang-23/lld-23/llvm-23, binutils e Make. Il digest dell'archivio upstream non è il digest dei pacchetti apt.
 
-## Candidata tecnica per la verifica
+## Pin e verifica
 È stata selezionata **LLVM/Clang/LLD 23.1.8** come pin ufficiale dopo la verifica di compatibilità T1/T2 in CI. È una release upstream del 15 dicembre 2026 che include Clang
 e LLD e pubblica pacchetti Linux x86-64 con digest SHA-256.
 
-La candidata è in `toolchain/versions.mk`. Per Ubuntu 24.04 la CI installa
+Il pin ufficiale è in `toolchain/versions.mk`. Per Ubuntu 24.04 la CI installa
 le versioni apt esatte di clang-23, lld-23, binutils e Make registrate nello
 stesso file; controlla inoltre che Clang e LLD riportino 23.1.8. Il digest
 registrato riguarda l'archivio upstream, non i pacchetti apt.
