@@ -24,6 +24,7 @@ void x86_idt_init(void)
         uint8_t ist = v==8u ? 1u : (v==2u ? 2u : (v==18u ? 3u : 0u));
         set_gate(v,x86_interrupt_stub_address(v),ist);
     }
+    set_gate(64u,x86_interrupt_stub_address(64u),0);
     idtr_t idtr={(uint16_t)(sizeof(idt)-1u),(uint64_t)(uintptr_t)idt};
     x86_lidt_load(&idtr);
 }

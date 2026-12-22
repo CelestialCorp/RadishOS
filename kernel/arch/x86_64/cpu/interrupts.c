@@ -2,11 +2,13 @@
 #include "exceptions.h"
 #include "idt.h"
 #include "panic.h"
+#include "../interrupt/timer.h"
 void x86_interrupts_init(void) { x86_idt_init(); }
 void x86_interrupt_dispatch(x86_interrupt_frame_t *frame)
 {
     if (frame==0) kernel_panic("null interrupt frame");
     if (frame->vector<32u) { x86_exception_dispatch(frame); return; }
+    if (frame->vector==64u) { x86_timer_interrupt_handler(); return; }
     if (frame->vector==255u) return;
     kernel_panic("unexpected external interrupt");
 }
@@ -36,7 +38,7 @@ uintptr_t x86_interrupt_stub_address(unsigned int vector)
     extern void x86_isr_42(void); extern void x86_isr_43(void);
     extern void x86_isr_44(void); extern void x86_isr_45(void);
     extern void x86_isr_46(void); extern void x86_isr_47(void);
-    extern void x86_isr_255(void);
+    extern void x86_isr_64(void); extern void x86_isr_255(void);
     static void (*const stubs[48])(void) = {
         x86_isr_0,x86_isr_1,x86_isr_2,x86_isr_3,x86_isr_4,x86_isr_5,
         x86_isr_6,x86_isr_7,x86_isr_8,x86_isr_9,x86_isr_10,x86_isr_11,
@@ -47,5 +49,6 @@ uintptr_t x86_interrupt_stub_address(unsigned int vector)
         x86_isr_36,x86_isr_37,x86_isr_38,x86_isr_39,x86_isr_40,x86_isr_41,
         x86_isr_42,x86_isr_43,x86_isr_44,x86_isr_45,x86_isr_46,x86_isr_47
     };
-    return vector<48u ? (uintptr_t)stubs[vector] : (uintptr_t)x86_isr_255;
+    if (vector<48u) return (uintptr_t)stubs[vector];
+    return vector==64u ? (uintptr_t)x86_isr_64 : (uintptr_t)x86_isr_255;
 }

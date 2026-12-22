@@ -12,6 +12,7 @@
 #include "arch/x86_64/cpu/interrupts.h"
 #include "arch/x86_64/cpu/exceptions.h"
 #include "arch/x86_64/interrupt/pic.h"
+#include "arch/x86_64/interrupt/timer.h"
 #if defined(RADISHOS_QEMU_TEST)
 #include "../tests/kernel/test.h"
 #endif
@@ -21,7 +22,7 @@ extern volatile uint64_t limine_base_revision[3];
 #if !defined(RADISHOS_QEMU_TEST)
 static __attribute__((noreturn)) void halt_forever(void)
 {
-    for (;;) { __asm__ volatile ("cli; hlt"); }
+    for (;;) { __asm__ volatile ("hlt"); }
 }
 #endif
 
@@ -110,8 +111,18 @@ void kernel_main(void)
     if (!x86_exception_test_seen())
         kernel_test_fail(0x13);
     serial_write("RADISHOS:M2:T5:PASS\n");
+    if (!x86_timer_init()) kernel_test_fail(0x14);
+    __asm__ volatile ("sti");
+    if (!x86_timer_wait_for_ticks(3u,100000000u)) {
+        __asm__ volatile ("cli");
+        kernel_test_fail(0x15);
+    }
+    __asm__ volatile ("cli");
+    serial_write("RADISHOS:M2:TIMER:PASS\n");
     kernel_test_pass();
 #else
+    if (!x86_timer_init()) kernel_panic("local APIC timer unavailable");
+    __asm__ volatile ("sti");
     serial_write("RADISHOS:M2:ARCH:READY\n");
     halt_forever();
 #endif

@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 QEMU_BIN="${QEMU:-qemu-system-x86_64}"
 TIMEOUT_BIN="${TIMEOUT:-timeout}"
-QEMU_CPU="${QEMU_CPU:-qemu64}"
+QEMU_CPU="${QEMU_CPU:-qemu64,+x2apic}"
 BUILD_DIR="$ROOT_DIR/build"
 
 run_case() {
@@ -39,6 +39,7 @@ test -f "$BUILD_DIR/radishos-test.iso"
 test -f "$BUILD_DIR/radishos-negative.iso"
 run_case positive "$BUILD_DIR/radishos-test.iso" 33 "RADISHOS:BOOT:PASS"
 python3 "$ROOT_DIR/tools/test/serial-check.py" --log "$BUILD_DIR/qemu-positive.log" --expect "RADISHOS:M2:T5:PASS"
+python3 "$ROOT_DIR/tools/test/serial-check.py" --log "$BUILD_DIR/qemu-positive.log" --expect "RADISHOS:M2:TIMER:PASS"
 run_case negative "$BUILD_DIR/radishos-negative.iso" 35 "RADISHOS:BOOT:FAIL:INJECTED"
 
 if [[ -z "${OVMF_CODE:-}" && -z "${OVMF_VARS:-}" ]]; then
@@ -79,4 +80,5 @@ if [[ "$status" -ne 33 ]]; then
 fi
 python3 "$ROOT_DIR/tools/test/serial-check.py" --log "$log" --expect "RADISHOS:BOOT:PASS"
 python3 "$ROOT_DIR/tools/test/serial-check.py" --log "$log" --expect "RADISHOS:M2:T5:PASS"
+python3 "$ROOT_DIR/tools/test/serial-check.py" --log "$log" --expect "RADISHOS:M2:TIMER:PASS"
 echo "QEMU UEFI: PASS (exit $status, T5 marker verified)"

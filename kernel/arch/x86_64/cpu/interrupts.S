@@ -61,6 +61,7 @@ NOERR 44
 NOERR 45
 NOERR 46
 NOERR 47
+NOERR 64
 NOERR 255
 x86_isr_common:
     cld
