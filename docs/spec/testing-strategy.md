@@ -13,7 +13,7 @@ Verifiche: ELF64; machine x86-64; no INTERP; simbolo globale funzione
 `_start`; entry point uguale all'indirizzo di `_start`; sezione `.text`;
 nessun LOAD contemporaneamente W ed E. Non dimostra il futuro layout Limine.
 
-**Proposta di gate M0:** T1 deve passare con versioni esatte registrate.
+**Gate M0:** T1 deve passare con versioni esatte registrate.
 La versione candidata è in `toolchain/versions.mk`; resta Proposed fino
 all'approvazione del fondatore.
 
@@ -31,7 +31,7 @@ identici. `tools/test-reproducible-build.sh` usa due directory pulite,
 `LC_ALL=C`, `TZ=UTC`, `SOURCE_DATE_EPOCH=0`, registra ambiente e SHA-256
 e confronta i file con `cmp`.
 
-**Proposta di gate M0:** T2 deve essere eseguibile e superato.
+**Gate M0:** T2 deve essere eseguibile e superato.
 
 ## T3 — Boot positivo QEMU
 Gate M1: boot Limine reale, marcatori seriali ordinati, timeout ed exit status host-side definiti. L'harness usa il dispositivo QEMU `isa-debug-exit` su x86-64; non presume semihosting. Il marker positivo è `RADISHOS:BOOT:PASS` e il valore scritto alla porta di test produce exit status host 33. **Esito CI 21-12-2026: PASS** sul commit `862f0158539b2e3c3fb78fe35f386e124cd7da02` (push run 50770662427 e PR run 50770669616). Il percorso QEMU verificato è BIOS; l'ISO è ibrida BIOS/UEFI, ma il boot UEFI non è stato testato.
@@ -49,8 +49,8 @@ gate M0/M1 salvo modifica esplicita della roadmap.
 ## Allocazione
 | Test | Definizione | Gate | Stato |
 | --- | --- | --- | --- |
-| T1 | M0 | M0 proposto | PASS storico; nuova build in verifica CI |
-| T2 | M0 | M0 proposto | PASS storico; nuova build in verifica CI |
+| T1 | M0 | M0 obbligatorio | PASS sul commit bc11ae1425a7ff29264f210e23ea790892ec81ee; ripetere sul commit finale documentale |
+| T2 | M0 | M0 obbligatorio | PASS sul commit bc11ae1425a7ff29264f210e23ea790892ec81ee; ripetere sul commit finale documentale |
 | T3 | M0/M1 | M1 | BIOS/QEMU PASS nel Blocco 4; regressione dopo Blocco 5 in verifica |
 | T4 | M0/M1 | M1 | PASS nel Blocco 4; regressione dopo Blocco 5 in verifica |
 | T5 | M0/M2 | M2 | Dipende da IDT/eccezioni |
