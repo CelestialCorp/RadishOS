@@ -66,5 +66,5 @@ boot-kernel: $(BUILD_DIR)/kernel-boot.elf
 # Verify every ELF that can be booted or packaged, not only the positive test.
 verify-boot: $(BUILD_DIR)/kernel-boot.elf $(BUILD_DIR)/kernel-test.elf $(BUILD_DIR)/kernel-negative.elf
 	@set -e; for elf in $^; do \
-		READELF="$(READELF)" OBJDUMP="$(OBJDUMP)" BUILD_DIR="$(BUILD_DIR)" bash tools/verify-boot-elf.sh "$elf"; \
+		READELF="$(READELF)" OBJDUMP="$(OBJDUMP)" BUILD_DIR="$(BUILD_DIR)" bash tools/verify-boot-elf.sh "$$elf"; \
 	done
