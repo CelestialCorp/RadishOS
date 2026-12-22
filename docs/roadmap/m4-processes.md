@@ -1,6 +1,6 @@
 # M4 — Process and Thread Infrastructure
 
-**Status:** IN PROGRESS — contract and initial implementation staged; full acceptance not yet verified.  
+**Status:** COMPLETE — implementation and acceptance tests passed within the documented M4 scope.  
 **Branch:** feature/m1-kernel-canary  
 **Pull request:** #1, Draft and unmerged.  
 **Base:** main; no direct writes to main.
@@ -69,3 +69,40 @@ Ring 3, user processes, ELF loading, syscalls, IPC, capabilities, shared memory,
 ## Status tracking
 
 A path's existence or a successful compile is not completion evidence. Record test and CI results against the exact final commit.
+
+
+## Final verification closeout
+
+**Verified implementation commit:** `c6ef5a9a920802fcc95811b599816fbd618affa7`  
+**Final path audit:** 27/27 assigned paths present.  
+**CI:** 4/4 workflows succeeded on the exact verified commit.
+
+| Workflow | Run | Event | Result |
+| --- | ---: | --- | --- |
+| M1 build, host tests, BIOS and UEFI | 51178103093 | push | SUCCESS |
+| M1 build, host tests, BIOS and UEFI | 51178113901 | pull_request | SUCCESS |
+| M2–M4 CPU, scheduler and interrupt regression | 51178102993 | push | SUCCESS |
+| M2–M4 CPU, scheduler and interrupt regression | 51178114137 | pull_request | SUCCESS |
+
+### Inspected artifact digests
+
+| Artifact | ID | SHA-256 |
+| --- | ---: | --- |
+| M1 push evidence | 17599005446 | `f5967755edbc63a0ddffacd1426ca7f5a7fe04139179caa2dffc419a0bc070e4` |
+| M1 PR evidence | 17596454689 | `913529c32974da03003d750cb2f6244b5c713ce6fbfd68c273f914f8e28e1f7c` |
+| M2–M4 push evidence | 17597983104 | `0fbadee48451298dcf2a2a4a7dfcc49e05fe77db11d9088a567b5fb6b1c590d8` |
+| M2–M4 PR evidence | 17597672061 | `1ce46f08736e764df9cdbaa0e0a4723150e66d4d3a45f93fce09de19e69b94e4` |
+
+### Verified outcomes
+
+- M4 initialization, FPU, per-CPU, scheduler, synchronization, task lifecycle, Slab and PCI markers passed in BIOS and UEFI positive boot logs.
+- Injected boot failure, unarmed invalid-opcode exception and fatal page-fault negative tests produced their expected outcomes.
+- QEMU GDB remote-stub smoke test passed.
+- Compiler-warning scan of final artifacts found no compiler warnings.
+- No known blocking defect remains within the documented M4 scope.
+
+### Limitations retained by design
+
+M4 is single-CPU and kernel-thread-only. It does not switch CR3 between tasks, enter Ring 3, load ELF processes, implement syscalls/IPC/capabilities, start secondary CPUs, provide DMA/IOMMU isolation or implement a complete PCI driver framework. Those are deferred to later milestones. QEMU BIOS/UEFI verification is not a claim of physical-hardware certification. Performance objectives are documented; no unmeasured benchmark values are claimed.
+
+PR #1 remains Draft, open and unmerged. The main branch was not modified.
