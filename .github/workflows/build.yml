@@ -39,7 +39,7 @@ jobs:
             "llvm-23=$LLVM_DEB_VERSION" \
             "binutils=$HOST_BINUTILS_DEB_VERSION" \
             "make=$HOST_MAKE_DEB_VERSION" \
-            gcc nasm mtools xorriso qemu-system-x86 ovmf "ovmf=$OVMF_DEB_VERSION"
+            gcc nasm mtools xorriso qemu-system-x86 "ovmf=$OVMF_DEB_VERSION"
       - name: Verify pinned toolchain version
         env:
           CLANG: clang-23
@@ -63,7 +63,7 @@ jobs:
             echo "Commit: $(git rev-parse HEAD)"
             echo "Runner: $(uname -a)"
             echo "Package versions:"
-            dpkg-query -W -f='${Package}=${Version}\n' clang-23 lld-23 llvm-23 binutils make gcc nasm mtools xorriso qemu-system-x86
+            dpkg-query -W -f='${Package}=${Version}\n' clang-23 lld-23 llvm-23 binutils make gcc nasm mtools xorriso qemu-system-x86 ovmf
             echo
             echo "=== Toolchain ==="
             bash tools/check-toolchain.sh
