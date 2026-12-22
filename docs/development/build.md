@@ -13,8 +13,7 @@ Il Makefile principale include configurazione e frammenti modulari:
 
 La toolchain LLVM/Clang + LLD è approvata. LLVM/Clang/LLD 23.1.8 è il
 pin ufficiale iniziale (ADR 0013), con versioni esatte dei pacchetti Ubuntu
-registrate in `toolchain/versions.mk`. L'immagine del runner hosted e lo
-snapshot del repository apt non sono immutabili; la CI registra le versioni installate.
+registrate in `toolchain/versions.mk`. Anche GCC, NASM, mtools, xorriso, QEMU e OVMF hanno versioni di pacchetto fissate. L'immagine del runner hosted e gli snapshot dei repository apt non sono immutabili; la CI registra le versioni effettivamente installate.
 
 ## Compilazione e verifiche
 
@@ -32,7 +31,10 @@ make qemu-test
 `make` costruisce il canary freestanding T1/T2 in `build/kernel.elf`.
 `make boot-kernel` costruisce il kernel M1 in `build/kernel-boot.elf`.
 `make boot-image` crea l'ISO standard. `make qemu-test` crea le ISO positive
-e negative, quindi esegue T3/T4.
+e negative, quindi esegue T3/T4 in BIOS e il boot positivo UEFI tramite OVMF.
+I test QEMU usano esplicitamente il modello CPU `qemu64`; il percorso UEFI
+individua il firmware OVMF nei nomi standard del pacchetto Ubuntu oppure usa
+il percorso fornito tramite `OVMF_CODE`.
 
 ## T1/T2
 
