@@ -7,6 +7,9 @@
 #include "drivers/framebuffer/framebuffer.h"
 #include "debug/serial.h"
 #include "panic.h"
+#if defined(RADISHOS_QEMU_TEST)
+#include "tests/kernel/test.h"
+#endif
 
 extern volatile uint64_t limine_base_revision[3];
 
@@ -17,14 +20,6 @@ static __attribute__((noreturn)) void halt_forever(void)
     }
 }
 
-#if defined(RADISHOS_QEMU_TEST)
-static __attribute__((noreturn)) void qemu_exit(uint32_t code)
-{
-    __asm__ volatile ("outl %0, %1" : : "a"(code), "Nd"((uint16_t)0xF4));
-    halt_forever();
-}
-#endif
-
 void kernel_main(void)
 {
     serial_init();
@@ -33,7 +28,7 @@ void kernel_main(void)
     if (limine_base_revision[2] != 0) {
         log_error("Limine base revision unsupported");
 #if defined(RADISHOS_QEMU_TEST)
-        qemu_exit(0x12);
+        kernel_test_fail(0x12);
 #else
         kernel_panic("Limine base revision unsupported");
 #endif
@@ -45,7 +40,7 @@ void kernel_main(void)
         kprint_u64((uint64_t)(-result));
         serial_write("\n");
 #if defined(RADISHOS_QEMU_TEST)
-        qemu_exit(0x12);
+        kernel_test_fail(0x12);
 #else
         kernel_panic("invalid boot information");
 #endif
@@ -54,7 +49,7 @@ void kernel_main(void)
     const boot_info_t *info = boot_info_get();
     if (info == 0) {
 #if defined(RADISHOS_QEMU_TEST)
-        qemu_exit(0x12);
+        kernel_test_fail(0x12);
 #else
         kernel_panic("boot information unavailable");
 #endif
@@ -89,18 +84,16 @@ void kernel_main(void)
 
     if (memory_map_count() == 0 || memory_map_get(0) == 0) {
 #if defined(RADISHOS_QEMU_TEST)
-        qemu_exit(0x12);
+        kernel_test_fail(0x12);
 #else
         kernel_panic("memory map empty");
 #endif
     }
 
 #if defined(RADISHOS_TEST_FORCE_FAILURE)
-    serial_write("RADISHOS:BOOT:FAIL:INJECTED\n");
-    qemu_exit(0x11);
+    kernel_test_fail_injected();
 #elif defined(RADISHOS_QEMU_TEST)
-    serial_write("RADISHOS:BOOT:PASS\n");
-    qemu_exit(0x10);
+    kernel_test_pass();
 #else
     serial_write("RADISHOS:BOOT:READY\n");
     halt_forever();
