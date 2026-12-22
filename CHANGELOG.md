@@ -4,6 +4,8 @@ Notable project changes are recorded here. Entries describe repository changes, 
 
 ## Unreleased
 
+- M1: aggiunti test kernel modulari, script di build/run/test, verifica BIOS e UEFI con OVMF; CI push e PR PASS sul commit `3ee032cc3c91d5ab05bbc20a5245db45d3461d3b`. La baseline CPU x86-64-v1 resta Proposed in ADR 0017.
+
 - Closed M0 foundation: accepted initial x86-64/Limine/higher-half contract, pinned LLVM/Clang/LLD 23.1.8, BSD-2-Clause license, formal T1/T2 gates, and green CI evidence.
 
 - Added M0 foundation, boot-contract, device-ownership, testing, and ADR documentation.
