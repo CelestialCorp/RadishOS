@@ -49,7 +49,7 @@ gate M0/M1 salvo modifica esplicita della roadmap.
 ## Allocazione
 | Test | Definizione | Gate | Stato |
 | --- | --- | --- | --- |
-| T1 | M0 | M0 obbligatorio | PASS sul commit bc11ae1425a7ff29264f210e23ea790892ec81ee; ripetere sul commit finale documentale |
+| T1 | M0 | M0 obbligatorio | PASS sul commit 2547abb42ff6c82c2ab382dac031478956bf659e (push 51023053912 e PR 51023061813) |
 | T2 | M0 | M0 obbligatorio | PASS sul commit bc11ae1425a7ff29264f210e23ea790892ec81ee; ripetere sul commit finale documentale |
 | T3 | M0/M1 | M1 | BIOS/QEMU PASS nel Blocco 4; regressione dopo Blocco 5 in verifica |
 | T4 | M0/M1 | M1 | PASS nel Blocco 4; regressione dopo Blocco 5 in verifica |
