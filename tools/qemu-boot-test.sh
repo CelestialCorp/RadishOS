@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 QEMU_BIN="${QEMU:-qemu-system-x86_64}"
 TIMEOUT_BIN="${TIMEOUT:-timeout}"
-QEMU_CPU="${QEMU_CPU:-qemu64,+x2apic}"
+QEMU_CPU="${QEMU_CPU:-qemu64}"
 BUILD_DIR="$ROOT_DIR/build"
 
 run_case() {

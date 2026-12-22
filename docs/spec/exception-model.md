@@ -17,7 +17,7 @@ The C frame contains saved general registers followed by vector, error code, RIP
 Unexpected exceptions are fatal and report vector, error code and RIP over serial. Breakpoint (vector 3) is permitted as a controlled diagnostic exception in T5. Page-fault diagnostics are included; page-table repair and demand paging belong to M3.
 
 ## External interrupts and controllers
-The legacy 8259 PIC is remapped to vectors 32–47 and left fully masked. The Local APIC is the primary timer controller and is enabled in x2APIC MSR mode after checking CPUID and IA32_APIC_BASE. This avoids dereferencing an APIC MMIO address before M3 supplies a general VMM mapping facility. PIT channel 2 is used only as a bounded polling calibration source. The local APIC periodic timer uses vector 64 and acknowledges each interrupt with x2APIC EOI. IOAPIC routing and SMP are out of M2.
+The legacy 8259 PIC is remapped to vectors 32–47 and left fully masked. The Local APIC is the primary timer controller. If x2APIC is supported it is enabled through guarded MSR access. Otherwise xAPIC MMIO is permitted only after validating the base-revision-0 HHDM region, canonical virtual address and present page-table mapping; no page tables are modified. PIT channel 2 is used only as a bounded polling calibration source. The local APIC periodic timer uses vector 64 and acknowledges each interrupt with the correct xAPIC MMIO or x2APIC MSR EOI. PIT channel 2 is used only as a bounded polling calibration source. The local APIC periodic timer uses vector 64 and acknowledges each interrupt with x2APIC EOI. IOAPIC routing and SMP are out of M2.
 
 ## Safety invariants
 - IF remains clear until the IDT, controller and timer are initialized.
