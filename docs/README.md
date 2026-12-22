@@ -4,6 +4,7 @@ Questa directory raccoglie specifiche, decisioni architetturali (ADR), roadmap e
 
 ## Specifiche presenti
 
+- [Principi di progettazione](spec/design-principles.md).
 - [Architettura — panoramica](spec/architecture.md).
 - [Confini kernel/user space](spec/kernel-boundaries.md).
 - [Requisiti CPU x86-64](spec/cpu-requirements.md).
