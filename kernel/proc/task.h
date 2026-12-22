@@ -9,6 +9,7 @@ typedef struct task {
     struct thread *threads;
     struct task *next;
     bool kernel_task;
+    bool destroying;
 } task_t;
 bool task_system_init(void);
 task_t *task_kernel(void);
