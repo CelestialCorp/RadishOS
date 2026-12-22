@@ -66,9 +66,10 @@ reclaimable del bootloader.
 
 ## Questioni M1 ancora aperte
 
+- Definire e testare il minimo modello CPU, le feature CPUID, NX e il QEMU CPU model normativo.
 - Versione e pacchetti host QEMU/xorriso/nasm/mtools: runner Ubuntu non immutabile.
 - Boot UEFI verificato con firmware QEMU.
-- Conferma indipendente delle interfacce e della struttura M1.
+- Review tecnica indipendente delle interfacce e della struttura M1.
 
 ## Evidenze Blocco 4
 
