@@ -32,7 +32,7 @@ Non usare stati intermedi come "Accepted in principle": registrare come Accepted
 | 0013 | [0013-toolchain.md](0013-toolchain.md) | Accepted | LLVM/Clang/LLD 23.1.8 pin ufficiale; pacchetti host e runner non immutabili. |
 | 0014 | [0014-posix-portability-v0.md](0014-posix-portability-v0.md) | Accepted | Profilo di portabilità v0 guidato dalle applicazioni; nessuna conformità generale. |
 | 0015 | [0015-review-process.md](0015-review-process.md) | Accepted | Tre esiti di review e protezione di main; configurazione osservata e limiti documentati. |
-| 0016 | [0016-project-license.md](0016-project-license.md) | Accepted | BSD-2-Clause implementata; copyright CelestialCorp (2026). |
+| 0016 | [0016-project-license.md](0016-project-license.md) | Accepted | BSD-2-Clause implementata; copyright CelestialCorp (2026). |\n| 0017 | [0017-cpu-baseline.md](0017-cpu-baseline.md) | Proposed | Baseline x86-64-v1 e modello QEMU qemu64 per M1; richiede approvazione del fondatore. |
 
 Gli ADR elencati sopra sono i file attualmente presenti. Il loro stato si applica soltanto al perimetro descritto in ciascun documento. Il tema 0009 (initrd uSTAR) resta pianificato per M5.
 
