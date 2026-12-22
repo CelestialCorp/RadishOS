@@ -63,5 +63,8 @@ $(BUILD_DIR)/kernel-negative.elf: $(BOOT_ASM_OBJECTS) $(BOOT_C_OBJECTS) $(BUILD_
 .PHONY: all verify boot-kernel verify-boot
 boot-kernel: $(BUILD_DIR)/kernel-boot.elf
 
-verify-boot: $(BUILD_DIR)/kernel-test.elf
-	READELF="$(READELF)" BUILD_DIR="$(BUILD_DIR)" bash tools/verify-boot-elf.sh $<
+# Verify every ELF that can be booted or packaged, not only the positive test.
+verify-boot: $(BUILD_DIR)/kernel-boot.elf $(BUILD_DIR)/kernel-test.elf $(BUILD_DIR)/kernel-negative.elf
+	@set -e; for elf in $^; do \
+		READELF="$(READELF)" OBJDUMP="$(OBJDUMP)" BUILD_DIR="$(BUILD_DIR)" bash tools/verify-boot-elf.sh "$elf"; \
+	done
