@@ -2,11 +2,6 @@
 
 #include "test.h"
 
-void kernel_test_exit(uint32_t code);
-void kernel_test_serial_pass(void);
-void kernel_test_serial_fail_injected(void);
-void kernel_test_serial_fail(void);
-
 KTEST_NORETURN void kernel_test_pass(void)
 {
     kernel_test_serial_pass();
