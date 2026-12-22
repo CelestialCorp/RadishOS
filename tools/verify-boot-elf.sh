@@ -29,8 +29,8 @@ if "$OBJDUMP_BIN" -d --no-show-raw-insn "$ELF" | awk '
         operands = line
         if (operands ~ /%?(xmm|ymm|zmm)[0-9]+/ ||
             operands ~ /%?mm[0-7]/ ||
-            operands ~ /(^|[^[:alnum:]_])%?st([0-7]|\\([0-7]\\))?([,[:space:]]|$)/ ||
-            mnemonic ~ /^(f(add|sub|mul|div|com|comp|ucom|ld|st|ist|save|restore|free|incstp|decstp|clex|wait|nstenv|nstsw|init|sqrt|sin|cos|ptan|patan|2xm1|yl2x|scale|prem|round|xtract|abs|chs|tst|bld|bst)|fn(init|clex|op|stcw|stsw|stenv|save)|wait|fxsave|fxrstor|xsave|xrstor|xgetbv|xsetbv|ldmxcsr|stmxcsr|emms|femms|vzeroupper|vzeroall|clts)/) {
+            mnemonic ~ /^f/ ||
+            mnemonic ~ /^(fxsave|fxrstor|xsave|xrstor|xgetbv|xsetbv|ldmxcsr|stmxcsr|emms|femms|vzeroupper|vzeroall|clts)/) {
             print "Forbidden FPU/SIMD instruction: " $0 > "/dev/stderr"
             bad = 1
         }
