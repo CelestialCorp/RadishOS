@@ -7,6 +7,24 @@ TIMEOUT_BIN="${TIMEOUT:-timeout}"
 QEMU_CPU="${QEMU_CPU:-qemu64}"
 BUILD_DIR="$ROOT_DIR/build"
 
+run_fatal_exception_case() {
+    local iso="$1" log="$BUILD_DIR/qemu-exception-negative.log" status=0
+    rm -f "$log"
+    set +e
+    "$TIMEOUT_BIN" --foreground 5s "$QEMU_BIN" \
+        -machine q35 -cpu "$QEMU_CPU" -m 256M -boot order=d -cdrom "$iso" \
+        -display none -monitor none -serial "file:$log" -no-reboot -no-shutdown
+    status=$?
+    set -e
+    if [[ "$status" -ne 124 ]]; then
+        echo "QEMU unexpected-UD2: expected panic/halt timeout 124, got $status" >&2
+        [[ -f "$log" ]] && cat "$log" >&2
+        return 1
+    fi
+    python3 "$ROOT_DIR/tools/test/serial-check.py" --log "$log" --expect "RADISHOS:M2:EXCEPTION:FATAL"
+    echo "QEMU unexpected-UD2: PASS (unarmed exception remained fatal)"
+}
+
 run_case() {
     local name="$1" iso="$2" expected_status="$3" expected_marker="$4"
     local log="$BUILD_DIR/qemu-$name.log" status=0
@@ -37,12 +55,14 @@ command -v "$QEMU_BIN" >/dev/null
 command -v "$TIMEOUT_BIN" >/dev/null
 test -f "$BUILD_DIR/radishos-test.iso"
 test -f "$BUILD_DIR/radishos-negative.iso"
+test -f "$BUILD_DIR/radishos-exception-negative.iso"
 run_case positive "$BUILD_DIR/radishos-test.iso" 33 "RADISHOS:BOOT:PASS"
 python3 "$ROOT_DIR/tools/test/serial-check.py" --log "$BUILD_DIR/qemu-positive.log" --expect "RADISHOS:M2:TABLES:PASS"
 python3 "$ROOT_DIR/tools/test/serial-check.py" --log "$BUILD_DIR/qemu-positive.log" --expect "RADISHOS:M2:T5:PASS"
 python3 "$ROOT_DIR/tools/test/serial-check.py" --log "$BUILD_DIR/qemu-positive.log" --expect "RADISHOS:M2:UD2:PASS"
 python3 "$ROOT_DIR/tools/test/serial-check.py" --log "$BUILD_DIR/qemu-positive.log" --expect "RADISHOS:M2:TIMER:PASS"
 run_case negative "$BUILD_DIR/radishos-negative.iso" 35 "RADISHOS:BOOT:FAIL:INJECTED"
+run_fatal_exception_case "$BUILD_DIR/radishos-exception-negative.iso"
 
 if [[ -z "${OVMF_CODE:-}" && -z "${OVMF_VARS:-}" ]]; then
     for firmware_dir in /usr/share/OVMF /usr/share/edk2/ovmf; do

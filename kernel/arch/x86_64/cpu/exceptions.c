@@ -36,6 +36,7 @@ void x86_exception_dispatch(x86_interrupt_frame_t *frame)
         log_info("M2 controlled invalid-opcode exception handled");
         return;
     }
+    log_error("RADISHOS:M2:EXCEPTION:FATAL");
     log_error("Unhandled CPU exception vector");
     kprint_u64(frame->vector);
     log_write(" error="); kprint_hex(frame->error_code);

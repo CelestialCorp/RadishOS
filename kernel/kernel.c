@@ -109,9 +109,12 @@ void kernel_main(void)
 #endif
     }
     log_info("M2 GDT/TSS/IDT verified; legacy PIC remapped and masked");
-    serial_write("RADISHOS:M2:TABLES:PASS\\n");
+    serial_write("RADISHOS:M2:TABLES:PASS\n");
 
-#if defined(RADISHOS_TEST_FORCE_FAILURE)
+#if defined(RADISHOS_TEST_UNEXPECTED_UD2)
+    __asm__ volatile ("ud2");
+    kernel_test_fail(0x18);
+#elif defined(RADISHOS_TEST_FORCE_FAILURE)
     kernel_test_fail_injected();
 #elif defined(RADISHOS_QEMU_TEST)
     x86_exception_test_arm();

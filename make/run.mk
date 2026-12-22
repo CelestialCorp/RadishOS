@@ -10,5 +10,8 @@ $(BUILD_DIR)/radishos-test.iso: $(BUILD_DIR)/kernel-test.elf boot/limine/limine.
 $(BUILD_DIR)/radishos-negative.iso: $(BUILD_DIR)/kernel-negative.elf boot/limine/limine.conf tools/build-boot-image.sh toolchain/versions.mk
 	CLANG="$(CLANG)" LLD="$(LLD)" bash tools/build-boot-image.sh $< $@
 
-qemu-test: verify-boot $(BUILD_DIR)/radishos-test.iso $(BUILD_DIR)/radishos-negative.iso
+$(BUILD_DIR)/radishos-exception-negative.iso: $(BUILD_DIR)/kernel-exception-negative.elf boot/limine/limine.conf tools/build-boot-image.sh toolchain/versions.mk
+	CLANG="$(CLANG)" LLD="$(LLD)" bash tools/build-boot-image.sh $< $@
+
+qemu-test: verify-boot $(BUILD_DIR)/radishos-test.iso $(BUILD_DIR)/radishos-negative.iso $(BUILD_DIR)/radishos-exception-negative.iso
 	QEMU="$(QEMU)" bash tools/qemu-boot-test.sh

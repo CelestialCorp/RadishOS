@@ -62,6 +62,10 @@ $(BUILD_DIR)/m1/kernel/kernel-negative.o: kernel/kernel.c | $(BUILD_DIR)
 	@mkdir -p $(dir $@)
 	$(CLANG) $(BOOT_CFLAGS) -DRADISHOS_QEMU_TEST=1 -DRADISHOS_TEST_FORCE_FAILURE=1 -c $< -o $@
 
+$(BUILD_DIR)/m1/kernel/kernel-exception-negative.o: kernel/kernel.c | $(BUILD_DIR)
+	@mkdir -p $(dir $@)
+	$(CLANG) $(BOOT_CFLAGS) -DRADISHOS_QEMU_TEST=1 -DRADISHOS_TEST_UNEXPECTED_UD2=1 -c $< -o $@
+
 $(BUILD_DIR)/kernel-boot.elf: $(BOOT_ASM_OBJECTS) $(BOOT_C_OBJECTS) $(BUILD_DIR)/m1/kernel/kernel.o boot/linker/limine-kernel.ld
 	$(LLD) $(BOOT_LDFLAGS) -o $@ $(BOOT_ASM_OBJECTS) $(BOOT_C_OBJECTS) $(BUILD_DIR)/m1/kernel/kernel.o
 
@@ -71,10 +75,13 @@ $(BUILD_DIR)/kernel-test.elf: $(BOOT_ASM_OBJECTS) $(BOOT_C_OBJECTS) $(BOOT_TEST_
 $(BUILD_DIR)/kernel-negative.elf: $(BOOT_ASM_OBJECTS) $(BOOT_C_OBJECTS) $(BOOT_TEST_C_OBJECTS) $(BUILD_DIR)/m1/kernel/kernel-negative.o boot/linker/limine-kernel.ld
 	$(LLD) $(BOOT_LDFLAGS) -o $@ $(BOOT_ASM_OBJECTS) $(BOOT_C_OBJECTS) $(BOOT_TEST_C_OBJECTS) $(BUILD_DIR)/m1/kernel/kernel-negative.o
 
+$(BUILD_DIR)/kernel-exception-negative.elf: $(BOOT_ASM_OBJECTS) $(BOOT_C_OBJECTS) $(BOOT_TEST_C_OBJECTS) $(BUILD_DIR)/m1/kernel/kernel-exception-negative.o boot/linker/limine-kernel.ld
+	$(LLD) $(BOOT_LDFLAGS) -o $@ $(BOOT_ASM_OBJECTS) $(BOOT_C_OBJECTS) $(BOOT_TEST_C_OBJECTS) $(BUILD_DIR)/m1/kernel/kernel-exception-negative.o
+
 .PHONY: all verify boot-kernel verify-boot
 boot-kernel: $(BUILD_DIR)/kernel-boot.elf
 
-verify-boot: $(BUILD_DIR)/kernel-boot.elf $(BUILD_DIR)/kernel-test.elf $(BUILD_DIR)/kernel-negative.elf
+verify-boot: $(BUILD_DIR)/kernel-boot.elf $(BUILD_DIR)/kernel-test.elf $(BUILD_DIR)/kernel-negative.elf $(BUILD_DIR)/kernel-exception-negative.elf
 	@set -e; for elf in $^; do \
 		READELF="$(READELF)" OBJDUMP="$(OBJDUMP)" BUILD_DIR="$(BUILD_DIR)" bash tools/verify-boot-elf.sh "$$elf"; \
 	done

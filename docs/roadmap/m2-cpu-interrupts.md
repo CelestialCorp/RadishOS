@@ -20,7 +20,7 @@
 2. All 256 IDT entries present and selectors valid; SIDT readback passes.
 3. Exception stubs normalize CPU error-code and no-error-code vectors.
 4. T5 executes `int3`, validates the saved frame and resumes.
-5. Controlled `ud2` reaches vector 6, validates the frame, advances RIP by two bytes and resumes; unexpected #UD remains fatal.
+5. Controlled `ud2` reaches vector 6, validates the frame, advances RIP by two bytes and resumes; an unarmed #UD is tested separately and must remain fatal.
 6. PIC offsets are 0x20/0x28 and all IRQ lines remain masked by default; mask readback passes.
 7. APIC capability and IA32_APIC_BASE checked; xAPIC memory-map overlaps must be reserved and the single UC HHDM MMIO mapping must be installed and verified.
 8. PIT channel-2 calibration succeeds and periodic Local APIC timer delivers at least three ticks with EOI.

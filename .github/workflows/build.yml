@@ -135,8 +135,11 @@ jobs:
             build/kernel-boot.elf
             build/kernel-test.elf
             build/kernel-negative.elf
+            build/kernel-exception-negative.elf
             build/radishos-test.iso
             build/radishos-negative.iso
+            build/radishos-exception-negative.iso
+            build/qemu-exception-negative.log
             build/qemu-positive.log
             build/qemu-negative.log
             build/qemu-uefi-positive.log
