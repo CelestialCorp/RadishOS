@@ -93,7 +93,8 @@ void kernel_scheduler_test_run(void)
     if(task==0 || task->address_space!=(void *)&protected_counter)
         kernel_test_fail(0x4eu);
     thread_t *task_thread=thread_create(task,task_worker,0);
-    if(task_thread==0 || task_destroy(task) || !thread_start(task_thread))
+    if(task_thread==0 || task_destroy(task) || thread_destroy(task_thread) ||
+       !thread_start(task_thread) || thread_start(task_thread))
         kernel_test_fail(0x4fu);
     while(task_worker_done==0)scheduler_yield();
     if(task_thread->state!=THREAD_TERMINATED || !thread_destroy(task_thread) ||
