@@ -33,11 +33,13 @@ Non usare stati intermedi come "Accepted in principle": registrare come Accepted
 | 0014 | [0014-posix-portability-v0.md](0014-posix-portability-v0.md) | Accepted | Profilo di portabilità v0 guidato dalle applicazioni; nessuna conformità generale. |
 | 0015 | [0015-review-process.md](0015-review-process.md) | Accepted | Tre esiti di review e protezione di main; configurazione osservata e limiti documentati. |
 | 0016 | [0016-project-license.md](0016-project-license.md) | Accepted | BSD-2-Clause implementata; copyright CelestialCorp (2026). |
-| 0017 | [0017-cpu-baseline.md](0017-cpu-baseline.md) | Proposed | Baseline x86-64-v1 e modello QEMU qemu64 per M1; richiede approvazione del fondatore. |
+| 0017 | [0017-cpu-baseline.md](0017-cpu-baseline.md) | Accepted | Baseline minima x86-64-v1, paging a quattro livelli, NX facoltativo in M1 e modello QEMU qemu64. |
 
 Gli ADR elencati sopra sono i file attualmente presenti. Il loro stato si applica soltanto al perimetro descritto in ciascun documento. Il tema 0009 (initrd uSTAR) resta pianificato per M5.
 
 ## Decisioni approvate dal fondatore
+
+| CPU M1 | x86-64-v1, paging a quattro livelli, nessun uso FPU/SIMD nel kernel M1, NX facoltativo e QEMU `qemu64` (ADR 0017). | Non certifica hardware fisico; feature successive restano fuori da M1. |
 
 | Tema | Decisione approvata | Limite |
 | --- | --- | --- |
