@@ -77,7 +77,11 @@ static bool get_or_create_table(volatile uint64_t *parent,unsigned int index,
     uint64_t entry=parent[index];
     if ((entry&PTE_PRESENT)!=0) {
         if ((entry&PTE_LARGE)!=0 || (entry&PTE_WRITE)==0 ||
-            (entry&PTE_USER)!=0) return false;
+            (entry&PTE_USER)!=0) {
+            log_error("APIC: page-table parent permissions rejected");
+            kprint_hex(entry); serial_write("\\n");
+            return false;
+        }
         *child=(volatile uint64_t *)(uintptr_t)(hhdm+(entry&PAGE_ADDRESS_MASK));
         return true;
     }
@@ -128,15 +132,22 @@ static bool map_apic_mmio(uint64_t physical,uint64_t hhdm)
         uint64_t large_base=physical&LARGE_PAGE_ADDRESS_MASK;
         if ((pde&LARGE_PAGE_ADDRESS_MASK)!=large_base ||
             (pde&PTE_WRITE)==0 || (pde&PTE_USER)!=0 ||
-            !apic_region_range_is_safe(large_base,0x200000u))
+            !apic_region_range_is_safe(large_base,0x200000u)) {
+            log_error("APIC: existing large-page permissions or range rejected");
+            kprint_hex(pde); serial_write("\\n");
             return false;
+        }
         pd[pd_index]=pde|APIC_MAP_CACHE_FLAGS;
     } else {
         if (!get_or_create_table(pd,pd_index,apic_pt,hhdm,&pt)) return false;
         uint64_t pte=pt[pt_index];
         if ((pte&PTE_PRESENT)!=0) {
             if ((pte&PAGE_ADDRESS_MASK)!=(physical&PAGE_ADDRESS_MASK) ||
-                (pte&PTE_WRITE)==0 || (pte&PTE_USER)!=0) return false;
+                (pte&PTE_WRITE)==0 || (pte&PTE_USER)!=0) {
+                log_error("APIC: existing MMIO leaf permissions rejected");
+                kprint_hex(pte); serial_write("\\n");
+                return false;
+            }
             pt[pt_index]=pte|APIC_MAP_CACHE_FLAGS;
         } else {
             pt[pt_index]=(physical&PAGE_ADDRESS_MASK)|PTE_PRESENT|PTE_WRITE|
