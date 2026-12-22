@@ -1,6 +1,6 @@
 # ADR 0003 — Stile dell'architettura kernel
 
-- **Stato:** Open.
+- **Stato:** Deferred fino alla progettazione user-space M5.
 - **Milestone:** M0 (principi); M2–M6 (decisioni implementative).
 - **Autorità:** nessuna scelta approvata.
 
@@ -10,7 +10,7 @@ La struttura prevista contiene un kernel con sottosistemi architetturali e aree 
 
 ## Decisione
 
-Nessuna decisione sul modello monolitico, microkernel o ibrido è registrata da questo ADR.
+La scelta tra modello monolitico, microkernel o ibrido è rinviata alla progettazione dei confini user-space e dei servizi prima di M5. M0/M1/M2/M3 non devono introdurre API irreversibili che presuppongono una di queste alternative.
 
 ## Alternative da valutare
 
@@ -24,4 +24,4 @@ Valutare isolamento effettivo, complessità, prestazioni IPC, affidabilità dei 
 
 ## Conseguenze
 
-La collocazione generale dei driver resta Deferred in ADR 0006. Le specifiche di confine descrivono responsabilità concettuali, non una decisione definitiva.
+La collocazione generale dei driver resta Deferred in ADR 0006. Le specifiche di confine descrivono responsabilità concettuali, non una decisione definitiva. La decisione architetturale deve essere riaperta prima di M5.
