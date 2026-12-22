@@ -76,10 +76,10 @@ static bool get_or_create_table(volatile uint64_t *parent,unsigned int index,
 {
     uint64_t entry=parent[index];
     if ((entry&PTE_PRESENT)!=0) {
-        if ((entry&PTE_LARGE)!=0 || (entry&PTE_WRITE)==0 ||
-            (entry&PTE_USER)!=0) {
+        /* Parent U/S may be set; the leaf entry still enforces supervisor-only access. */
+        if ((entry&PTE_LARGE)!=0 || (entry&PTE_WRITE)==0) {
             log_error("APIC: page-table parent permissions rejected");
-            kprint_hex(entry); serial_write("\\n");
+            kprint_hex(entry); serial_write("\n");
             return false;
         }
         *child=(volatile uint64_t *)(uintptr_t)(hhdm+(entry&PAGE_ADDRESS_MASK));
@@ -134,7 +134,7 @@ static bool map_apic_mmio(uint64_t physical,uint64_t hhdm)
             (pde&PTE_WRITE)==0 || (pde&PTE_USER)!=0 ||
             !apic_region_range_is_safe(large_base,0x200000u)) {
             log_error("APIC: existing large-page permissions or range rejected");
-            kprint_hex(pde); serial_write("\\n");
+            kprint_hex(pde); serial_write("\n");
             return false;
         }
         pd[pd_index]=pde|APIC_MAP_CACHE_FLAGS;
@@ -145,7 +145,7 @@ static bool map_apic_mmio(uint64_t physical,uint64_t hhdm)
             if ((pte&PAGE_ADDRESS_MASK)!=(physical&PAGE_ADDRESS_MASK) ||
                 (pte&PTE_WRITE)==0 || (pte&PTE_USER)!=0) {
                 log_error("APIC: existing MMIO leaf permissions rejected");
-                kprint_hex(pte); serial_write("\\n");
+                kprint_hex(pte); serial_write("\n");
                 return false;
             }
             pt[pt_index]=pte|APIC_MAP_CACHE_FLAGS;
@@ -199,14 +199,14 @@ bool x86_apic_init(void)
     if (info==0) { log_error("APIC: boot information unavailable"); return false; }
     if (!apic_region_range_is_safe(physical,4096u)) {
         log_error("APIC: MMIO page not classified as reserved in memory map");
-        kprint_hex(physical); serial_write("\\n");
+        kprint_hex(physical); serial_write("\n");
         for (size_t i=0;i<memory_map_count();++i) {
             const memory_region_t *region=memory_map_get(i);
             if (region==0) continue;
             if (physical>=region->base && physical-region->base<region->length) {
                 log_error("APIC: covering memory map entry base/length/type");
                 kprint_hex(region->base); serial_write(" "); kprint_hex(region->length);
-                serial_write(" "); kprint_u64((uint64_t)region->type); serial_write("\\n");
+                serial_write(" "); kprint_u64((uint64_t)region->type); serial_write("\n");
             }
         }
         return false;
@@ -216,7 +216,7 @@ bool x86_apic_init(void)
     if (!canonical_hhdm_pointer(virtual_address)) { log_error("APIC: HHDM address is not canonical"); return false; }
     if (!map_apic_mmio(physical,info->hhdm_offset)) {
         log_error("APIC: safe UC MMIO mapping failed");
-        kprint_hex(virtual_address); serial_write("\\n");
+        kprint_hex(virtual_address); serial_write("\n");
         return false;
     }
     mmio=(volatile uint32_t *)(uintptr_t)virtual_address;
