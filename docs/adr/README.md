@@ -52,7 +52,6 @@ Gli ADR elencati sopra sono i file attualmente presenti. Il loro stato si applic
 | ID pianificato | Tema | Nota |
 | --- | --- | --- |
 | 0009 | Initrd uSTAR | Tema previsto per M5. |
-| 0012 | Sintassi assembly NASM/GAS | Scelta prevista per M1.
 
 ## Regole di modifica
 
