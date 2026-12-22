@@ -55,3 +55,11 @@ Il fondatore ha approvato x86-64-v1, QEMU `qemu64` e NX facoltativo per M1 il 20
 - ADR 0007 — protocollo Limine e revisione fissata.
 - ADR 0017 — proposta CPU M1, stato Proposed.
 - Limine Boot Protocol, commit immutabile `877c2d4c50e170575f8b8e7fbf7b8fa89b1dc157`, sezioni ABI x86-64, memory layout e machine state.
+
+## Estensione M2 — rilevamento CPU e interrupt controller
+
+M2 rileva tramite CPUID il vendor, il brand, family/model/stepping, le larghezze degli indirizzi e le feature MSR, APIC, x2APIC, TSC, PAT, NX, long mode e le feature FPU/SIMD come informazioni. Il kernel richiede MSR, APIC e long mode prima di inizializzare le strutture M2; non abilita né usa FPU/SIMD.
+
+Il percorso QEMU normativo resta qemu64. Questo profilo esercita il fallback xAPIC: il kernel verifica IA32_APIC_BASE, installa un mapping MMIO uncacheable ristretto e verifica il registro SVR. Il percorso x2APIC è condizionale alla feature CPUID e verifica i registri MSR di base/SVR; non è esposto dal profilo QEMU qemu64 usato nella CI.
+
+La calibrazione PIT e il timer periodico Local APIC sono verificati in BIOS e UEFI/OVMF. La CI non certifica configurazioni CPU fisiche né tutti i modelli di APIC.

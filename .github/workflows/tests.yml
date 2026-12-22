@@ -65,6 +65,15 @@ jobs:
           make clean
           mkdir -p build
           make qemu-test 2>&1 | tee build/m2-test-evidence.txt
+      - name: Smoke-test the QEMU GDB remote stub
+        shell: bash
+        env:
+          CLANG: clang-23
+          LLD: ld.lld-23
+          READELF: readelf
+          OBJDUMP: objdump
+          QEMU: qemu-system-x86_64
+        run: bash tools/debug-smoke-test.sh
       - name: Upload M2 evidence
         if: always()
         uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08
@@ -82,5 +91,6 @@ jobs:
             build/qemu-negative.log
             build/qemu-exception-negative.log
             build/qemu-uefi-positive.log
+            build/qemu-debug-smoke.log
           if-no-files-found: warn
           retention-days: 30

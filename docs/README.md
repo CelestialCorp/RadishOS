@@ -8,8 +8,9 @@ Questa directory raccoglie specifiche, decisioni architetturali (ADR), roadmap e
 - [Architettura — panoramica](spec/architecture.md).
 - [Confini kernel/user space](spec/kernel-boundaries.md).
 - [Requisiti CPU x86-64](spec/cpu-requirements.md).
+- [Eccezioni e interrupt M2](spec/exception-model.md).
 - [Layout degli indirizzi virtuali](spec/memory-layout.md) — decisione iniziale accettata in ADR 0008.
-- [Processo di boot](spec/boot-process.md) — contratto approvato per il primo percorso M1.
+- [Processo di boot](spec/boot-process.md).
 - [Ownership dei dispositivi](spec/device-ownership.md).
 - [Gestione degli errori](spec/error-handling.md).
 - [Profilo di portabilità POSIX v0](spec/posix-portability-v0.md).
@@ -20,15 +21,16 @@ Questa directory raccoglie specifiche, decisioni architetturali (ADR), roadmap e
 - [Indice ADR](adr/README.md).
 - [Roadmap M0](roadmap/m0-foundation.md).
 - [Roadmap M1 — build e primo boot](roadmap/m1-boot.md).
-- [ADR 0001–0008, 0010–0017](adr/README.md) — registro decisioni, con stati Proposed/Open/Deferred/Accepted espliciti.
-- [ADR 0007 — Limine](adr/0007-bootloader-limine.md) — decisione accettata.
+- [Roadmap M2 — CPU e interrupt](roadmap/m2-cpu-interrupts.md).
+- [ADR 0001–0008, 0010–0017](adr/README.md).
 
 ## Guide disponibili
 
 - [Convenzioni di codice](development/coding-style.md).
 - [Build del kernel](development/build.md).
 - [Build e avvio QEMU](development/run-qemu.md).
-- [Test M1](development/testing.md).
+- [Debug QEMU/GDB](development/debugging.md).
+- [Test M1/M2](development/testing.md).
 - [Toolchain](../toolchain/README.md).
 - [Responsabilità del kernel](../kernel/README.md).
 - [Boot info e memory map](../kernel/boot/README.md).
@@ -37,9 +39,6 @@ Questa directory raccoglie specifiche, decisioni architetturali (ADR), roadmap e
 
 ## Sezioni future
 
-Le directory e i documenti `user/` e `release/`, insieme alle specifiche
-relative a memoria dinamica, processi, IPC, capability, servizi, filesystem
-e aggiornamenti, saranno completati nelle milestone indicate dalla roadmap.
+Le directory e i documenti relativi a memoria dinamica, processi, IPC, capability, servizi, filesystem e aggiornamenti saranno completati nelle milestone indicate dalla roadmap.
 
-Le decisioni non approvate devono restare proposte, rinviate o aperte; un
-documento pianificato non costituisce di per sé un'ADR approvata.
+Le decisioni non approvate devono restare proposte, rinviate o aperte; un documento pianificato non costituisce di per sé un'ADR approvata.

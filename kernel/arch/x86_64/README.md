@@ -1,16 +1,14 @@
 # x86-64 Architecture Layer
 
-**Status:** planned M0 documentation boundary; implementation begins in later milestones.
+**Status: M1 and M2 bootstrap architecture implemented and verified in QEMU/OVMF.** This does not certify physical hardware.
 
-This directory is reserved for x86-64-specific mechanisms. Architecture-independent kernel policy should remain outside this tree where practical.
+This directory owns x86-64-specific mechanisms. Architecture-independent kernel policy should remain outside this tree where practical.
 
-Planned ownership by milestone:
-- **M1:** boot entry and the minimum CPU state contract needed for the Limine handoff.
-- **M2:** GDT, TSS, IDT, exception handling, interrupt stubs/dispatch, and architectural timer foundations.
-- **M3:** paging and TLB mechanisms.
-- **M4:** context switching, FPU/SSE state, per-CPU state, and scheduler integration.
-- **M5:** syscall entry and user-mode transition.
+Implemented:
+- **M1:** Limine entry contract, higher-half kernel entry and bootstrap CPU assumptions.
+- **M2:** CPU feature report, guarded MSR access, GDT, 64-bit TSS/IST, 256-entry IDT, normalized exception/interrupt stubs and dispatcher, legacy PIC masking, Local APIC timer, and QEMU/GDB debug path.
+- **M3:** paging/TLB and general virtual/physical memory management remain planned.
 
-These are roadmap allocations, not evidence that the files or features already exist. Do not introduce architecture-specific behavior without documenting CPU prerequisites and failure handling.
+M2 keeps the x86-64-v1 code-generation baseline. The QEMU qemu64 profile exercises the xAPIC path; x2APIC remains conditional on CPU support. The M2 APIC mapping is a single uncacheable device-page mapping, not a general VMM.
 
-The minimum supported CPU feature set, paging contract, and QEMU CPU model remain open in [the CPU requirements specification](../../../docs/spec/cpu-requirements.md).
+See [the M2 exception and interrupt contract](../../../docs/spec/exception-model.md), [M2 roadmap and evidence](../../../docs/roadmap/m2-cpu-interrupts.md), and [CPU requirements](../../../docs/spec/cpu-requirements.md).

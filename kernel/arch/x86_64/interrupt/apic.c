@@ -154,8 +154,16 @@ bool x86_apic_init(void)
     if (!x86_rdmsr(IA32_APIC_BASE,&base)) { log_error("APIC: IA32_APIC_BASE read failed"); return false; }
     if ((features.ecx&CPUID_X2APIC)!=0) {
         base|=APIC_BASE_ENABLE|APIC_BASE_X2;
-        if (!write_msr(IA32_APIC_BASE,base) || !write_msr(0x80fu,0x1ffu))
+        uint64_t base_readback=0,svr_readback=0;
+        if (!write_msr(IA32_APIC_BASE,base) || !write_msr(0x80fu,0x1ffu) ||
+            !x86_rdmsr(IA32_APIC_BASE,&base_readback) ||
+            !x86_rdmsr(0x80fu,&svr_readback) ||
+            (base_readback&(APIC_BASE_ENABLE|APIC_BASE_X2))!=
+                (APIC_BASE_ENABLE|APIC_BASE_X2) ||
+            (svr_readback&0x1ffu)!=0x1ffu) {
+            log_error("APIC: x2APIC MSR readback verification failed");
             return false;
+        }
         x2_mode=true;
         enabled=true;
         return true;
@@ -165,7 +173,13 @@ bool x86_apic_init(void)
     if ((base&APIC_BASE_X2)!=0) { log_error("APIC: x2APIC already enabled but unavailable in CPUID"); return false; }
     base=(base|APIC_BASE_ENABLE)&~APIC_BASE_X2;
     if (!write_msr(IA32_APIC_BASE,base)) { log_error("APIC: enabling xAPIC failed"); return false; }
-    uint64_t physical=base&APIC_BASE_ADDRESS;
+    uint64_t base_readback=0;
+    if (!x86_rdmsr(IA32_APIC_BASE,&base_readback) ||
+        (base_readback&APIC_BASE_ENABLE)==0 || (base_readback&APIC_BASE_X2)!=0) {
+        log_error("APIC: xAPIC base MSR readback verification failed");
+        return false;
+    }
+    uint64_t physical=base_readback&APIC_BASE_ADDRESS;
     const boot_info_t *info=boot_info_get();
     if (info==0) { log_error("APIC: boot information unavailable"); return false; }
     if (!apic_region_range_is_safe(physical,4096u)) {
@@ -193,6 +207,11 @@ bool x86_apic_init(void)
     mmio=(volatile uint32_t *)(uintptr_t)virtual_address;
     if (mmio[APIC_SVR/4u]==0xffffffffu) { log_error("APIC: MMIO read returned all ones"); mmio=0; return false; }
     mmio[APIC_SVR/4u]=0x1ffu;
+    if ((mmio[APIC_SVR/4u]&0x1ffu)!=0x1ffu) {
+        log_error("APIC: xAPIC spurious-vector register readback failed");
+        mmio=0;
+        return false;
+    }
     x2_mode=false;
     enabled=true;
     return true;

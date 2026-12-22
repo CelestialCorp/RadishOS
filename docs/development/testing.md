@@ -1,26 +1,44 @@
-# Test M1
+# Test M1 e M2
 
 ## Verifiche automatizzate
 
-```sh
-make verify
-make verify-negative
-make boot-kernel verify-boot
-make test-libk
-make qemu-test
-```
+    make verify
+    make verify-negative
+    make boot-kernel verify-boot
+    make test-libk
+    make qemu-test
 
 - T1 controlla il canary freestanding e il suo entry point.
 - T2 confronta due build pulite del canary.
-- T3 avvia l'immagine M1 in QEMU e controlla il marker seriale sia in BIOS sia in UEFI/OVMF; il modello CPU è esplicitamente `qemu64`.
-- T4 verifica in BIOS che l'harness riconosca l'errore intenzionale del kernel test; non è un test di rifiuto di immagini malformate da parte di Limine.
-- `test-libk` compila ed esegue test host isolati delle primitive stringa, memoria e formattazione intera.
+- T3 avvia l'immagine in QEMU e controlla il marker seriale sia in BIOS sia in UEFI/OVMF; il modello CPU è qemu64.
+- T4 verifica che l'harness riconosca l'errore intenzionale del kernel test.
+- I test host coprono le primitive stringa, memoria e formattazione.
 
-T5 non è implementato in M1: dipende da IDT/eccezioni in M2.
+## Gate M2
 
+make qemu-test compila e verifica i kernel M2 e avvia i seguenti casi:
 
-## Evidenza UEFI e correzione runner — 22 dicembre 2026
+- CPU info: vendor, brand, family/model/stepping, larghezze indirizzi e feature obbligatorie.
+- GDT/TSS/IDT: SGDT/SIDT/STR, selettori, descrittore TSS, stack IST e gate IDT.
+- PIC legacy: offset 0x20/0x28 e maschere tutte disabilitate.
+- T5: int3 controllato, frame verificato e ripresa.
+- #UD controllato: ud2 armato, frame verificato, RIP avanzato di due byte e ripresa.
+- #UD non armato: panic fatale verificato tramite marker seriale e timeout guest atteso.
+- Local APIC: mapping xAPIC UC, PIT channel-2 calibration, timer periodico, almeno tre tick e EOI.
+- BIOS e UEFI/OVMF: tutti i marker M2 positivi devono comparire in entrambi i log.
 
-Le run 51026485206 e 51026496341 sul commit `086bc0bcf029283f4f2da94c022e2ad666db39b2` hanno confermato T3/T4 BIOS PASS, ma UEFI FAIL prima del boot: il percorso `/usr/share/OVMF/OVMF_CODE.fd` non esisteva nel runner.
+Il workflow dedicato [.github/workflows/tests.yml](../../.github/workflows/tests.yml) ripete i test M2 su push e pull request e carica gli artefatti.
 
-Lo script è stato corretto per usare la coppia OVMF `OVMF_CODE_4M.fd`/`OVMF_VARS_4M.fd`, con copia scrivibile delle variabili. I pacchetti OVMF e host sono fissati in `toolchain/versions.mk`. La verifica successiva sul commit `3ee032cc3c91d5ab05bbc20a5245db45d3461d3b` ha superato sia push run `51031023831` sia PR run `51031038875`: T1/T2, verifiche ELF, test host, T3/T4 BIOS e T3 UEFI PASS. L'artefatto CI ID `17535572541` contiene i log seriali e l'evidenza firmware.
+## Debug GDB
+
+    make debug
+
+QEMU si ferma prima della prima istruzione e apre il remote stub GDB sulla porta 1234. Per verificare che il listener si avvii:
+
+    bash tools/debug-smoke-test.sh
+
+Il test smoke apre la porta in locale e termina QEMU; non sostituisce una sessione interattiva GDB.
+
+## Evidenze
+
+La roadmap [M2 CPU e interrupt](../roadmap/m2-cpu-interrupts.md) contiene i run ID, i digest degli artefatti e i marker verificati. I test QEMU/OVMF certificano soltanto i modelli emulati, non hardware fisico.

@@ -30,6 +30,7 @@ static __attribute__((noreturn)) void halt_forever(void)
 
 void kernel_main(void)
 {
+    __asm__ volatile ("cli; cld" ::: "memory");
     serial_init();
     log_info("RadishOS M2 kernel entry");
 

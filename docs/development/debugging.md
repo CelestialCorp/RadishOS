@@ -28,3 +28,7 @@ In another terminal, from the repository root:
 Use the ELF with symbols from the exact same build as the running guest.
 Do not expose the GDB port on an untrusted network. The default QEMU remote
 stub is intended for local development.
+
+## Smoke test
+
+Run bash tools/debug-smoke-test.sh to verify that the QEMU debug target starts and opens its local GDB remote listener on port 1234. The smoke test closes the paused QEMU instance after checking the listener; it does not replace an interactive GDB session.
