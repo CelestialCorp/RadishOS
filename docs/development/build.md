@@ -11,8 +11,10 @@ Il Makefile principale include configurazione e frammenti modulari:
 - `make/run.mk`: generazione ISO e avvio QEMU.
 - `make/test.mk`: test negativi, riproducibilità e test host libk.
 
-La toolchain LLVM/Clang + LLD è la famiglia approvata; 23.1.8 rimane una
-versione candidata, non il pin ufficiale approvato.
+La toolchain LLVM/Clang + LLD è approvata. LLVM/Clang/LLD 23.1.8 è il
+pin ufficiale iniziale (ADR 0013), con versioni esatte dei pacchetti Ubuntu
+registrate in `toolchain/versions.mk`. L'immagine del runner hosted e lo
+snapshot del repository apt non sono immutabili; la CI registra le versioni installate.
 
 ## Compilazione e verifiche
 
