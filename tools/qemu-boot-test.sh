@@ -50,32 +50,40 @@ test -f "$BUILD_DIR/radishos-negative.iso"
 run_case positive "$BUILD_DIR/radishos-test.iso" 33 "RADISHOS:BOOT:PASS"
 run_case negative "$BUILD_DIR/radishos-negative.iso" 35 "RADISHOS:BOOT:FAIL:INJECTED"
 
-# Exercise the UEFI path separately from the BIOS path. Ubuntu's ovmf package
-# provides the firmware image; fail closed if the expected firmware is absent.
-# Ubuntu's OVMF package uses versioned firmware filenames on some releases
-# (for example OVMF_CODE_4M.fd). Prefer an explicit override, then known paths,
-# then a bounded discovery under the standard firmware directories.
+# Exercise UEFI with a matching CODE image and writable VARS copy.
+# Ubuntu 24.04 ships the 4 MiB pair; older layouts are accepted as fallback.
 if [[ -z "${OVMF_CODE:-}" ]]; then
     for candidate in \
-        /usr/share/OVMF/OVMF_CODE.fd \
         /usr/share/OVMF/OVMF_CODE_4M.fd \
-        /usr/share/edk2/ovmf/OVMF_CODE.fd \
-        /usr/share/edk2/ovmf/OVMF_CODE_4M.fd; do
+        /usr/share/OVMF/OVMF_CODE.fd \
+        /usr/share/edk2/ovmf/OVMF_CODE_4M.fd \
+        /usr/share/edk2/ovmf/OVMF_CODE.fd; do
         if [[ -f "$candidate" ]]; then
             OVMF_CODE="$candidate"
             break
         fi
     done
 fi
-if [[ -z "${OVMF_CODE:-}" ]]; then
-    OVMF_CODE="$(find /usr/share/OVMF /usr/share/edk2/ovmf \
-        -maxdepth 2 -type f -name 'OVMF_CODE*.fd' -print -quit 2>/dev/null || true)"
+if [[ -z "${OVMF_VARS:-}" ]]; then
+    for candidate in \
+        /usr/share/OVMF/OVMF_VARS_4M.fd \
+        /usr/share/OVMF/OVMF_VARS.fd \
+        /usr/share/edk2/ovmf/OVMF_VARS_4M.fd \
+        /usr/share/edk2/ovmf/OVMF_VARS.fd; do
+        if [[ -f "$candidate" ]]; then
+            OVMF_VARS="$candidate"
+            break
+        fi
+    done
 fi
-if [[ -z "${OVMF_CODE:-}" || ! -f "$OVMF_CODE" ]]; then
-    echo "QEMU UEFI: OVMF firmware image not found; set OVMF_CODE to a readable OVMF_CODE*.fd file" >&2
+if [[ -z "${OVMF_CODE:-}" || ! -f "$OVMF_CODE" ||
+      -z "${OVMF_VARS:-}" || ! -f "$OVMF_VARS" ]]; then
+    echo "QEMU UEFI: matching OVMF CODE and VARS images are required; set OVMF_CODE and OVMF_VARS" >&2
     exit 1
 fi
-echo "QEMU UEFI: using firmware $OVMF_CODE"
+OVMF_VARS_COPY="$BUILD_DIR/OVMF_VARS.fd"
+cp "$OVMF_VARS" "$OVMF_VARS_COPY"
+echo "QEMU UEFI: CODE=$OVMF_CODE VARS=$OVMF_VARS"
 echo "QEMU CPU model: $QEMU_CPU"
 
 run_uefi_case() {
@@ -85,7 +93,9 @@ run_uefi_case() {
     set +e
     "$TIMEOUT_BIN" --foreground 30s "$QEMU_BIN" \
         -machine q35 -cpu "$QEMU_CPU" -m 256M -boot order=d -cdrom "$BUILD_DIR/radishos-test.iso" \
-        -bios "$OVMF_CODE" -display none -monitor none -serial "file:$log" \
+        -drive if=pflash,format=raw,unit=0,file="$OVMF_CODE",readonly=on \
+        -drive if=pflash,format=raw,unit=1,file="$OVMF_VARS_COPY" \
+        -display none -monitor none -serial "file:$log" \
         -no-reboot -no-shutdown \
         -device isa-debug-exit,iobase=0xf4,iosize=0x04
     status=$?
