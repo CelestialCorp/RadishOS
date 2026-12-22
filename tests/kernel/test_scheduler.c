@@ -12,7 +12,9 @@ static volatile uint32_t peer_started,a_done,b_done;
 static volatile uint32_t fpu_a_ok,fpu_b_ok;
 static volatile uint64_t progress;
 static mutex_t counter_mutex;
-static uint32_t protected_counter,mutex_done;
+static uint32_t protected_counter;
+static volatile uint32_t mutex_done;
+static volatile uint32_t task_worker_done;
 static spinlock_t test_spinlock;
 static void worker_a(void *unused)
 {
@@ -49,7 +51,14 @@ static void mutex_worker(void *unused)
         if(!mutex_unlock(&counter_mutex))kernel_test_fail(0x4bu);
         scheduler_yield();
     }
-    ++mutex_done;
+    __atomic_add_fetch(&mutex_done,1u,__ATOMIC_RELEASE);
+}
+static void task_worker(void *argument)
+{
+    thread_t *current=thread_current();
+    if(current==0 || current->task==0 ||
+       current->task->address_space!=argument)kernel_test_fail(0x51u);
+    task_worker_done=1u;
 }
 void kernel_scheduler_test_run(void)
 {
@@ -74,10 +83,22 @@ void kernel_scheduler_test_run(void)
     thread_t *d=thread_create(task_kernel(),mutex_worker,0);
     if(c==0 || d==0 || !thread_start(c) || !thread_start(d))
         kernel_test_fail(0x4cu);
-    while(mutex_done<2u)scheduler_yield();
+    while(__atomic_load_n(&mutex_done,__ATOMIC_ACQUIRE)<2u)scheduler_yield();
     if(protected_counter!=1000u || !thread_destroy(c) || !thread_destroy(d))
         kernel_test_fail(0x4du);
     serial_write("RADISHOS:M4:SYNC:PASS\n");
+
+    task_worker_done=0;
+    task_t *task=task_create((void *)&protected_counter);
+    if(task==0 || task->address_space!=(void *)&protected_counter)
+        kernel_test_fail(0x4eu);
+    thread_t *task_thread=thread_create(task,task_worker,0);
+    if(task_thread==0 || task_destroy(task) || !thread_start(task_thread))
+        kernel_test_fail(0x4fu);
+    while(task_worker_done==0)scheduler_yield();
+    if(task_thread->state!=THREAD_TERMINATED || !thread_destroy(task_thread) ||
+       !task_destroy(task))kernel_test_fail(0x50u);
+    serial_write("RADISHOS:M4:TASK:PASS\n");
 
     void *object=slab_alloc(48u);
     if(object==0)kernel_test_fail(0x46u);
