@@ -1,6 +1,6 @@
 # M5 — User Space, IPC, Capabilities and Bootstrap I/O
 
-**Status:** IN PROGRESS — repository audit and design preparation only. No M5 implementation is accepted by this document.
+**Status:** DESIGN APPROVED — implementation not yet started or verified. The founder approved the M5 architecture baseline on 2026-12-23; ADRs 0003–0006, 0009 and 0011 record the accepted scope.
 **Branch:** `feature/m1-kernel-canary`
 **Pull request:** #1 (Draft, open, unmerged).
 **Baseline audited:** `39a88d040915723dc22fb19915ef1c993e382808`.
@@ -88,7 +88,7 @@ The repository's current ADRs explicitly leave these subjects unresolved:
 6. ADR 0009: uSTAR/initrd contract.
 7. `docs/spec/device-ownership.md`: IRQ, MMIO, DMA ownership, IOMMU requirements, and bootstrap device policy.
 
-These ADRs are Deferred, not Accepted. This roadmap does not silently select an alternative. The implementation must not publish irreversible interfaces until the corresponding ADRs are explicitly accepted by the project founder.
+The founder approved the baseline proposals on 2026-12-23. ADRs 0003–0005 and 0011 are Accepted for the M5 contracts; ADR 0006 is Accepted only for the restricted bootstrap VirtIO Block path while general driver placement remains Deferred; ADR 0009 accepts the uSTAR initrd contract. These decisions do not certify implementation.
 
 ## Dependency order
 
@@ -123,4 +123,4 @@ Do not pull M5+ or later work into this milestone: general shared memory, notifi
 
 ## Audit note
 
-At the audited baseline, M5 implementation is not present. This document is a planning artifact only; it does not mark any M5 work package as implemented, tested, or complete. No build/test execution is claimed by this document.
+At baseline commit 39a88d040915723dc22fb19915ef1c993e382808, M5 implementation paths were absent. This roadmap and the ADR/specification commits record approved design only; no M5 source implementation, runtime test, or completion is claimed. M1 and M2–M4 regression workflows passed on documentation commit f607bb2d2c52e0a0d9f50a1e7cd04230abdd331e; those runs do not test M5.
