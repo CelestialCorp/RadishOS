@@ -1,4 +1,6 @@
 # RadishOS build configuration — approved LLVM/Clang/LLD 23.1.8 pin (ADR 0013).
+export LC_ALL := C
+export LANG := C
 CLANG ?= clang-23
 LLD ?= ld.lld-23
 READELF ?= readelf

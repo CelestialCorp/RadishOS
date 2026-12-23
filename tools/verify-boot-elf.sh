@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
+export LC_ALL=C
+export LANG=C
 
 trap 'rc=$?; printf "ELF verification failed: file=%s line=%s status=%s command=%s\\n" "$ELF" "$LINENO" "$rc" "$BASH_COMMAND" >&2; exit "$rc"' ERR
 

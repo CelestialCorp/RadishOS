@@ -14,6 +14,27 @@ test -n "$LIMINE_SHA256"
 test -n "$LIMINE_URL"
 test -f "$KERNEL_ELF"
 
+export LC_ALL=C
+export LANG=C
+
+CLANG_BIN="${CLANG:-clang-23}"
+LLD_BIN="${LLD:-ld.lld-23}"
+READELF_BIN="${READELF:-readelf}"
+
+if [[ "$CLANG_BIN" == *"-19" ]]; then
+    DEFAULT_OBJCOPY="llvm-objcopy-19"
+    DEFAULT_OBJDUMP="llvm-objdump-19"
+    DEFAULT_READELF="llvm-readelf-19"
+elif [[ "$CLANG_BIN" == *"-23" ]]; then
+    DEFAULT_OBJCOPY="llvm-objcopy-23"
+    DEFAULT_OBJDUMP="llvm-objdump-23"
+    DEFAULT_READELF="llvm-readelf-23"
+else
+    DEFAULT_OBJCOPY="llvm-objcopy"
+    DEFAULT_OBJDUMP="llvm-objdump"
+    DEFAULT_READELF="${READELF_BIN}"
+fi
+
 THIRD_PARTY_DIR="$ROOT_DIR/build/third_party"
 LIMINE_ARCHIVE="$THIRD_PARTY_DIR/limine-$LIMINE_VERSION.tar.gz"
 LIMINE_SOURCE="$THIRD_PARTY_DIR/limine-$LIMINE_VERSION"
@@ -31,11 +52,11 @@ if [[ -z "$(find "$LIMINE_SOURCE" -type f -name limine -perm -u+x -print -quit 2
     test -d "$LIMINE_SOURCE"
     (
         cd "$LIMINE_SOURCE"
-        CC_FOR_TARGET="${CC_FOR_TARGET:-clang-23}" \
-            LD_FOR_TARGET="${LD_FOR_TARGET:-ld.lld-23}" \
-            OBJCOPY_FOR_TARGET="${OBJCOPY_FOR_TARGET:-llvm-objcopy-23}" \
-            OBJDUMP_FOR_TARGET="${OBJDUMP_FOR_TARGET:-llvm-objdump-23}" \
-            READELF_FOR_TARGET="${READELF_FOR_TARGET:-llvm-readelf-23}" \
+        CC_FOR_TARGET="${CC_FOR_TARGET:-$CLANG_BIN}" \
+            LD_FOR_TARGET="${LD_FOR_TARGET:-$LLD_BIN}" \
+            OBJCOPY_FOR_TARGET="${OBJCOPY_FOR_TARGET:-$DEFAULT_OBJCOPY}" \
+            OBJDUMP_FOR_TARGET="${OBJDUMP_FOR_TARGET:-$DEFAULT_OBJDUMP}" \
+            READELF_FOR_TARGET="${READELF_FOR_TARGET:-$DEFAULT_READELF}" \
             ./configure --enable-bios --enable-bios-cd --enable-uefi-x86-64 --enable-uefi-cd
         make -j"$(nproc)"
     )
