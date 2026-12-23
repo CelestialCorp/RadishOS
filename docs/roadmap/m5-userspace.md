@@ -1,0 +1,126 @@
+# M5 — User Space, IPC, Capabilities and Bootstrap I/O
+
+**Status:** IN PROGRESS — repository audit and design preparation only. No M5 implementation is accepted by this document.
+**Branch:** `feature/m1-kernel-canary`
+**Pull request:** #1 (Draft, open, unmerged).
+**Baseline audited:** `39a88d040915723dc22fb19915ef1c993e382808`.
+
+## Goal
+
+Introduce the first isolated user-space execution environment, a versioned native ABI, process loading, controlled kernel services, IPC and capability enforcement, a bootable initrd with an initial user process, and a deliberately limited DMA/VirtIO block path.
+
+A feature is complete only when its implementation, positive and negative tests, integration, documentation, and CI evidence all exist on the same final branch head. File presence and successful compilation alone are not acceptance evidence.
+
+## Verified starting point
+
+M4 provides a single-CPU kernel scheduler, kernel threads, wait queues, synchronization, FPU/SSE state isolation, Slab, PCI enumeration, and M3 address-space objects. M4 tasks currently treat their address-space pointer as non-owning metadata; scheduled threads still execute in the kernel address space. The GDT currently contains kernel code/data and TSS descriptors only. The page-table mapper currently rejects user-accessible mappings. Limine boot requests currently do not request an initrd module.
+
+The baseline tree contains no M5 implementation paths (Ring 3 entry, uaccess, ELF loader, syscall subsystem, IPC, capability tables, initrd parser, DMA, VirtIO, userland libc, or M5 tests). The M5 roadmap file itself was also absent at the audited baseline.
+
+## Scope and work packages
+
+### M5a — Ring 3 and memory isolation
+
+- Add user code/data GDT descriptors and a validated user-mode entry/return path.
+- Define user stack construction and the exact initial register/segment state.
+- Add user-page mapping with explicit user/supervisor, writable, and executable policy.
+- Add fault-safe user-memory access helpers with canonical-address, range, overflow, and permission validation.
+- Ensure kernel mappings remain supervisor-only in every user address space.
+- Test CPL3 execution, controlled return, invalid transitions, kernel-memory isolation, user faults, and cleanup.
+
+### M5b — ELF processes and syscall ABI
+
+- Define fixed-width ABI types, error values, syscall numbers, version negotiation, and structure layout.
+- Validate ELF64 x86-64 headers and program-header ranges before mapping.
+- Load PT_LOAD segments with correct filesz/memsz/BSS and permissions; reject malformed or unsupported images.
+- Give each user process an owned address space, process/thread lifecycle, user stack, and deterministic teardown.
+- Implement the x86-64 syscall entry and dispatcher with a documented register convention, safe kernel stack transition, argument validation, authorization, and error returns.
+- Add the minimum process, memory, logging, IPC, capability, and authorized device syscall surfaces required by later work packages.
+
+### M5c — IPC and base capability objects
+
+- Specify endpoint, message, channel, queueing, blocking, close, and peer-failure semantics.
+- Reuse M4 wait queues without lost wakeups or duplicate queue membership.
+- Define per-process handle tables, object references, handle validity, and ownership.
+- Enforce capability rights at every operation boundary; invalid handles and insufficient rights fail closed.
+- Test malformed messages, invalid handles, closed endpoints, backpressure, and lifecycle/refcount edge cases.
+
+### M5d — Capability derivation and revocation
+
+- Define object type and rights representation.
+- Permit delegation only with a strict subset of the source rights.
+- Track derivation relationships and implement revocation of derived authority.
+- Ensure stale/revoked handles cannot be used and object lifetimes remain valid under teardown.
+- Test rights escalation attempts, revocation trees, invalid derivation, and concurrent lifecycle edge cases.
+
+### M5e — uSTAR initrd and first init process
+
+- Request and validate the Limine initrd module; never trust an unchecked pointer or size.
+- Generate deterministic uSTAR archives and validate headers, checksums, bounds, names, and file sizes while parsing.
+- Provide the minimum read-only initrd filesystem interface.
+- Load the first init process from the archive and grant only explicitly defined bootstrap capabilities.
+- Test absent/corrupt archives, malformed headers, invalid checksums, path/bounds violations, and init startup failure.
+
+### M5f — DMA model and minimal VirtIO block
+
+- Define DMA buffer ownership, direction, alignment, mapping, synchronization, lifetime, and authorization.
+- Keep logical capability confinement distinct from hardware DMA isolation.
+- Do not claim DMA isolation unless an IOMMU is actually configured and tested.
+- Define only the minimum driver-facing contracts needed for the initial VirtIO block path.
+- Implement bounded virtqueue handling and block read completion/error paths.
+- Test invalid buffers/descriptors, absent device, device errors, and QEMU integration.
+
+### Userland minimum
+
+- Add a freestanding userland build path and a small libc surface for string, memory, basic I/O, allocation, and syscall wrappers.
+- Build and execute a minimal C program in Ring 3 through the ELF loader and syscall ABI.
+- Keep kernel-private headers and user ABI headers separate.
+
+## Required design decisions before irreversible APIs
+
+The repository's current ADRs explicitly leave these subjects unresolved:
+
+1. ADR 0003: kernel architecture (monolithic, microkernel, or hybrid).
+2. ADR 0004: capability object types, rights, delegation, revocation, threat model, and enforcement boundaries.
+3. ADR 0005: IPC synchronization, endpoint/channel semantics, message ownership, transfer, backpressure, timeout, cancellation, and peer failure.
+4. ADR 0006: driver placement (kernel, user, or justified hybrid) and IRQ/MMIO/DMA mediation.
+5. ADR 0011: syscall calling convention, numbering, fixed layouts, error model, version negotiation, and compatibility policy.
+6. ADR 0009: uSTAR/initrd contract.
+7. `docs/spec/device-ownership.md`: IRQ, MMIO, DMA ownership, IOMMU requirements, and bootstrap device policy.
+
+These ADRs are Deferred, not Accepted. This roadmap does not silently select an alternative. The implementation must not publish irreversible interfaces until the corresponding ADRs are explicitly accepted by the project founder.
+
+## Dependency order
+
+1. Review M4 invariants and produce the M5 threat model and architecture comparison.
+2. Propose and accept ADRs 0003–0006 and 0011; define the ABI and security invariants.
+3. Implement M5a and prove Ring 3 plus user/kernel memory isolation.
+4. Implement M5b and prove ELF loading and safe syscall entry.
+5. Implement M5c–M5d and prove capability checks, derivation, and revocation.
+6. Implement M5e and boot init from a validated archive.
+7. Implement M5f only after driver placement and DMA/IOMMU policy are approved.
+8. Add userland libc and an end-to-end user program.
+9. Run all M1–M5 regressions on BIOS and UEFI/QEMU, inspect logs and artifacts, and record exact hashes.
+10. Audit the final tree, update the roadmap and Notion, and record all limitations and residual risks.
+
+## Acceptance gates
+
+- Every in-scope source/header/build/doc/test path is accounted for in the final tree.
+- User-mode execution and return are demonstrated in QEMU; kernel pages are not user-accessible.
+- User pointer validation rejects overflow, non-canonical addresses, unmapped ranges, and supervisor-only mappings.
+- ELF loader rejects malformed headers, out-of-bounds tables/segments, invalid entry points, and permission violations.
+- Syscall entry preserves the documented ABI and rejects unknown calls and invalid arguments.
+- IPC and capability operations enforce object ownership and rights; derivation cannot increase authority; revocation invalidates derived handles.
+- Initrd parser rejects malformed/corrupt archives and init starts only from validated input.
+- DMA ownership and device access are bounded; no unsupported IOMMU isolation claim is made.
+- A minimal C user program runs in Ring 3 using the documented ABI.
+- All required workflows succeed on the exact final commit; BIOS/UEFI logs, negative tests, and artifacts are inspected.
+- No known blocking defect remains within the explicitly approved M5 scope.
+
+## Explicit non-goals
+
+Do not pull M5+ or later work into this milestone: general shared memory, notifications beyond the approved IPC contract, random generator, stack canaries, general W^X hardening, full device manager, VFS/tmpfs, service restart/supervision lifecycle, shell, partitioning/FAT, SMP, networking, GUI, or general POSIX compatibility.
+
+## Audit note
+
+At the audited baseline, M5 implementation is not present. This document is a planning artifact only; it does not mark any M5 work package as implemented, tested, or complete. No build/test execution is claimed by this document.
