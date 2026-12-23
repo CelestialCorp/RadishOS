@@ -1,27 +1,27 @@
 # ADR 0003 — Stile dell'architettura kernel
 
-- **Stato:** Deferred fino alla progettazione user-space M5.
-- **Milestone:** M0 (principi); M2–M6 (decisioni implementative).
-- **Autorità:** nessuna scelta approvata.
+- **Stato:** Accepted (perimetro M5).
+- **Milestone:** M5.
+- **Autorità:** approvato dal fondatore il 2026-12-23.
 
 ## Contesto
-
-La struttura prevista contiene un kernel con sottosistemi architetturali e aree future per servizi, driver, IPC e capability. La struttura delle directory non dimostra uno stile architetturale.
+RadishOS richiede isolamento reale tra kernel e processi user-space, con servizi e driver collocati in modo esplicito. La sola separazione delle directory non è un confine di sicurezza.
 
 ## Decisione
+RadishOS adotta per M5 un'**architettura ibrida**:
+- Il kernel mantiene primitive privilegiate e enforcement: transizioni CPU, memoria, scheduling, syscall entry, IPC core, handle/capability enforcement, interrupt e allocazione DMA.
+- Processi applicativi e processo iniziale operano in Ring 3, con address space e stack utente separati.
+- I componenti bootstrap indispensabili possono restare nel kernel.
+- Servizi e driver futuri possono migrare in user space quando esistono mediazione IRQ/MMIO/DMA, recovery e contratti IPC verificabili.
+- Non è richiesto che ogni driver futuro sia user-space e non viene approvato un framework generale.
 
-La scelta tra modello monolitico, microkernel o ibrido è rinviata alla progettazione dei confini user-space e dei servizi prima di M5. M0/M1/M2/M3 non devono introdurre API irreversibili che presuppongono una di queste alternative.
-
-## Alternative da valutare
-
-- Kernel monolitico modulare.
-- Microkernel con servizi in user-space.
-- Architettura ibrida con confini di privilegio selettivi.
-
-## Criteri di valutazione
-
-Valutare isolamento effettivo, complessità, prestazioni IPC, affidabilità dei driver, costo di sviluppo e possibilità di testare i confini. Non scegliere in base a etichette o preferenze non misurate.
+## Alternative considerate
+- Monolitico modulare: IPC iniziale più semplice, ma non basta come confine di privilegio per processi M5.
+- Microkernel puro: maggiore separazione, ma trasferimento immediato di molti meccanismi e driver aumenta rischio e complessità bootstrap.
+- Ibrido: mantiene nel kernel l'enforcement minimo e consente servizi isolati; scelto per M5.
 
 ## Conseguenze
+Ogni processo user-space deve avere address space realmente isolato e transizioni CPL3/CPL0 verificate. IPC/capability non sostituiscono MMU. Il kernel resta trusted computing base. La collocazione driver è delimitata da ADR 0006. SMP, VFS e lifecycle completo dei servizi restano fuori M5.
 
-La collocazione generale dei driver resta Deferred in ADR 0006. Le specifiche di confine descrivono responsabilità concettuali, non una decisione definitiva. La decisione architetturale deve essere riaperta prima di M5.
+## Limiti
+Decisione approvata per la baseline M5; nessuna implementazione è dichiarata completata.
