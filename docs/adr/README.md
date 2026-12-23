@@ -1,75 +1,62 @@
 # Architecture Decision Records (ADR)
 
-## Scopo
+## Scopo e vocabolario
 
-Questo indice distingue gli ADR effettivamente presenti nel repository dai temi pianificati. Un report di agente, una proposta tecnica o una convergenza tra agenti non costituisce approvazione del fondatore.
+Questo indice distingue le decisioni approvate dai temi ancora aperti. Un report tecnico o una proposta non costituisce approvazione del fondatore.
 
-## Vocabolario
-
-- **Accepted:** decisione approvata dal fondatore o formalmente accettata con autorità esplicita.
-- **Proposed:** proposta tecnica in attesa di approvazione.
-- **Deferred:** decisione rinviata; il rinvio non equivale ad approvare una delle alternative.
-- **Open:** domanda non ancora risolta.
+- **Accepted:** decisione approvata, limitatamente al perimetro descritto.
+- **Proposed:** proposta in attesa di approvazione.
+- **Deferred:** decisione rinviata; non equivale a scegliere un'alternativa.
+- **Open:** domanda non risolta.
 - **Superseded:** decisione sostituita da un ADR successivo.
-
-Non usare stati intermedi come "Accepted in principle": registrare come Accepted soltanto il perimetro effettivamente approvato e lasciare esplicitamente aperti i dettagli non decisi.
 
 ## ADR presenti
 
 | ADR | File | Stato | Perimetro |
 | --- | --- | --- | --- |
-| 0001 | [0001-project-goals.md](0001-project-goals.md) | Accepted | Ambito iniziale x86-64 e sviluppo incrementale; casi d'uso futuri aperti. |
-| 0002 | [0002-x86-64-platform.md](0002-x86-64-platform.md) | Accepted | Piattaforma iniziale x86-64; minimo CPU/feature bitmap da fissare in M1. |
-| 0003 | [0003-kernel-architecture.md](0003-kernel-architecture.md) | Accepted (M5) | Architettura ibrida: enforcement nel kernel, processi e servizi isolati in user space. |
-| 0004 | [0004-capability-security.md](0004-capability-security.md) | Accepted (base M5) | Capability tipizzate, handle locali, diritti riducibili, revoca derivata; DMA escluso. |
+| 0001 | [0001-project-goals.md](0001-project-goals.md) | Accepted | Ambito iniziale x86-64 e sviluppo incrementale. |
+| 0002 | [0002-x86-64-platform.md](0002-x86-64-platform.md) | Accepted | Piattaforma iniziale x86-64. |
+| 0003 | [0003-kernel-architecture.md](0003-kernel-architecture.md) | Accepted (M5) | Architettura ibrida; enforcement nel kernel e processi isolati in user space. |
+| 0004 | [0004-capability-security.md](0004-capability-security.md) | Accepted (base M5) | Capability tipizzate, handle locali, diritti riducibili e revoca derivata. |
 | 0005 | [0005-ipc-first.md](0005-ipc-first.md) | Accepted (base M5) | Endpoint sincroni, messaggi e code bounded, backpressure e wait queue. |
-| 0006 | [0006-user-space-drivers.md](0006-user-space-drivers.md) | Accepted (bootstrap M5); Deferred (generale) | VirtIO Block bootstrap in kernel; collocazione generale driver ancora aperta. |
-| 0007 | [0007-bootloader-limine.md](0007-bootloader-limine.md) | Accepted | Limine v12.12.0, base revision 6 e protocollo immutabile per il boot M1 iniziale. |
-| 0008 | [0008-kernel-address-layout.md](0008-kernel-address-layout.md) | Accepted | ELF64 non rilocabile higher-half, base virtuale 0xffffffff80000000 per il primo kernel. |
-| 0010 | [0010-test-harness.md](0010-test-harness.md) | Accepted | T1/T2 gate M0; T3/T4 gate M1; T5 gate M2. |
-| 0011 | [0011-abi-versioning.md](0011-abi-versioning.md) | Accepted (ABI v1 M5) | ABI x86-64 versionata, registri syscall, tipi fissi e compatibilità esplicita. |
-| 0012 | [0012-asm-syntax.md](0012-asm-syntax.md) | Accepted | Sintassi GAS/AT&T in file .S preprocessati da Clang per il bootstrap x86-64. |
-| 0013 | [0013-toolchain.md](0013-toolchain.md) | Accepted | LLVM/Clang/LLD 23.1.8 pin ufficiale; pacchetti host e runner non immutabili. |
-| 0014 | [0014-posix-portability-v0.md](0014-posix-portability-v0.md) | Accepted | Profilo di portabilità v0 guidato dalle applicazioni; nessuna conformità generale. |
-| 0015 | [0015-review-process.md](0015-review-process.md) | Accepted | Tre esiti di review e protezione di main; configurazione osservata e limiti documentati. |
-| 0016 | [0016-project-license.md](0016-project-license.md) | Accepted | BSD-2-Clause implementata; copyright CelestialCorp (2026). |
-| 0017 | [0017-cpu-baseline.md](0017-cpu-baseline.md) | Accepted | Baseline minima x86-64-v1, paging a quattro livelli, NX facoltativo in M1 e modello QEMU qemu64. |\n| 0018 | [0018-memory-management.md](0018-memory-management.md) | Accepted | Contratto iniziale M3: PMM bitmap, HHDM, paging supervisor-only, VMM corrente, address space kernel-shared, page fault fatale e heap bootstrap. |
+| 0006 | [0006-user-space-drivers.md](0006-user-space-drivers.md) | Accepted (bootstrap M5); Deferred (generale) | VirtIO Block bootstrap kernel-space; collocazione generale driver aperta. |
+| 0007 | [0007-bootloader-limine.md](0007-bootloader-limine.md) | Accepted | Limine v12.12.0, base revision 6 e protocollo boot M1. |
+| 0008 | [0008-kernel-address-layout.md](0008-kernel-address-layout.md) | Accepted | ELF64 higher-half non rilocabile, base 0xffffffff80000000. |
+| 0009 | [0009-initrd-ustar.md](0009-initrd-ustar.md) | Accepted (contratto M5) | uSTAR non compresso, read-only e parser ristretto. |
+| 0010 | [0010-test-harness.md](0010-test-harness.md) | Accepted | Gate T1/T2 M0, T3/T4 M1 e T5 M2. |
+| 0011 | [0011-abi-versioning.md](0011-abi-versioning.md) | Accepted (ABI v1 M5) | ABI x86-64 versionata e convenzione syscall. |
+| 0012 | [0012-asm-syntax.md](0012-asm-syntax.md) | Accepted | Sintassi GAS/AT&T. |
+| 0013 | [0013-toolchain.md](0013-toolchain.md) | Accepted | LLVM/Clang/LLD 23.1.8. |
+| 0014 | [0014-posix-portability-v0.md](0014-posix-portability-v0.md) | Accepted | Profilo di portabilità v0 guidato dalle applicazioni. |
+| 0015 | [0015-review-process.md](0015-review-process.md) | Accepted | Processo review e protezione di main. |
+| 0016 | [0016-project-license.md](0016-project-license.md) | Accepted | BSD-2-Clause e copyright CelestialCorp. |
+| 0017 | [0017-cpu-baseline.md](0017-cpu-baseline.md) | Accepted | Baseline x86-64-v1, paging a quattro livelli, NX facoltativo e QEMU qemu64. |
+| 0018 | [0018-memory-management.md](0018-memory-management.md) | Accepted | Contratto iniziale M3 per PMM, paging, VMM e address space. |
 
-Gli ADR elencati sopra sono i file attualmente presenti. Il loro stato si applica soltanto al perimetro descritto in ciascun documento. Il tema 0009 (initrd uSTAR) resta pianificato per M5.
+## Decisioni M5 approvate dal fondatore il 2026-12-23
 
-## Decisioni approvate dal fondatore
-
-| CPU M1 | x86-64-v1, paging a quattro livelli, nessun uso FPU/SIMD nel kernel M1, NX facoltativo e QEMU `qemu64` (ADR 0017). | Non certifica hardware fisico; feature successive restano fuori da M1. |
-
-| 0009 | [0009-initrd-ustar.md](0009-initrd-ustar.md) | Accepted (contratto M5) | uSTAR non compresso, read-only, parser ristretto e validazione rigorosa. |
-
-## Decisioni approvate dal fondatore
-
-| Tema | Decisione approvata | Limite |
+| Tema | Decisione | Limite |
 | --- | --- | --- |
-| Toolchain | LLVM/Clang + LLD, versione iniziale 23.1.8 fissata nell'ADR 0013. | Runner Ubuntu e repository apt non sono snapshot immutabili. |
-| Driver | VirtIO Block bootstrap kernel-space ristretto per M5. | Collocazione generale e framework driver restano Deferred. |
-| IOMMU | DMA M5 limitato a buffer kernel dedicati; dispositivo QEMU considerato trusted senza IOMMU. | Nessun isolamento hardware DMA è dichiarato senza IOMMU attiva e verificata. |
-| Architettura | Ibrida per M5, ADR 0003. | Non impone la collocazione user-space di tutti i driver. |
-| Capability | Capability tipizzate e derivabili, ADR 0004. | Confinamento logico, non isolamento DMA. |
-| IPC | Endpoint sincroni con code bounded, ADR 0005. | Shared memory e IPC asincrono generalizzato rinviati. |
-| ABI | ABI nativa x86-64 v1, ADR 0011. | Nessuna compatibilità POSIX generale. |
-| Initrd | uSTAR read-only, ADR 0009. | Nessun filesystem scrivibile o persistente. |
-| POSIX | Profilo di portabilità v0 guidato dalle applicazioni. | Non è conformità POSIX generale. |
-| Test | T1–T5 baseline; T1/T2 gate M0, T3/T4 gate M1, T5 gate M2. | T5 dipende da IDT/eccezioni in M2. |
-| GitHub review | Tre esiti di review e protezione di main prima dello sviluppo condiviso. | ADR 0015 documenta i tre esiti e la configurazione corrente; status checks e approvazioni obbligatorie non sono attivi. |
+| Architettura | Ibrida: meccanismi di enforcement nel kernel e processi Ring 3 isolati. | Non impone la collocazione user-space di tutti i driver. |
+| Capability | Capability tipizzate, diritti espliciti, derivazione solo riduttiva e revoca discendente. | Confinamento logico, non isolamento DMA. |
+| IPC | Endpoint sincroni con code limitate e messaggi versionati. | Shared memory e IPC asincrono generalizzato rinviati. |
+| ABI | ABI nativa x86-64 v1, registri syscall e tipi fissi. | Nessuna compatibilità POSIX generale. |
+| Driver | VirtIO Block bootstrap ristretto in kernel space. | Collocazione generale e framework driver restano Deferred. |
+| Initrd | uSTAR read-only con validazione rigorosa. | Nessun filesystem scrivibile o persistente. |
+| DMA | Buffer kernel dedicati e ownership esplicita. | Nessuna pretesa di isolamento hardware senza IOMMU attiva e verificata. |
 
-## Temi ADR pianificati — non ancora formalizzati come ADR
+## Decisioni approvate precedenti e limiti
 
-| ID pianificato | Tema | Nota |
-| --- | --- | --- |
-| Nessuno | — | I temi 0009 e le decisioni M5 elencate sopra sono formalizzati negli ADR presenti. |
+- **CPU M1:** x86-64-v1, paging a quattro livelli, NX facoltativo e QEMU qemu64; non certifica hardware fisico (ADR 0017).
+- **Toolchain:** LLVM/Clang + LLD 23.1.8; runner Ubuntu e repository apt non sono snapshot immutabili (ADR 0013).
+- **POSIX:** profilo v0 guidato dalle applicazioni, non conformità generale (ADR 0014).
+- **Test:** T1/T2 M0, T3/T4 M1, T5 M2 (ADR 0010).
+- **GitHub review:** processo e configurazione descritti in ADR 0015; non implica status checks o approvazioni obbligatorie attive.
 
 ## Regole di modifica
 
 1. Non cambiare lo stato di un ADR sulla base del solo consenso degli agenti.
-2. Ogni ADR creato deve contenere contesto, decisione, stato, conseguenze, alternative considerate e riferimenti.
-3. Le decisioni approvate dall'utente devono mantenere esattamente il loro perimetro.
-4. Le proposte tecniche devono restare marcate Proposed finché il fondatore non le approva.
-5. I temi pianificati non sono ADR e non devono apparire come decisioni già registrate.
-6. Le modifiche agli ADR sono additive e tracciabili; non riscrivere la cronologia per far apparire una proposta come decisione originaria.
+2. Ogni ADR deve contenere contesto, decisione, stato, conseguenze e alternative considerate.
+3. Le decisioni approvate dall'utente mantengono esattamente il perimetro approvato.
+4. Le proposte tecniche restano Proposed finché non approvate.
+5. Le modifiche agli ADR sono additive e tracciabili; non riscrivere la cronologia per far apparire una proposta come decisione originaria.
