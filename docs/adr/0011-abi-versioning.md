@@ -1,25 +1,24 @@
 # ADR 0011 — Versionamento ABI
 
-- **Stato:** Deferred.
-- **Milestone:** M0 (registrazione del rinvio); M5 (decisione e specifica).
-- **Autorità:** nessuna ABI user-space approvata.
+- **Stato:** Accepted (ABI nativa v1 M5).
+- **Milestone:** M5.
+- **Autorità:** approvato dal fondatore il 2026-12-23.
 
 ## Contesto
-
-La roadmap prevede un'ABI nativa per syscall e componenti user-space. Definirne ora le strutture e le chiamate sarebbe prematuro prima di processi, user mode, IPC e loader.
+Processi ELF64 x86-64 richiedono un contratto per syscall, IPC, strutture condivise e libc. Le strutture kernel-private non devono trapelare nell'ABI.
 
 ## Decisione
+M5 definisce una ABI nativa v1:
+- Tipi interi a larghezza fissa e layout espliciti; nessun puntatore kernel o tipo a larghezza dipendente dalla piattaforma.
+- Numero syscall in RAX; argomenti in RDI, RSI, RDX, R10, R8 e R9; risultato/errore in RAX.
+- Entry con SYSCALL/SYSRETQ; RCX e R11 sono clobbered. Il kernel valida RIP, RSP e RFLAGS prima del ritorno; contesti non sicuri usano un percorso IRET controllato o terminano il processo.
+- La syscall entry seleziona uno stack kernel per-thread attraverso dati per-CPU; non usa lo stack user dopo il cambio di privilegio.
+- Versionamento esplicito delle strutture e negoziazione ABI; versioni non supportate falliscono con errore definito.
+- Numeri syscall e codici errore centralizzati in header ABI condivisi.
+- Separazione rigorosa tra include/abi e header interni del kernel.
 
-Rinviare il disegno dell'ABI concreta a M5. M0 registra soltanto la necessità di versionamento e compatibilità esplicita.
-
-## Questioni da risolvere in M5
-
-- Identificatori e versioni ABI.
-- Convenzione chiamate e gestione errori.
-- Dimensioni, allineamento e compatibilità delle strutture.
-- Evoluzione, negoziazione e comportamento in caso di versione non supportata.
-- Separazione tra ABI kernel e API/libc user-space.
+## Compatibilità
+ABI v1 è il primo contratto nativo, non una promessa POSIX generale. Modifiche incompatibili richiedono nuova versione o negoziazione esplicita. Campi riservati sono inizializzati a zero.
 
 ## Conseguenze
-
-Non fissare ora numeri syscall, strutture binarie o promesse di stabilità. Ogni decisione concreta richiederà ADR e test dedicati.
+Testare layout/offset, negoziazione versione, syscall sconosciute, argomenti non validi, clobber registri e ritorno sicuro. Nessuna syscall dereferenzia puntatori user senza uaccess. La libc è un wrapper sottile.
