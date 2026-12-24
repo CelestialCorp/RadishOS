@@ -88,6 +88,7 @@ static void virtio_units(void)
         kernel_test_fail(0x103u); /* sector + count overflow */
     if (virtio_blk_read(0, 1, tx) != RADISH_ERR_DENIED)
         kernel_test_fail(0x104u); /* device-read direction gate */
+    serial_write("RADISHOS:M5:VIRTIO:VALIDATION:PASS\\n");
 
     /* deterministic pattern image: byte = (sector + offset) & 0xff */
     if (virtio_blk_read(0, 1, sector0) != RADISH_OK)
@@ -95,6 +96,7 @@ static void virtio_units(void)
     const volatile uint8_t *bytes = (const volatile uint8_t *)sector0->virt;
     for (uint64_t i = 0; i < 512u; ++i)
         if (bytes[i] != pattern_byte(0, i)) kernel_test_fail(0x106u);
+    serial_write("RADISHOS:M5:VIRTIO:READ1:PASS\\n");
 
     if (virtio_blk_read(3, 2, two) != RADISH_OK)
         kernel_test_fail(0x107u);
@@ -102,12 +104,14 @@ static void virtio_units(void)
     for (uint64_t i = 0; i < 1024u; ++i)
         if (bytes[i] != pattern_byte(3 + i / 512u, i % 512u))
             kernel_test_fail(0x108u);
+    serial_write("RADISHOS:M5:VIRTIO:READ2:PASS\\n");
 
     /* device error path: out-of-range sector reaches the device and
      * completes with an I/O error status */
     if (virtio_blk_read(virtio_blk_capacity_sectors() + 1000u, 1, sector0) !=
         RADISH_ERR_IO)
         kernel_test_fail(0x109u);
+    serial_write("RADISHOS:M5:VIRTIO:ERROR:PASS\\n");
 
     if (!dma_buffer_free(sector0) || !dma_buffer_free(two) ||
         !dma_buffer_free(tx))
