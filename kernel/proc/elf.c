@@ -21,6 +21,7 @@ static bool elf_reject(uint64_t code)
 }
 
 #define USER_HALF_LIMIT UINT64_C(0x0000800000000000)
+#define ELF_MAX_IMAGE_BYTES (64ull * 1024ull * 1024ull)
 
 static void read_struct(void *destination, const void *source, size_t size)
 {
@@ -75,6 +76,8 @@ bool process_load_elf(process_t *process, const void *image, size_t size,
         header.e_ident[6] != RADISH_ELF_VERSION_CURRENT)
         return elf_reject(3u);
     if (header.e_ident[7] != RADISH_ELF_OSABI_SYSV) return elf_reject(16u);
+    for (uint32_t i = 8u; i < sizeof(header.e_ident); ++i)
+        if (header.e_ident[i] != 0u) return elf_reject(31u);
     if (header.e_type != RADISH_ELF_TYPE_EXEC ||
         header.e_machine != RADISH_ELF_MACHINE_X86_64 ||
         header.e_version != RADISH_ELF_VERSION_CURRENT ||
@@ -90,19 +93,35 @@ bool process_load_elf(process_t *process, const void *image, size_t size,
 
     load_segment_t segments[RADISH_ELF_PHNUM_MAX];
     uint32_t segment_count = 0;
+    uint64_t image_page_bytes = 0;
     /* Pass 1: validate every program header before mapping anything. */
     for (uint16_t i = 0; i < header.e_phnum; ++i) {
         size_t offset = (size_t)(header.e_phoff + (uint64_t)i * RADISH_ELF_PHDR_SIZE);
         radish_elf_phdr_t phdr;
         read_struct(&phdr, (const uint8_t *)image + offset, sizeof(phdr));
-        if (phdr.p_type == RADISH_ELF_PHDR_NULL) continue;
-        if (phdr.p_type != RADISH_ELF_PHDR_LOAD) continue;
+        if (phdr.p_type == RADISH_ELF_PHDR_NULL ||
+            phdr.p_type == RADISH_ELF_PHDR_NOTE ||
+            phdr.p_type == RADISH_ELF_PHDR_PHDR ||
+            phdr.p_type == RADISH_ELF_PHDR_GNU_RELRO)
+            continue;
+        if (phdr.p_type == RADISH_ELF_PHDR_GNU_STACK) {
+            if ((phdr.p_flags & RADISH_ELF_PF_X) != 0u) return elf_reject(34u);
+            continue;
+        }
+        if (phdr.p_type != RADISH_ELF_PHDR_LOAD) return elf_reject(33u);
+        if ((phdr.p_flags & ~(RADISH_ELF_PF_R | RADISH_ELF_PF_W |
+                              RADISH_ELF_PF_X)) != 0u)
+            return elf_reject(32u);
         if (phdr.p_filesz > phdr.p_memsz) return elf_reject(19u);
         if (phdr.p_offset > size || phdr.p_filesz > size - phdr.p_offset) return elf_reject(20u);
         /* ELF congruence: vaddr and offset must be congruent modulo
          * the page size; vaddr itself need not be page aligned. Distinct
          * PT_LOAD segments are checked below for page-level overlap. */
         if (((phdr.p_vaddr - phdr.p_offset) & (KERNEL_PAGE_SIZE - 1u)) != 0u)
+            return elf_reject(7u);
+        if (phdr.p_align > 1u &&
+            (((phdr.p_align & (phdr.p_align - 1u)) != 0u) ||
+             ((phdr.p_vaddr - phdr.p_offset) & (phdr.p_align - 1u)) != 0u))
             return elf_reject(7u);
         if (phdr.p_vaddr < 0x10000u) return elf_reject(22u); /* NULL guard */
         if (phdr.p_vaddr >= USER_HALF_LIMIT) return elf_reject(23u);
@@ -118,6 +137,10 @@ bool process_load_elf(process_t *process, const void *image, size_t size,
         uint64_t page_start = phdr.p_vaddr & ~(uint64_t)(KERNEL_PAGE_SIZE - 1u);
         uint64_t page_end = (end + (KERNEL_PAGE_SIZE - 1u)) &
                             ~(uint64_t)(KERNEL_PAGE_SIZE - 1u);
+        uint64_t page_bytes = page_end - page_start;
+        if (page_bytes > ELF_MAX_IMAGE_BYTES - image_page_bytes)
+            return elf_reject(30u);
+        image_page_bytes += page_bytes;
         for (uint32_t j = 0; j < segment_count; ++j) {
             uint64_t previous_end = segments[j].vaddr + segments[j].memsz;
             uint64_t previous_page_start =
