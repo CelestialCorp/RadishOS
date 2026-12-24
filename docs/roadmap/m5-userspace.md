@@ -209,6 +209,7 @@ build, `test-initrd`, and the full QEMU marker suite (see
 - `4a51ee9a`, `97549378` and `cbfe8267`: VirtIO PCI capability chains/BARs/notify bounds are validated; notification uses the 16-bit queue index; completion count/descriptor ID/length are checked; timeout or unexpected completion pins in-flight DMA buffers and disables further I/O.
 - `7466d07b` and `bbe61354`: kernel negative ELF tests added for malformed header/table, segment bounds, page permission overlap and entry-point validation.
 - `095b37f2`, `17db4d92`, `02dfde4b` and `a5577611`: unstarted processes can now be safely aborted and fully torn down; init receives its bootstrap QUERY capability before scheduling; BIOS/UEFI tests assert `RADISHOS:M5:ABORT_CLEANUP:PASS`.
+- `69dd67a9`, `fb363afe`, `d6e85b2a` and `7bcf6569`: uSTAR generation now rejects traversal/invalid/duplicate/conflicting names, input/output aliasing and archives above 64 MiB; host regression tests are wired into `make test-initrd`.
 - `80cc8554` and `6d9d997e`: QEMU UEFI now checks the full M5 marker suite, including ELF rejection and typed capabilities; BIOS checks include the same new markers.
 - Missing M5 specs and stale M0–M5 status/index documentation were added or reconciled.
 
