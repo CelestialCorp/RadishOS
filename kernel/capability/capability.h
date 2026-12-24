@@ -22,12 +22,13 @@ typedef struct cap_node {
     uint32_t refs;             /* handle slots + children */
 } cap_node_t;
 
-/* Create a root capability (no parent) referencing `object` with one
- * reference transferred to the node (object is not re-referenced). */
+/* Create a root capability (no parent) referencing `object` with a
+ * validated, object-type-specific rights mask. The object receives
+ * one additional reference owned by the new capability node. */
 cap_node_t *cap_node_create_root(kernel_object_t *object, uint32_t rights);
-/* Create a derived capability: rights must be a strict subset of the
- * source (mask != 0 and mask & ~source->rights == 0). Returns null on
- * invalid mask, revoked source or allocation failure. */
+/* Create a derived capability: rights must be a non-empty, strict
+ * subset of source rights and valid for the source object type.
+ * Returns null on invalid mask, revoked source or allocation failure. */
 cap_node_t *cap_node_derive(cap_node_t *source, uint32_t rights);
 /* Revoke a node and its entire descendant subtree. Returns the number
  * of nodes marked (0 for null/already-revoked input). */
