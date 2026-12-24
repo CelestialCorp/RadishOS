@@ -10,7 +10,7 @@
  * x86-64 executable image and maps its PT_LOAD segments into the
  * process address space with segment permissions. Malformed images
  * are rejected before any mapping is created (bounds, alignment,
- * overlap, user-half containment, entry inside an executable
+ * byte/page overlap, user-half containment, entry inside an executable
  * segment). Returns the entry point through `entry_out`. */
 bool process_load_elf(process_t *process, const void *image, size_t size,
                       uint64_t *entry_out);
