@@ -1,6 +1,6 @@
 # Modello capability M5
 
-**Stato:** contratto approvato; implementazione da realizzare e verificare.
+**Stato:** contratto approvato; implementazione M5c–M5d completata e verificata. Handle table con generazioni, diritti tipizzati per oggetto, derivazione strettamente riduttiva, trasferimento IPC e revoca ricorsiva anche tra processi. Evidenze: `tests/kernel/test_usermode.c`, `tests/kernel/test_capability.c`, `userland/tests/cap_owner.c`, `userland/tests/cap_receiver.c`.
 
 ## Oggetti e handle
 Le capability sono riferimenti kernel tipizzati con diritti. Un processo vede solo handle locali alla propria tabella. Gli handle non sono indirizzi, indici globali prevedibili o puntatori kernel. Il kernel valida handle, generazione, tipo, stato e diritti ad ogni uso.
