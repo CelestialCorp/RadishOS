@@ -66,7 +66,11 @@ def main() -> int:
             return 2
         name, path = entry.split("=", 1)
         parts = name.split("/")
-        encoded_name = name.encode("utf-8")
+        try:
+            encoded_name = name.encode("utf-8")
+        except UnicodeEncodeError:
+            print(f"mkinitrd: invalid archive name {name!r}", flush=True)
+            return 2
         if (not name or name.startswith("/") or name.endswith("/") or
                 len(encoded_name) > MAX_USTAR_NAME_BYTES or
                 any(part in ("", ".", "..") for part in parts) or
