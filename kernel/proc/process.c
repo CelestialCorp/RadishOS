@@ -147,24 +147,16 @@ uint64_t process_map_anonymous(process_t *process, uint64_t hint,
         uint64_t virtual_address = base + (uint64_t)i * KERNEL_PAGE_SIZE;
         uint64_t physical = pmm_alloc_page();
         if (physical == 0) {
-            for (uint32_t done = 0; done < i; ++done) {
-                uint64_t va = base + (uint64_t)done * KERNEL_PAGE_SIZE;
-                uint64_t phys = 0;
-                if (address_space_unmap_user_page(process->space, va, &phys))
-                    (void)pmm_free_page(phys);
-            }
+            if (i != 0u && !process_unmap(process, base, i))
+                kernel_panic("anonymous mapping rollback failed");
             irq_restore(irq);
             return 0;
         }
         uint8_t *zero = (uint8_t *)x86_hhdm_phys_to_virt(physical);
         if (zero == 0) {
             (void)pmm_free_page(physical);
-            for (uint32_t done = 0; done < i; ++done) {
-                uint64_t va = base + (uint64_t)done * KERNEL_PAGE_SIZE;
-                uint64_t phys = 0;
-                if (address_space_unmap_user_page(process->space, va, &phys))
-                    (void)pmm_free_page(phys);
-            }
+            if (i != 0u && !process_unmap(process, base, i))
+                kernel_panic("anonymous mapping rollback failed");
             irq_restore(irq);
             return 0;
         }
@@ -172,12 +164,8 @@ uint64_t process_map_anonymous(process_t *process, uint64_t hint,
         if (!address_space_map_user_page(process->space, virtual_address,
                                          physical, x86_flags)) {
             (void)pmm_free_page(physical);
-            for (uint32_t done = 0; done < i; ++done) {
-                uint64_t va = base + (uint64_t)done * KERNEL_PAGE_SIZE;
-                uint64_t phys = 0;
-                if (address_space_unmap_user_page(process->space, va, &phys))
-                    (void)pmm_free_page(phys);
-            }
+            if (i != 0u && !process_unmap(process, base, i))
+                kernel_panic("anonymous mapping rollback failed");
             irq_restore(irq);
             return 0;
         }
@@ -185,12 +173,8 @@ uint64_t process_map_anonymous(process_t *process, uint64_t hint,
             uint64_t phys = 0;
             if (address_space_unmap_user_page(process->space, virtual_address, &phys))
                 (void)pmm_free_page(phys);
-            for (uint32_t done = 0; done < i; ++done) {
-                uint64_t va = base + (uint64_t)done * KERNEL_PAGE_SIZE;
-                uint64_t p = 0;
-                if (address_space_unmap_user_page(process->space, va, &p))
-                    (void)pmm_free_page(p);
-            }
+            if (i != 0u && !process_unmap(process, base, i))
+                kernel_panic("anonymous mapping rollback failed");
             irq_restore(irq);
             return 0;
         }
