@@ -21,7 +21,7 @@
 
 - User page mapping limitato alla metà user; i mapping kernel restano supervisor-only.
 - `uaccess` rifiuta indirizzi non canonici, overflow, pagine non mappate, pagine supervisor e destinazioni non scrivibili.
-- ELF64: validazione di header, program header, range, entry point, segmenti e collisioni; PT_LOAD distinti non possono condividere una pagina 4 KiB, evitando permessi ambigui.
+- ELF64: validazione di header, program header, range, entry point, segmenti e collisioni; PT_LOAD distinti non possono condividere una pagina 4 KiB e i segmenti W+X sono rifiutati. Le pagine non eseguibili usano NX quando disponibile.
 - Syscall: numero e argomenti ABI validati; puntatori passano da uaccess; ritorno user verifica RIP/RSP/RFLAGS.
 - Capability: handle con generazione, tipo oggetto e diritti specifici; derivazione strettamente riduttiva; revoca dell'albero derivato; mutazioni dell'albero e controlli sensibili protetti dalla preemption single-CPU.
 - IPC: endpoint bounded, messaggi versionati, payload limitato, trasferimento capability esplicito.
