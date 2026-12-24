@@ -21,5 +21,9 @@ In assenza di IOMMU configurata e verificata:
 - bus mastering è abilitato solo dopo che il percorso DMA è stato validato;
 - processi user-space non possono fornire indirizzi fisici arbitrari al dispositivo.
 
+## Lifetime dei descrittori
+
+Il percorso M5 usa un pool statico di 64 descrittori stabili. Un descrittore liberato diventa un tombstone non riutilizzabile per tutta la vita del kernel; la pagina DMA fisica viene restituita al PMM. Questo evita che un puntatore stale a un descrittore possa aliasare un buffer successivo. L'esaurimento del pool è esplicitamente segnalato come allocazione fallita.
+
 ## Test
 Allineamento, dimensione, overflow, direzione, ownership, doppio submit, completion duplicata, uso dopo free, device absent e completion error. Un test QEMU non equivale a prova IOMMU.
