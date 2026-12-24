@@ -345,6 +345,13 @@ static int64_t sys_ipc_recv(process_t *process, uint64_t handle, uint64_t pointe
     }
     radish_handle_t transferred = RADISH_HANDLE_INVALID;
     if (delivered.capability != 0) {
+        /* A parent may revoke a delegated capability while its message
+         * is queued. Never publish a revoked node as a new handle. */
+        if (delivered.capability->revoked) {
+            cap_node_unref(delivered.capability);
+            irq_restore(irq);
+            return RADISH_ERR_DENIED;
+        }
         transferred = handle_table_insert(table, delivered.capability);
         if (transferred == RADISH_HANDLE_INVALID) {
             /* Put the message back: the receiver's table is full. */
