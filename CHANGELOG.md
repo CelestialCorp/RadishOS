@@ -4,6 +4,8 @@ Notable project changes are recorded here. Entries describe repository changes, 
 
 ## Unreleased
 
+- M5 audit hardening: capability derivation now requires a strict rights reduction, capability rights are validated against object type, IPC rejects non-endpoint handles, and QEMU UEFI checks the M5 marker suite. Added missing M5 ABI, security, trust, driver and bootstrap specifications. Final CI validation is pending.
+
 - M3: avviata l'implementazione del memory management con HHDM, PMM bitmap dinamica, paging/TLB, VMM, address-space lifecycle, page-fault panic, bootstrap heap e test QEMU pianificati. Stato e prove da aggiornare dopo CI; non dichiarare M3 completata prima delle verifiche finali.
 
 - M1: aggiunti test kernel modulari, script di build/run/test, verifica BIOS e UEFI con OVMF; CI push e PR PASS sul commit `3ee032cc3c91d5ab05bbc20a5245db45d3461d3b`. La baseline CPU x86-64-v1 resta Proposed in ADR 0017.
