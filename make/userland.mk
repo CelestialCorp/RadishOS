@@ -66,7 +66,18 @@ $(USER_BUILD)/cap_owner.elf: $(USER_BUILD)/userland/tests/cap_owner.c.o $(filter
 $(USER_BUILD)/cap_receiver.elf: $(USER_BUILD)/userland/tests/cap_receiver.c.o $(filter-out $(USER_BUILD)/userland/tests/%,$(USER_LIBC_OBJECTS))
 	$(LLD) $(USER_LDFLAGS) -o $@ $^
 
-.PHONY: userland
-userland: $(USERLAND_ELFS)
+$(USER_BUILD)/init.elf: $(USER_BUILD)/userland/init/init.c.o $(filter-out $(USER_BUILD)/userland/tests/%,$(USER_LIBC_OBJECTS))
+	$(LLD) $(USER_LDFLAGS) -o $@ $^
+
+# Deterministic uSTAR initrd (M5e) consumed as a Limine module by
+# both the QEMU test images and the CI boot ISO.
+INITRD_TAR := $(BUILD_DIR)/initrd.tar
+
+$(INITRD_TAR): $(USER_BUILD)/init.elf tools/mkinitrd.py | $(BUILD_DIR)
+	python3 tools/mkinitrd.py $@ boot/init=$(USER_BUILD)/init.elf
+
+.PHONY: userland initrd
+userland: $(USERLAND_ELFS) $(USER_BUILD)/init.elf
+initrd: $(INITRD_TAR)
 
 -include $(USER_LIBC_OBJECTS:.o=.d) $(USER_TEST_OBJECTS:.o=.d)

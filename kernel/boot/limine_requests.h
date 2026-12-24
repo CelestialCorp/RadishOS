@@ -76,11 +76,34 @@ struct limine_framebuffer_request {
     struct limine_framebuffer_response *response;
 };
 
+struct limine_file {
+    uint64_t revision;
+    void *address;
+    uint64_t size;
+    char *path;
+    char *cmdline;
+    uint32_t media_type;
+    uint32_t unused;
+    uint32_t tftp_ip;
+    uint32_t tftp_port;
+};
+struct limine_module_response {
+    uint64_t revision;
+    uint64_t module_count;
+    struct limine_file **modules;
+};
+struct limine_module_request {
+    uint64_t id[4];
+    uint64_t revision;
+    struct limine_module_response *response;
+};
+
 extern volatile uint64_t limine_base_revision[3];
 extern volatile struct limine_bootloader_info_request limine_bootloader_info_request;
 extern volatile struct limine_hhdm_request limine_hhdm_request;
 extern volatile struct limine_paging_mode_request limine_paging_mode_request;
 extern volatile struct limine_memmap_request limine_memmap_request;
 extern volatile struct limine_framebuffer_request limine_framebuffer_request;
+extern volatile struct limine_module_request limine_module_request;
 
 #endif

@@ -1,0 +1,34 @@
+#ifndef RADISHOS_KERNEL_INITRD_INITRD_H
+#define RADISHOS_KERNEL_INITRD_INITRD_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "ustar.h"
+
+/* Kernel-side initrd bootstrap (M5e): capture the Limine module,
+ * validate it before any read, and expose a read-only file view.
+ * The module pointer comes from the bootloader; it is sanity-checked
+ * against size/alignment bounds and then fully validated by the
+ * strict parser before any entry is trusted. */
+
+#define RADISH_INITRD_MAX_SIZE (64ull * 1024ull * 1024ull)
+
+/* Capture and validate the first Limine module as the initrd.
+ * Fails when the module is absent, malformed, or fails parsing. */
+bool initrd_init(void);
+
+/* True when a valid initrd view is available. */
+bool initrd_is_ready(void);
+
+/* Look up an exact regular-file path inside the validated archive;
+ * returns a pointer into the module blob plus its logical size. */
+const uint8_t *initrd_lookup_file(const char *path, uint64_t *size);
+
+/* Load and start the first init process (RADISH_BOOT_INIT_ARCHIVE_NAME)
+ * from the validated archive with a fresh64 KiB user stack. No
+ * capabilities are granted in M5e. Blocks until init exits and
+ * returns true only when it exits with RADISH_INIT_EXIT_SUCCESS. */
+bool initrd_boot_first_init(void);
+
+#endif /* RADISHOS_KERNEL_INITRD_INITRD_H */

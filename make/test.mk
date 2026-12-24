@@ -1,4 +1,4 @@
-.PHONY: check-format verify-negative verify-boot-negative reproducible test-libk test-toolchain test
+.PHONY: check-format verify-negative verify-boot-negative reproducible test-libk test-initrd test-toolchain test
 
 check-format:
 	bash tools/check-format.sh
@@ -28,4 +28,10 @@ test-libk: $(BUILD_DIR)/test-libk-string $(BUILD_DIR)/test-libk-memory $(BUILD_D
 	$(BUILD_DIR)/test-libk-memory
 	$(BUILD_DIR)/test-libk-format
 
-test: check-format verify verify-negative test-libk test-toolchain
+$(BUILD_DIR)/test-initrd-fs: tests/integration/test_initrd_fs.c kernel/initrd/ustar.c kernel/initrd/ustar.h $(INITRD_TAR) | $(BUILD_DIR)
+	$(CLANG) -std=c17 -Wall -Wextra -Werror -Ikernel/initrd tests/integration/test_initrd_fs.c kernel/initrd/ustar.c -o $@
+
+test-initrd: $(BUILD_DIR)/test-initrd-fs
+	$(BUILD_DIR)/test-initrd-fs $(INITRD_TAR)
+
+test: check-format verify verify-negative test-libk test-initrd test-toolchain

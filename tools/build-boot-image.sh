@@ -13,6 +13,8 @@ test -n "$LIMINE_VERSION"
 test -n "$LIMINE_SHA256"
 test -n "$LIMINE_URL"
 test -f "$KERNEL_ELF"
+INITRD_TAR="$ROOT_DIR/build/initrd.tar"
+test -f "$INITRD_TAR"
 
 export LC_ALL=C
 export LANG=C
@@ -82,6 +84,7 @@ rm -rf "$ISO_ROOT"
 mkdir -p "$ISO_ROOT/boot/limine" "$ISO_ROOT/EFI/BOOT"
 cp "$KERNEL_ELF" "$ISO_ROOT/boot/limine/radishos.elf"
 cp "$ROOT_DIR/boot/limine/limine.conf" "$ISO_ROOT/boot/limine/limine.conf"
+cp "$INITRD_TAR" "$ISO_ROOT/boot/initrd.tar"
 cp "$BIOS_SYS" "$ISO_ROOT/boot/limine/limine-bios.sys"
 cp "$BIOS_CD" "$ISO_ROOT/boot/limine/limine-bios-cd.bin"
 cp "$UEFI_CD" "$ISO_ROOT/boot/limine/limine-uefi-cd.bin"

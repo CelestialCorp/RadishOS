@@ -112,7 +112,7 @@ jobs:
             make all verify
             echo
             echo "=== M1 kernel and host libk ==="
-            make boot-kernel verify-boot verify-boot-negative test-libk
+            make boot-kernel verify-boot verify-boot-negative test-libk test-initrd
             echo
             echo "=== LLVM 23 readelf verification ==="
             command -v llvm-readelf-23

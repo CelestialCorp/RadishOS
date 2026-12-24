@@ -23,6 +23,7 @@
 #include "mm/heap.h"
 #include "mm/slab.h"
 #include "drivers/pci/pci.h"
+#include "initrd/initrd.h"
 #include "proc/scheduler.h"
 #if defined(RADISHOS_QEMU_TEST)
 extern void kernel_memory_test_run(void);
@@ -30,6 +31,7 @@ extern void kernel_scheduler_test_run(void);
 extern void kernel_usermode_test_run(void);
 extern void kernel_ipc_test_run(void);
 extern void kernel_capability_test_run(void);
+extern void kernel_initrd_test_run(void);
 #endif
 #if defined(RADISHOS_QEMU_TEST)
 #include "../tests/kernel/test.h"
@@ -233,6 +235,7 @@ void kernel_main(void)
     kernel_usermode_test_run();
     kernel_ipc_test_run();
     kernel_capability_test_run();
+    kernel_initrd_test_run();
     kernel_test_pass();
 #else
     if (!x86_timer_init()) kernel_panic("local APIC timer unavailable");
@@ -240,6 +243,12 @@ void kernel_main(void)
     __asm__ volatile ("sti");
     serial_write("RADISHOS:M2:ARCH:READY\n");
     serial_write("RADISHOS:M3:MEMORY:READY\n");
+    /* M5e: boot the first init process from the validated initrd
+     * module; a missing module logs ABSENT and the kernel halts. */
+    if (initrd_init() && initrd_boot_first_init())
+        serial_write("RADISHOS:M5:INIT:PASS\n");
+    else
+        serial_write("RADISHOS:M5:INIT:FAIL\n");
     halt_forever();
 #endif
 }

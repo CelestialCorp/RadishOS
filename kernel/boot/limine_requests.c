@@ -44,6 +44,12 @@ volatile struct limine_framebuffer_request limine_framebuffer_request = {
       0x9d5827dcd881dd75, 0xa3148604f6fab11b }, 0, 0
 };
 
+__attribute__((used, section(".limine_requests"), aligned(8)))
+volatile struct limine_module_request limine_module_request = {
+    { LIMINE_COMMON_MAGIC_0, LIMINE_COMMON_MAGIC_1,
+      0x3e7e279702be32af, 0xca1c4f3bd1280cee }, 0, 0
+};
+
 __attribute__((used, section(".limine_requests_end"), aligned(8)))
 static volatile uint64_t requests_end[] = {
     0xadc0e0531bb10d03, 0x9572709f31764c62
