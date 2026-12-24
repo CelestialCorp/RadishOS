@@ -7,6 +7,7 @@
 #include <shared/elf.h>
 
 #include "debug/log.h"
+#include "panic.h"
 #include "debug/format.h"
 
 /* Structured rejection log: every failure path reports a stable code
@@ -48,8 +49,10 @@ static void unwind_pages(process_t *process, uint32_t tracked_before)
         --process->page_count;
         uint64_t virtual_address = process->page_virt[process->page_count];
         uint64_t physical = 0;
-        (void)address_space_unmap_user_page(process->space, virtual_address, &physical);
-        (void)pmm_free_page(process->page_phys[process->page_count]);
+        if (!address_space_unmap_user_page(process->space, virtual_address, &physical) ||
+            physical != process->page_phys[process->page_count])
+            kernel_panic("ELF rollback page ownership mismatch");
+        if (!pmm_free_page(physical)) kernel_panic("ELF rollback PMM free failed");
     }
     irq_restore(irq);
 }
