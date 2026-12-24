@@ -212,6 +212,7 @@ static int64_t sys_ipc_send(process_t *process, uint64_t handle, uint64_t pointe
                    ? RADISH_ERR_BAD_HANDLE
                    : RADISH_ERR_DENIED;
     }
+    if (endpoint_cap->type != RADISH_OBJECT_ENDPOINT) return RADISH_ERR_TYPE;
     endpoint_t *endpoint = (endpoint_t *)endpoint_cap->object;
     if (length < RADISH_IPC_HEADER_SIZE ||
         length > RADISH_IPC_HEADER_SIZE + RADISH_IPC_PAYLOAD_MAX)
@@ -227,7 +228,9 @@ static int64_t sys_ipc_send(process_t *process, uint64_t handle, uint64_t pointe
                        : RADISH_ERR_DENIED;
         if (cap_rights == 0u || (cap_rights & ~RADISH_RIGHT_MASK) != 0u)
             return RADISH_ERR_INVALID;
-        if ((cap_rights & ~source_cap->rights) != 0u) return RADISH_ERR_DENIED;
+        if (cap_rights == source_cap->rights ||
+            (cap_rights & ~source_cap->rights) != 0u)
+            return RADISH_ERR_DENIED;
     } else if (cap_rights != 0u) {
         return RADISH_ERR_INVALID;
     }
@@ -363,7 +366,8 @@ static int64_t sys_cap_derive(process_t *process, uint64_t handle,
         return handle_table_lookup(table, (radish_handle_t)handle) == 0
                    ? RADISH_ERR_BAD_HANDLE
                    : RADISH_ERR_DENIED;
-    if ((rights & ~source->rights) != 0u) return RADISH_ERR_DENIED;
+    if (rights == source->rights || (rights & ~source->rights) != 0u)
+        return RADISH_ERR_DENIED;
     cap_node_t *derived = cap_node_derive(source, (uint32_t)rights);
     if (derived == 0) return RADISH_ERR_NOMEM;
     radish_handle_t new_handle = handle_table_insert(table, derived);
