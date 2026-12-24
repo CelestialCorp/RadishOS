@@ -49,6 +49,14 @@ int main(void)
         info.rights != (RADISH_RIGHT_SEND | RADISH_RIGHT_RECV | RADISH_RIGHT_DELEGATE))
         failures |= FAIL_BIT(0);
 
+    /* Equal-right derivation is not a reduction and must be denied. */
+    radish_handle_t unchanged = RADISH_HANDLE_INVALID;
+    result = radish_cap_derive(secret,
+                               RADISH_RIGHT_SEND | RADISH_RIGHT_RECV |
+                                   RADISH_RIGHT_DELEGATE,
+                               &unchanged);
+    if (result != RADISH_ERR_DENIED) failures |= FAIL_BIT(8);
+
     /* The transferred cap must itself be delegatable (DELEGATE) but
      * is sent with SEND only, so the peer receives SEND-only. */
     radish_handle_t send_only = RADISH_HANDLE_INVALID;
@@ -65,6 +73,10 @@ int main(void)
     transfer.request_id = 0x43415058ull; /* "CAPX" */
     transfer.cap_handle = RADISH_HANDLE_INVALID;
     transfer.flags = 0;
+    /* IPC transfer must also strictly reduce the source rights. */
+    result = radish_ipc_send(requests, &transfer, RADISH_IPC_HEADER_SIZE, 0,
+                             send_only, RADISH_RIGHT_SEND | RADISH_RIGHT_DELEGATE);
+    if (result != RADISH_ERR_DENIED) failures |= FAIL_BIT(9);
     result = radish_ipc_send(requests, &transfer, RADISH_IPC_HEADER_SIZE, 0,
                              send_only, RADISH_RIGHT_SEND);
     if (result != (long)RADISH_IPC_HEADER_SIZE) failures |= FAIL_BIT(2);
