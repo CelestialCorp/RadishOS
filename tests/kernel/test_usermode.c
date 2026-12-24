@@ -93,6 +93,16 @@ static void expect_elf_reject(process_t *process, const uint8_t *image,
     if (process->page_count != 0u) kernel_test_fail(code + 1u);
 }
 
+static void test_unstarted_process_cleanup(void)
+{
+    process_t *process = process_create_user();
+    if (process == 0) kernel_test_fail(0xa3u);
+    uint64_t mapping = process_map_anonymous(process, RADISH_USER_MMAP_BASE, 1u,
+                                             RADISH_MEM_READ | RADISH_MEM_WRITE);
+    if (mapping != RADISH_USER_MMAP_BASE) kernel_test_fail(0xa4u);
+    if (!process_destroy(process)) kernel_test_fail(0xa5u);
+    serial_write("RADISHOS:M5:ABORT_CLEANUP:PASS\\n");
+}
 static void test_elf_rejections(void)
 {
     static union { uint64_t align; uint8_t bytes[8192]; } image;
@@ -278,6 +288,7 @@ static void test_capability_units(void)
 
 void kernel_usermode_test_run(void)
 {
+    test_unstarted_process_cleanup();
     test_elf_rejections();
     test_user_paging_isolation();
     test_gdt_user_segments();
