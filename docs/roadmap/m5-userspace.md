@@ -1,6 +1,6 @@
 # M5 — User Space, IPC, Capabilities and Bootstrap I/O
 
-**Status:** IMPLEMENTED AND VERIFIED (M5a–M5f, userland minimum, ABI/libc, tests, build/CI) — completion record at the end of this document. The founder approved the M5 architecture baseline on 2026-12-23; ADRs 0003–0006, 0009 and 0011 record the accepted scope and were not changed.
+**Status:** IMPLEMENTED; post-implementation security/test audit fixes committed; final CI validation on the updated branch head is pending. The founder approved the M5 architecture baseline on 2026-12-23; ADRs 0003–0006, 0009 and 0011 record the accepted scope and were not changed.
 **Branch:** `feature/m1-kernel-canary`
 **Pull request:** #1 (Draft, open, unmerged).
 **Baseline audited:** `39a88d040915723dc22fb19915ef1c993e382808`.
@@ -125,11 +125,14 @@ Do not pull M5+ or later work into this milestone: general shared memory, notifi
 
 At baseline commit 39a88d040915723dc22fb19915ef1c993e382808, M5 implementation paths were absent. This roadmap and the ADR/specification commits record approved design only; no M5 source implementation, runtime test, or completion is claimed. M1 and M2–M4 regression workflows passed on documentation commit f607bb2d2c52e0a0d9f50a1e7cd04230abdd331e; those runs do not test M5.
 
-## Completion record (2026-12-24)
+## Implementation and audit record (2026-12-24)
 
-All work packages (M5a–M5f), the userland minimum, ABI/libc surface,
-tests, documentation and build/CI wiring are implemented and locally
-verified on the session branch tracking `feature/m1-kernel-canary`.
+M5a–M5f, the userland minimum, ABI/libc surface, initial tests,
+documentation and build/CI wiring are implemented. The historical CI
+runs below passed on the pre-audit M5 tree. A subsequent source audit
+found and corrected capability-rights and ELF page-permission issues;
+the updated branch still requires a fresh full CI run before final
+acceptance.
 
 ### Commits
 
@@ -146,9 +149,12 @@ verified on the session branch tracking `feature/m1-kernel-canary`.
 - Ring-3 execution, GDT/TSS/SYSRET, user paging, uaccess rejects —
   `RADISHOS:M5:{SYSCALL:READY,PAGING,GDT,SYSRET,CAP,USERMODE,SYSCALL,UACCESS}:PASS`.
 - ELF loader and syscall dispatcher rejects (malformed images, bad
-  pointers, unknown syscall numbers) — `RADISHOS:M5:FAULT/PROTECTION`
-  units plus host-side ELF reject units (codes 1–28) and
-  `usermode_test` unknown-syscall case.
+  pointers, unknown syscall numbers) — `tests/kernel/test_usermode.c`
+  now exercises bad magic, truncated program-header table, filesz >
+  memsz, out-of-bounds segment, byte-disjoint PT_LOAD segments sharing
+  one permission page, invalid entry point, no PT_LOAD, and null-guard
+  violation. `usermode_test` checks unknown syscall and invalid pointers.
+  These are kernel-side rejection tests, not host-side ELF units.
 - IPC semantics and capability enforcement (ownership, rights,
   backpressure, derivation without escalation, revocation of derived
   handles) — `RADISHOS:M5:{IPC,DERIVE,REVOKE,ISOLATION,IPC_QUEUE,
@@ -181,7 +187,7 @@ bash tools/test-reproducible-build.sh
 bash /home/user/local-test/qemu-test-local.sh   # ALL PASS, BIOS+UEFI+negatives
 ```
 
-Local QEMU suite green on three consecutive runs; positive log shows
+Historical local QEMU suite was green on three consecutive pre-audit runs; positive log shows
 the full ordered marker chain through `RADISHOS:M5:VIRTIO:PASS` and
 `RADISHOS:BOOT:PASS` (host exit 33); negatives exit 35 with
 `RADISHOS:BOOT:FAIL:INJECTED`.
@@ -193,6 +199,17 @@ on the session branch — `Build and reproducibility` (run
 build, `test-initrd`, and the full QEMU marker suite (see
 `docs/spec/testing-strategy.md`, "Evidenze M5").
 
+### Post-implementation audit fixes — pending CI
+
+- `00bcd263`: capability rights are now validated by object type and derivation requires a strict (not equal) rights subset.
+- `e7aece6b` and `c88ba34d`: syscall dispatch rejects non-endpoint handles for IPC and revalidates capability rights across preemptible/blocking paths; capability tree updates are protected from single-CPU preemption.
+- `9bd0938a`, `7f4619d5`, `4019e52a`: tests cover equal-right derivation, equal-right IPC transfer and device-vs-endpoint rights.
+- `cc208427`: ELF PT_LOAD segments that share a 4 KiB page are rejected before mapping, preventing one segment from silently inheriting another segment's page permissions.
+- `7466d07b` and `bbe61354`: kernel negative ELF tests added for malformed header/table, segment bounds, page permission overlap and entry-point validation.
+- `80cc8554` and `6d9d997e`: QEMU UEFI now checks the full M5 marker suite, including ELF rejection and typed capabilities; BIOS checks include the same new markers.
+- Missing M5 specs and stale M0–M5 status/index documentation were added or reconciled.
+
+These changes are committed on `feature/m1-kernel-canary`. The older `workflow_dispatch` runs above predate them and do not validate this audit delta. Final acceptance awaits a new push/PR CI run on the updated branch head.
 ### Limitations and residual risks (documented, not blocking)
 
 - **No IOMMU**: hardware DMA isolation is not implemented and not
