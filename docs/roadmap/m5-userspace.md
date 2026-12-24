@@ -1,6 +1,7 @@
 # M5 — User Space, IPC, Capabilities and Bootstrap I/O
 
 **Status:** COMPLETE within the approved and documented M5 scope. Post-implementation security/test audit fixes are committed, and the final push + pull-request CI matrix passed on the verified branch head. The founder approved the M5 architecture baseline on 2026-12-23; ADRs 0003–0006, 0009 and 0011 record the accepted scope and were not changed.
+**Documentation closeout commit:** `92a510029d0c0f6f7f530c2f7c6974363be28369` (final CI-triggering source commit follows below).
 **Branch:** `feature/m1-kernel-canary`
 **Pull request:** #1 (Draft, open, unmerged).
 **Baseline audited:** `39a88d040915723dc22fb19915ef1c993e382808`.
