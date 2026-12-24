@@ -158,6 +158,31 @@ static void test_elf_rejections(void)
     header->e_entry = 0x1000u;
     expect_elf_reject(&process, image.bytes, sizeof(image.bytes), 0xa0u);
 
+    build_minimal_elf(image.bytes, sizeof(image.bytes));
+    header->e_ident[8] = 1u; /* unsupported ABI padding */
+    expect_elf_reject(&process, image.bytes, sizeof(image.bytes), 0xa6u);
+
+    build_minimal_elf(image.bytes, sizeof(image.bytes));
+    program->p_align = 3u; /* non-power-of-two alignment */
+    expect_elf_reject(&process, image.bytes, sizeof(image.bytes), 0xa8u);
+
+    build_minimal_elf(image.bytes, sizeof(image.bytes));
+    program->p_flags |= 0x8u; /* unknown permission bit */
+    expect_elf_reject(&process, image.bytes, sizeof(image.bytes), 0xaau);
+
+    build_minimal_elf(image.bytes, sizeof(image.bytes));
+    program->p_type = RADISH_ELF_PHDR_DYNAMIC; /* dynamic loader unsupported */
+    expect_elf_reject(&process, image.bytes, sizeof(image.bytes), 0xacu);
+
+    build_minimal_elf(image.bytes, sizeof(image.bytes));
+    program->p_type = RADISH_ELF_PHDR_GNU_STACK;
+    program->p_flags = RADISH_ELF_PF_R | RADISH_ELF_PF_W | RADISH_ELF_PF_X;
+    expect_elf_reject(&process, image.bytes, sizeof(image.bytes), 0xaeu);
+
+    build_minimal_elf(image.bytes, sizeof(image.bytes));
+    program->p_memsz = (64ull * 1024ull * 1024ull) + 1u;
+    expect_elf_reject(&process, image.bytes, sizeof(image.bytes), 0xb0u);
+
     if (!address_space_destroy(&space)) kernel_test_fail(0xa2u);
     serial_write("RADISHOS:M5:ELF_REJECT:PASS\\n");
 }
