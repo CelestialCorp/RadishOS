@@ -298,6 +298,7 @@ static int64_t sys_ipc_recv(process_t *process, uint64_t handle, uint64_t pointe
                    ? RADISH_ERR_BAD_HANDLE
                    : RADISH_ERR_DENIED;
     }
+    if (endpoint_cap->type != RADISH_OBJECT_ENDPOINT) return RADISH_ERR_TYPE;
     endpoint_t *endpoint = (endpoint_t *)endpoint_cap->object;
     if (length < RADISH_IPC_HEADER_SIZE) return RADISH_ERR_TOO_BIG;
     if ((flags & ~RADISH_IPC_NONBLOCK) != 0u) return RADISH_ERR_INVALID;
