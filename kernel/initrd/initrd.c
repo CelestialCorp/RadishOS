@@ -83,19 +83,28 @@ bool initrd_boot_first_init(void)
         (uint32_t)(RADISH_USER_STACK_SIZE / KERNEL_PAGE_SIZE),
         RADISH_MEM_READ | RADISH_MEM_WRITE);
     if (stack != RADISH_USER_STACK_TOP - RADISH_USER_STACK_SIZE ||
-        !process_set_image(init, entry, RADISH_USER_STACK_TOP) ||
-        !process_start(init)) {
-        log_error("RADISHOS:M5:INIT:START_FAIL");
+        !process_set_image(init, entry, RADISH_USER_STACK_TOP)) {
+        log_error("RADISHOS:M5:INIT:IMAGE_SETUP_FAIL");
         (void)process_destroy(init);
         return false;
     }
-    /* M5f: grant only the bootstrap device capability (QUERY) when
-     * the VirtIO Block device exists; no register, IRQ or DMA rights
+    /* M5f: grant only the bootstrap device capability (QUERY) before
+     * the process becomes runnable; no register, IRQ or DMA rights
      * are ever granted to user space. */
     kernel_object_t *device = virtio_blk_device_object();
     if (device != 0 &&
         !process_grant_capability(init, device, RADISH_RIGHT_QUERY)) {
         log_error("RADISHOS:M5:INIT:DEVICE_GRANT_FAIL");
+        (void)process_destroy(init);
+        return false;
+    }
+    if (!scheduler_is_started()) {
+        log_error("RADISHOS:M5:INIT:SCHEDULER_NOT_READY");
+        (void)process_destroy(init);
+        return false;
+    }
+    if (!process_start(init)) {
+        log_error("RADISHOS:M5:INIT:START_FAIL");
         (void)process_destroy(init);
         return false;
     }
