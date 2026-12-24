@@ -4,6 +4,7 @@
 #include "capability/capability.h"
 #include "capability/handle_table.h"
 #include "capability/object.h"
+#include "drivers/device.h"
 #include "debug/log.h"
 #include "debug/format.h"
 #include "debug/serial.h"
@@ -25,6 +26,29 @@
  * revocation invalidates the whole descendant subtree (including a
  * subtree that crossed a process boundary over IPC), and a closing
  * slot never revokes its children. */
+
+static void test_object_type_rights(void)
+{
+    device_object_t *device =
+        device_object_create(RADISH_DEVICE_VIRTIO_BLOCK, 0u, 512u, 1024u);
+    if (device == 0) kernel_test_fail(0xd3u);
+    /* Device capabilities may expose QUERY/DELEGATE, never endpoint
+     * SEND/RECV rights. */
+    if (cap_node_create_root(&device->object, RADISH_RIGHT_SEND) != 0)
+        kernel_test_fail(0xd4u);
+    cap_node_t *root = cap_node_create_root(
+        &device->object, RADISH_RIGHT_QUERY | RADISH_RIGHT_DELEGATE);
+    if (root == 0) kernel_test_fail(0xd5u);
+    cap_node_t *query = cap_node_derive(root, RADISH_RIGHT_QUERY);
+    if (query == 0 || query->rights != RADISH_RIGHT_QUERY)
+        kernel_test_fail(0xd6u);
+    if (cap_node_derive(root, RADISH_RIGHT_SEND) != 0)
+        kernel_test_fail(0xd7u);
+    cap_node_unref(query);
+    cap_node_unref(root);
+    (void)kernel_object_unref(&device->object);
+    serial_write("RADISHOS:M5:CAP_TYPES:PASS\\n");
+}
 
 static void test_revocation_units(void)
 {
@@ -169,6 +193,7 @@ static void test_cross_process_revocation(void)
 void kernel_capability_test_run(void)
 {
     log_info("M5 capability tests begin");
+    test_object_type_rights();
     test_revocation_units();
     test_cross_process_revocation();
     log_info("M5 capability tests passed");
