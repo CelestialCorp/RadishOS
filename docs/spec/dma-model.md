@@ -1,6 +1,6 @@
 # Modello DMA M5
 
-**Stato:** contratto approvato; implementazione e verifica hardware non presenti.
+**Stato:** contratto approvato; implementazione completata per il percorso bootstrap M5 (buffer kernel dedicati `kernel/drivers/dma/buffer.c`, driver VirtIO Block con bus mastering solo dopo validazione del percorso DMA, test `RADISHOS:M5:DMA:PASS`/`VIRTIO:PASS`). La verifica hardware di isolamento DMA/IOMMU resta assente e non è rivendicata.
 
 ## Distinzioni
 - Robustezza: il kernel valida richieste e strutture.

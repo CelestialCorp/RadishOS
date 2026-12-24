@@ -1,6 +1,6 @@
 # M5 — User Space, IPC, Capabilities and Bootstrap I/O
 
-**Status:** DESIGN APPROVED — implementation not yet started or verified. The founder approved the M5 architecture baseline on 2026-12-23; ADRs 0003–0006, 0009 and 0011 record the accepted scope.
+**Status:** IMPLEMENTED AND VERIFIED (M5a–M5f, userland minimum, ABI/libc, tests, build/CI) — completion record at the end of this document. The founder approved the M5 architecture baseline on 2026-12-23; ADRs 0003–0006, 0009 and 0011 record the accepted scope and were not changed.
 **Branch:** `feature/m1-kernel-canary`
 **Pull request:** #1 (Draft, open, unmerged).
 **Baseline audited:** `39a88d040915723dc22fb19915ef1c993e382808`.
@@ -124,3 +124,80 @@ Do not pull M5+ or later work into this milestone: general shared memory, notifi
 ## Audit note
 
 At baseline commit 39a88d040915723dc22fb19915ef1c993e382808, M5 implementation paths were absent. This roadmap and the ADR/specification commits record approved design only; no M5 source implementation, runtime test, or completion is claimed. M1 and M2–M4 regression workflows passed on documentation commit f607bb2d2c52e0a0d9f50a1e7cd04230abdd331e; those runs do not test M5.
+
+## Completion record (2026-12-24)
+
+All work packages (M5a–M5f), the userland minimum, ABI/libc surface,
+tests, documentation and build/CI wiring are implemented and locally
+verified on the session branch tracking `feature/m1-kernel-canary`.
+
+### Commits
+
+| Phase | Commit |
+|---|---|
+| M5a Ring 3 + M5b ELF/syscall | `a89f1e5` |
+| M5c IPC/capabilities + M5d derive/revoke | `31f340e` |
+| M5e uSTAR initrd + first init | `790eb81` |
+| M5f DMA + VirtIO Block bootstrap | `319675b` |
+| CI/build integration | `a864ee2` |
+
+### Acceptance gates — evidence
+
+- Ring-3 execution, GDT/TSS/SYSRET, user paging, uaccess rejects —
+  `RADISHOS:M5:{SYSCALL:READY,PAGING,GDT,SYSRET,CAP,USERMODE,SYSCALL,UACCESS}:PASS`.
+- ELF loader and syscall dispatcher rejects (malformed images, bad
+  pointers, unknown syscall numbers) — `RADISHOS:M5:FAULT/PROTECTION`
+  units plus host-side ELF reject units (codes 1–28) and
+  `usermode_test` unknown-syscall case.
+- IPC semantics and capability enforcement (ownership, rights,
+  backpressure, derivation without escalation, revocation of derived
+  handles) — `RADISHOS:M5:{IPC,DERIVE,REVOKE,ISOLATION,IPC_QUEUE,
+  IPC_XPROC,REVOKE_UNIT,CAP_XPROC,REVOKE_XPROC}:PASS`.
+- Initrd parser rejects every corrupt class (ADR 0009) and init starts
+  only from the validated Limine module —
+  `RADISHOS:M5:{INITRD_PARSE,INITRD}:PASS` plus the host integration
+  test `make test-initrd` (hand-built round trip, all corruption
+  classes, >64 entries, real archive ELF magic).
+- Minimal C program in Ring 3 through the documented ABI: `userland/init`
+  loads from the initrd, negotiates the ABI, logs, queries the
+  bootstrap device capability and exits `RADISH_INIT_EXIT_SUCCESS` —
+  `RADISHOS:M5:INIT:PASS`.
+- DMA ownership and bounded device access: dedicated kernel pages with
+  explicit direction/lifecycle, device capability exposes metadata
+  only — `RADISHOS:M5:{DMA,VIRTIO}:PASS`, absent-device case
+  `RADISHOS:M5:VIRTIO:ABSENT`; no IOMMU isolation is claimed anywhere
+  (ADR 0006, `docs/spec/dma-model.md`).
+- Deterministic builds: `tools/mkinitrd.py` archives are byte-identical
+  across runs (sha256 `f25a4a88…`); `tools/test-reproducible-build.sh`
+  PASS.
+
+### Verification commands (all exit 0 on the final tree)
+
+```
+make check-format all verify userland initrd boot-kernel verify-boot \
+  verify-negative verify-boot-negative test-libk test-initrd \
+  test-toolchain
+bash tools/test-reproducible-build.sh
+bash /home/user/local-test/qemu-test-local.sh   # ALL PASS, BIOS+UEFI+negatives
+```
+
+Local QEMU suite green on three consecutive runs; positive log shows
+the full ordered marker chain through `RADISHOS:M5:VIRTIO:PASS` and
+`RADISHOS:BOOT:PASS` (host exit 33); negatives exit 35 with
+`RADISHOS:BOOT:FAIL:INJECTED`.
+
+### Limitations and residual risks (documented, not blocking)
+
+- **No IOMMU**: hardware DMA isolation is not implemented and not
+  claimed; the QEMU device is treated as trusted (ADR 0006).
+- **VirtIO legacy unsupported**: the driver implements modern
+  virtio-pci (0x1042) only; runners attach
+  `virtio-blk-pci,disable-legacy=on`. The legacy function (0x1001) is
+  detected and reported as unsupported.
+- **Sandbox environment**: the ISO path (`make qemu-test`) requires
+  `xorriso` and the pinned Limine release assets, which the offline
+  sandbox cannot fetch; local evidence uses the mkdisk BIOS/UEFI suite
+  and an explicit `LIMINE_DIR` override (CI keeps the pinned
+  URL + SHA256 path). Local Limine is prebuilt 12.0.2 vs pinned 12.12.0.
+- **Single CPU, polling driver**: no interrupts, no IRQ routing model
+  (deferred with the general driver placement, ADR 0006).

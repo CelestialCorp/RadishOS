@@ -1,6 +1,6 @@
 # Ownership dei dispositivi — matrice iniziale
 
-**Stato:** principi M0 mantenuti; decisioni ristrette M5 approvate da ADR 0006.
+**Stato:** principi M0 mantenuti; decisioni ristrette M5 approvate da ADR 0006. Implementazione M5: il solo percorso VirtIO Block bootstrap vive in kernel space con DMA su buffer kernel dedicati (ownership/direzione/ciclo di vita espliciti), i processi user-space ricevono solo capability `RADISH_OBJECT_DEVICE` con diritto QUERY per `device_query` (nessun registro, IRQ o buffer DMA), e l'IOMMU resta assente: isolamento DMA hardware non rivendicato.
 
 ## Principi approvati e limiti
 

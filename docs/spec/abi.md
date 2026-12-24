@@ -1,6 +1,6 @@
 # ABI nativa RadishOS v1
 
-**Stato:** contratto approvato per M5; implementazione non ancora verificata.
+**Stato:** contratto approvato per M5; implementazione M5 completata e verificata (tipi a larghezza fissa, errori, numeri syscall0–14 con DEVICE_QUERY, negoziazione versione, strutture staticamente verificate; test positivi/negativi in QEMU e host).
 
 ## Architettura e tipi
 - Target: ELF64, x86-64 long mode, ABI nativa v1.

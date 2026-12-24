@@ -1,6 +1,6 @@
 # Formato initrd RadishOS M5
 
-**Stato:** contratto approvato da ADR 0009; implementazione da realizzare e verificare.
+**Stato:** contratto approvato da ADR 0009; implementazione completata (parser ristretto `kernel/initrd/ustar.c`, wrapper modulo Limine, generatore deterministico `tools/mkinitrd.py`, test host `make test-initrd` e unit kernel M5:PASS) e verificata su archivi reali e corrotti.
 
 ## Contenitore
 Archivio uSTAR non compresso consegnato come modulo initrd Limine. Il parser riceve base e size già validati e non legge mai oltre l'intervallo.
