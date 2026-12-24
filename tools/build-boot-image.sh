@@ -42,6 +42,20 @@ LIMINE_ARCHIVE="$THIRD_PARTY_DIR/limine-$LIMINE_VERSION.tar.gz"
 LIMINE_SOURCE="$THIRD_PARTY_DIR/limine-$LIMINE_VERSION"
 ISO_ROOT="$ROOT_DIR/build/iso-root"
 
+# Local override: when LIMINE_DIR points at a pre-extracted Limine
+# tree (e.g. an offline sandbox without access to the pinned release
+# assets), use it instead of downloading and verifying the archive.
+# CI never sets LIMINE_DIR, so the pinned URL + SHA256 path remains
+# the enforced default.
+if [[ -n "${LIMINE_DIR:-}" ]]; then
+    test -d "$LIMINE_DIR"
+    for required in limine limine-bios.sys limine-bios-cd.bin limine-uefi-cd.bin BOOTX64.EFI; do
+        test -f "$LIMINE_DIR/$required"
+    done
+    test -x "$LIMINE_DIR/limine"
+    LIMINE_SOURCE="$LIMINE_DIR"
+    echo "build-boot-image: using local Limine tree $LIMINE_DIR (pinned archive verification skipped)"
+else
 mkdir -p "$THIRD_PARTY_DIR"
 if [[ ! -f "$LIMINE_ARCHIVE" ]]; then
     curl --fail --location --retry 3 "$LIMINE_URL" -o "$LIMINE_ARCHIVE"
@@ -62,6 +76,8 @@ if [[ -z "$(find "$LIMINE_SOURCE" -type f -name limine -perm -u+x -print -quit 2
             ./configure --enable-bios --enable-bios-cd --enable-uefi-x86-64 --enable-uefi-cd
         make -j"$(nproc)"
     )
+fi
+
 fi
 
 find_file() {

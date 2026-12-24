@@ -111,6 +111,9 @@ jobs:
             echo "=== T1 ==="
             make all verify
             echo
+            echo "=== M5 userland and initrd ==="
+            make userland initrd
+            echo
             echo "=== M1 kernel and host libk ==="
             make boot-kernel verify-boot verify-boot-negative test-libk test-initrd
             echo
