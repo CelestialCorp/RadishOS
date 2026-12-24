@@ -79,7 +79,8 @@ def main() -> int:
         if not os.path.isfile(path):
             print(f"mkinitrd: missing file {path}", flush=True)
             return 2
-        if os.path.realpath(path) == output_real:
+        same_file = os.path.exists(args.output) and os.path.samefile(args.output, path)
+        if os.path.realpath(path) == output_real or same_file:
             print("mkinitrd: output must not overwrite an input file", flush=True)
             return 2
         size = os.path.getsize(path)
