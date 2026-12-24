@@ -273,7 +273,7 @@ bool process_grant_capability(process_t *process, kernel_object_t *object,
 
 /* Close every handle and drop the address space. Runs in the exiting
  * thread with interrupts masked; idempotent. */
-static void process_release_resources(process_t *process)
+static void process_release_resources(process_t *process, bool switch_current_address_space)
 {
     handle_table_t *table = &process->handles;
     for (uint32_t i = 1u; i < HANDLE_TABLE_SLOTS; ++i) {
@@ -282,8 +282,10 @@ static void process_release_resources(process_t *process)
             (radish_handle_t)((table->slots[i].generation << HANDLE_GENERATION_SHIFT) | i);
         (void)handle_table_close(table, handle);
     }
-    /* Leave the process address space before destroying it. */
-    scheduler_switch_address_space(0);
+    /* Only the exiting process thread must switch away from its own CR3.
+     * An unstarted process or a waiter destroying an exited process is
+     * not executing in the target address space. */
+    if (switch_current_address_space) scheduler_switch_address_space(0);
     if (process->space != 0 && process->space->valid) {
         for (uint32_t i = 0; i < process->page_count; ++i) {
             uint64_t physical = 0;
@@ -304,7 +306,7 @@ static void process_finish_exit(process_t *process, int64_t code,
     process->exit_code = code;
     process->reason = reason;
     process->fault_detail = detail;
-    process_release_resources(process);
+    process_release_resources(process, true);
     irq_flags_t flags = irq_save();
     (void)wait_queue_wake_all(&process->exit_waiters);
     irq_restore(flags);
@@ -348,9 +350,13 @@ bool process_wait_exit(process_t *process, int64_t *exit_code,
 bool process_destroy(process_t *process)
 {
     if (process == 0 || process->task == 0) return false;
-    if (!process->exited) return false;
-    /* Idempotent resource release for paths that skipped it. */
-    process_release_resources(process);
+    /* A process with no thread has never been scheduled and can be
+     * aborted safely. A started process must first exit through the
+     * normal lifecycle so no live thread loses its address space. */
+    bool unstarted = !process->exited && process->thread == 0;
+    if (!process->exited && !unstarted) return false;
+    /* Idempotent cleanup also supports failed ELF/stack/capability setup. */
+    process_release_resources(process, false);
     thread_t *thread = process->thread;
     if (thread != 0) {
         if (thread->state != THREAD_TERMINATED) return false;
