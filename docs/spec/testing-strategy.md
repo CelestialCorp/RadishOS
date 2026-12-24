@@ -109,14 +109,24 @@ I test capability aggiuntivi verificano derivazione a diritti identici rifiutata
 `tools/qemu-boot-test.sh` richiede ora gli stessi marker M5 per BIOS e UEFI; il caso UEFI senza disco richiede `RADISHOS:M5:VIRTIO:ABSENT`. Il test host `tests/integration/test_mkinitrd.py`, eseguito da `make test-initrd`, verifica archivio deterministico, parsing, nomi traversal/duplicati/conflitti, alias output/input e limite 64 MiB. Queste nuove asserzioni e correzioni sono state eseguite e superate dalla matrice CI push/PR sul branch head finale `afe04113e59f1610d0e2a4e8f65278f4ac0e8a95`; le evidenze dettagliate sono in `docs/roadmap/m5-userspace.md`.
 
 
-## M5 — closeout finale sul branch head `afe04113e59f1610d0e2a4e8f65278f4ac0e8a95`
+## M5 — closeout finale sull'implementation head `e0a8ce3054df36670c36e9dcb9584180cd31b803`
 
-La matrice finale è PASS su entrambi gli eventi:
-- Build/host/BIOS/UEFI push: run 51672483246 — SUCCESS.
-- Build/host/BIOS/UEFI pull request: run 51672489290 — SUCCESS.
-- Regressioni M2–M4 push: run 51672483248 — SUCCESS.
-- Regressioni M2–M4 pull request: run 51672489329 — SUCCESS.
+La matrice finale push/PR è PASS su entrambi gli eventi:
+- Build/host/BIOS/UEFI push: run 51673537785 — SUCCESS.
+- Build/host/BIOS/UEFI pull request: run 51673543955 — SUCCESS.
+- Regressioni M2–M4 push: run 51673537781 — SUCCESS.
+- Regressioni M2–M4 pull request: run 51673543944 — SUCCESS.
 
-Il job M1 esegue `make userland initrd`, `make test-initrd` e `make qemu-test`. I log BIOS push e PR sono stati scaricati e ispezionati: entrambi contengono la catena M5 completa fino a `RADISHOS:M5:VIRTIO:PASS` e `RADISHOS:BOOT:PASS`, oltre ai casi no-device, negativi ELF/fault, boot failure e UEFI/OVMF. UEFI verifica la suite M5 applicabile e `RADISHOS:M5:VIRTIO:ABSENT` perché non viene collegato un disco in quel caso. Gli artifact e i relativi SHA-256 sono registrati nel closeout della roadmap M5.
+Tutti gli step dei quattro job sono completati con successo. Il job M1 verifica LLVM/Clang/LLD 23.1.8, policy toolchain, formattazione, T1/ELF e fixture negative, test host libk, riproducibilità, userland/initrd, test initrd, QEMU BIOS con l'intera catena marker M5 e VirtIO validation/read1/read2/error, caso senza dispositivo, boot failure iniettato, eccezioni/page fault fatali e UEFI/OVMF con l'intera suite M5 applicabile. Il workflow M2–M4 e il test QEMU GDB remote-stub sono PASS.
 
-La CI ha usato LLVM/Clang/LLD 23.1.8. I soli warning rilevati sono avvisi di deprecazione Node.js del runtime GitHub Actions, non warning del compilatore né errori del kernel. QEMU/OVMF non certifica hardware fisico; le limitazioni DMA/IOMMU, VirtIO modern-only, polling single-CPU e framework driver differito restano esplicite.
+Gli artifact push/PR sono stati scaricati e ispezionati:
+- Push artifact 17803464614, SHA-256 `133462f4f6ac42b707fe0e020811da85792d9b7eb95a5bc23ebddacd0086640c`; `ci-evidence.txt` riporta il commit esatto `e0a8ce3054df36670c36e9dcb9584180cd31b803`.
+- PR artifact 17804500615, SHA-256 `ff36b2b60761422215ca6646b65ae4614a33ac67f58cf020c0312500a63097b3`; `ci-evidence.txt` riporta il merge-test commit GitHub `a50af99cc8ef12d1a53e5725a86bf9c02191df26`, relativo allo stesso PR head `e0a8ce3`.
+
+Entrambi i log BIOS positivi contengono i marker M5 per Ring 3, syscall/SYSRET, uaccess, ELF reject, isolamento/fault/protection, IPC e capability cross-process, derivazione/revoca, initrd/init, DMA e VirtIO validation/read/error, seguiti da `RADISHOS:BOOT:PASS`. UEFI/OVMF contiene tutti i marker M5 applicabili e `RADISHOS:M5:VIRTIO:ABSENT` nel caso senza disco. I test negativi di boot, eccezione e page fault producono i risultati attesi. Le righe `[ERROR]` nei test ELF/fault sono input negativi intenzionali e sono seguite dai marker PASS corrispondenti.
+
+La toolchain ufficiale è LLVM/Clang/LLD 23.1.8. Gli artifact non mostrano warning/errori del compilatore. Restano solo avvisi non bloccanti di deprecazione del runtime GitHub Actions.
+
+Limitazioni esplicite: nessuna IOMMU o isolamento DMA hardware; VirtIO modern PCI only; bootstrap polling single-CPU senza IRQ/SMP; framework driver generale e driver user-space/hotplug/recovery/ATA/AHCI/NVMe differiti; QEMU/OVMF non certifica hardware fisico. M5 è completo entro questo perimetro documentato.
+
+La documentazione qui aggiornata deve essere verificata nuovamente dalla CI sul commit che la contiene; non confondere i risultati sul precedente implementation head con la verifica del commit documentale.
