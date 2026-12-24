@@ -40,12 +40,10 @@ dma_buffer_t *dma_buffer_alloc(uint64_t size, dma_direction_t direction)
     }
     irq_flags_t irq = irq_save();
     dma_buffer_t *buffer = 0;
-    uint32_t slot = DMA_BUFFER_DESCRIPTOR_MAX;
     for (uint32_t i = 0; i < DMA_BUFFER_DESCRIPTOR_MAX; ++i) {
         if (!descriptor_used[i]) {
             descriptor_used[i] = true;
             buffer = &descriptor_pool[i];
-            slot = i;
             break;
         }
     }
@@ -65,7 +63,6 @@ dma_buffer_t *dma_buffer_alloc(uint64_t size, dma_direction_t direction)
     buffer->allocated = true;
     buffer->in_flight = false;
     irq_restore(irq);
-    (void)slot;
     return buffer;
 }
 
