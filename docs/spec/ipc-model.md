@@ -15,7 +15,7 @@ Send/receive possono bloccare solo in thread context. Le wait queue M4 sono usat
 La chiusura dell'endpoint, la terminazione del peer e un handle invalido sono condizioni distinte. Il teardown rimuove i thread dalle wait queue in modo coerente e rilascia riferimenti senza use-after-free.
 
 ## Capability transfer
-Il trasferimento è esplicito e atomico rispetto all'invio del messaggio. Il kernel verifica proprietà, tipo e diritti delegabili e applica solo una riduzione dei diritti. Il messaggio non può contenere puntatori a handle arbitrari di un altro processo.
+Il trasferimento è esplicito e atomico rispetto all'invio del messaggio. Il kernel verifica proprietà, tipo e diritti delegabili e applica solo una riduzione dei diritti. Il messaggio non può contenere puntatori a handle arbitrari di un altro processo. Se la capability viene revocata mentre il messaggio è in coda, la ricezione rifiuta il trasferimento e rilascia il riferimento; un handle revocato non viene mai pubblicato nella tabella del destinatario.
 
 ## Fuori scope
 Shared memory generalizzata, notifiche asincrone generalizzate, timeout e cancellazione arbitrari sono M5+ salvo requisiti minimi di terminazione.
