@@ -47,7 +47,7 @@ static void test_object_type_rights(void)
     cap_node_unref(query);
     cap_node_unref(root);
     (void)kernel_object_unref(&device->object);
-    serial_write("RADISHOS:M5:CAP_TYPES:PASS\\n");
+    serial_write("RADISHOS:M5:CAP_TYPES:PASS\n");
 }
 
 static void test_revocation_units(void)
