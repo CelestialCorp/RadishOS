@@ -197,7 +197,7 @@ bool process_unmap(process_t *process, uint64_t address, uint32_t page_count)
             irq_restore(irq);
             return false;
         }
-        (void)pmm_free_page(physical);
+        if (!pmm_free_page(physical)) kernel_panic("process unmap PMM free failed");
         for (uint32_t t = 0; t < process->page_count; ++t) {
             if (process->page_virt[t] == virtual_address) {
                 process->page_virt[t] = process->page_virt[process->page_count - 1u];
@@ -273,9 +273,12 @@ static void process_release_resources(process_t *process, bool switch_current_ad
     if (process->space != 0 && process->space->valid) {
         for (uint32_t i = 0; i < process->page_count; ++i) {
             uint64_t physical = 0;
-            (void)address_space_unmap_user_page(process->space, process->page_virt[i],
-                                                &physical);
-            (void)pmm_free_page(process->page_phys[i]);
+            if (!address_space_unmap_user_page(process->space, process->page_virt[i],
+                                               &physical) ||
+                physical != process->page_phys[i])
+                kernel_panic("process teardown page ownership mismatch");
+            if (!pmm_free_page(physical))
+                kernel_panic("process teardown PMM free failed");
         }
         process->page_count = 0;
         (void)address_space_destroy(process->space);
