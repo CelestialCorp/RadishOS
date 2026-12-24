@@ -16,11 +16,12 @@ I diritti sono bitmask definiti per tipo di oggetto. Un'operazione richiede il d
 | Device | QUERY, DELEGATE | Lettura dei soli metadati device e delega ridotta. |
 
 Il kernel rifiuta diritti non previsti per il tipo di oggetto; una capability Device non può essere usata come endpoint IPC.
+
 ## Derivazione
 La capability derivata deve riferirsi allo stesso oggetto o a un oggetto figlio consentito dal tipo, e i diritti risultanti devono essere un sottoinsieme stretto dei diritti sorgente. Nessuna derivazione può creare autorità nuova o elevare privilegi.
 
 ## Revoca e lifetime
-Ogni derivazione registra il legame con la sorgente. La revoca invalida l'intero sottoalbero derivato. Le entry revocate non sono riutilizzabili come handle validi; la generazione impedisce stale-handle reuse. Il reference counting dell'oggetto è indipendente dai diritti.
+Ogni derivazione registra il legame con la sorgente. La revoca invalida l'intero sottoalbero derivato. Le entry revocate non sono riutilizzabili come handle validi; la generazione impedisce stale-handle reuse. Il reference counting dell'oggetto è indipendente dai diritti. Il contatore di generazione è a 24 bit: quando raggiunge il massimo, lo slot viene ritirato definitivamente invece di fare wrap e poter aliasare un handle obsoleto.
 
 ## IPC e device
 Il trasferimento di capability è esplicito, con diritti ulteriormente ridotti e convalidati dal kernel. Le capability di dispositivo non forniscono isolamento DMA hardware. Senza IOMMU attiva non si concedono buffer DMA arbitrari ai processi user-space.
