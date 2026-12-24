@@ -24,4 +24,4 @@ RadishOS adotta per M5 un'**architettura ibrida**:
 Ogni processo user-space deve avere address space realmente isolato e transizioni CPL3/CPL0 verificate. IPC/capability non sostituiscono MMU. Il kernel resta trusted computing base. La collocazione driver è delimitata da ADR 0006. SMP, VFS e lifecycle completo dei servizi restano fuori M5.
 
 ## Limiti
-Decisione approvata per la baseline M5; nessuna implementazione è dichiarata completata.
+Decisione approvata per la baseline M5. Lo stato dell'implementazione e le relative prove sono registrati in `docs/roadmap/m5-userspace.md`; questo ADR conserva il solo contratto architetturale e non sostituisce le verifiche.
