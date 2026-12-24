@@ -69,8 +69,8 @@ void process_kill_current(process_reason_t reason, uint64_t detail)
  * possible (scheduler not started) or arguments are invalid. */
 bool process_wait_exit(process_t *process, int64_t *exit_code,
                        process_reason_t *reason);
-/* Destroy a fully exited process: thread, task, space and metadata.
- * The caller must have observed the exit (or owns the only reference). */
+/* Destroy a fully exited process, or abort an unstarted process with
+ * no thread. Live/scheduled processes cannot be destroyed by this API. */
 bool process_destroy(process_t *process);
 
 static inline task_t *process_task(process_t *process)
