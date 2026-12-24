@@ -58,7 +58,7 @@ static void test_revocation_units(void)
         &endpoint->object,
         RADISH_RIGHT_SEND | RADISH_RIGHT_RECV | RADISH_RIGHT_DELEGATE);
     if (root == 0) kernel_test_fail(0xb1u);
-    cap_node_t *child = cap_node_derive(root, RADISH_RIGHT_SEND);
+    cap_node_t *child = cap_node_derive(root, RADISH_RIGHT_SEND | RADISH_RIGHT_DELEGATE);
     if (child == 0) kernel_test_fail(0xb2u);
     cap_node_t *grandchild = cap_node_derive(child, RADISH_RIGHT_SEND);
     if (grandchild == 0) kernel_test_fail(0xb3u);
