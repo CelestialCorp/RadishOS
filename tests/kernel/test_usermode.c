@@ -171,6 +171,10 @@ static void test_elf_rejections(void)
     expect_elf_reject(&process, image.bytes, sizeof(image.bytes), 0xaau);
 
     build_minimal_elf(image.bytes, sizeof(image.bytes));
+    program->p_flags = RADISH_ELF_PF_R | RADISH_ELF_PF_W | RADISH_ELF_PF_X;
+    expect_elf_reject(&process, image.bytes, sizeof(image.bytes), 0xb2u);
+
+    build_minimal_elf(image.bytes, sizeof(image.bytes));
     program->p_type = RADISH_ELF_PHDR_DYNAMIC; /* dynamic loader unsupported */
     expect_elf_reject(&process, image.bytes, sizeof(image.bytes), 0xacu);
 
