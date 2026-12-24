@@ -12,6 +12,8 @@
 6. Programma le queue, verifica capacità e block size, quindi abilita bus mastering.
 7. Le letture sono bounded e sincrone; il completamento è rilevato tramite polling, senza IRQ.
 
+Le capability PCI VirtIO sono controllate per puntatori, lunghezza, BAR, allineamento e limiti del region; il notify offset è validato e usa una scrittura a 16 bit quando non è negoziata notification data. Una completion deve avere indice, descriptor ID e lunghezza attesi. Timeout o completion inattesa disabilitano ulteriori I/O e mantengono le pagine DMA pinned.
+
 ## Capability bootstrap
 
 - Se il device è presente, init riceve una capability `RADISH_OBJECT_DEVICE` con solo `RADISH_RIGHT_QUERY`.
