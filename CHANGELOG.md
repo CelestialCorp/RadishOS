@@ -4,7 +4,7 @@ Notable project changes are recorded here. Entries describe repository changes, 
 
 ## Unreleased
 
-- M5 audit hardening: capability derivation now requires a strict rights reduction, capability rights are validated against object type, IPC rejects non-endpoint handles, and QEMU UEFI checks the M5 marker suite. Added missing M5 ABI, security, trust, driver and bootstrap specifications. Final CI validation is pending.
+- M5 audit hardening: capability derivation requires strict rights reduction and object-specific rights; handle/capability updates are serialized against preemption; IPC rejects non-endpoint or revoked transferred handles; ELF PT_LOAD segments cannot share a permission page; DMA descriptors remain stable tombstones; VirtIO PCI capabilities, notify offsets, completion IDs/lengths and timeout ownership are validated; QEMU UEFI checks the full M5 marker suite. Added missing M5 ABI, security, trust, driver and bootstrap specifications. Final CI validation is pending.
 
 - M3: avviata l'implementazione del memory management con HHDM, PMM bitmap dinamica, paging/TLB, VMM, address-space lifecycle, page-fault panic, bootstrap heap e test QEMU pianificati. Stato e prove da aggiornare dopo CI; non dichiarare M3 completata prima delle verifiche finali.
 
