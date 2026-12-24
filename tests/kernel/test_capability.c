@@ -97,6 +97,34 @@ static void test_revocation_units(void)
     if (!handle_table_close(&table, child_handle)) kernel_test_fail(0xd0u);
     cap_node_unref(grandchild);
     kernel_object_unref(&endpoint->object);
+
+    /* Exhausting the 24-bit generation retires a slot permanently,
+     * rather than wrapping and aliasing a stale handle. */
+    endpoint_t *wrap_endpoint = endpoint_create();
+    if (wrap_endpoint == 0) kernel_test_fail(0xd8u);
+    cap_node_t *wrap_cap = cap_node_create_root(
+        &wrap_endpoint->object, RADISH_RIGHT_SEND | RADISH_RIGHT_DELEGATE);
+    if (wrap_cap == 0) kernel_test_fail(0xd9u);
+    handle_table_t wrap_table;
+    handle_table_init(&wrap_table);
+    if (handle_table_insert(&wrap_table, wrap_cap) != 0x101u)
+        kernel_test_fail(0xdau);
+    wrap_table.slots[1].generation = HANDLE_GENERATION_MASK;
+    radish_handle_t last_generation =
+        (radish_handle_t)((HANDLE_GENERATION_MASK << HANDLE_GENERATION_SHIFT) | 1u);
+    if (!handle_table_close(&wrap_table, last_generation) ||
+        !wrap_table.slots[1].retired || wrap_table.slots[1].cap != 0)
+        kernel_test_fail(0xdbu);
+    cap_node_t *replacement = cap_node_create_root(
+        &wrap_endpoint->object, RADISH_RIGHT_SEND | RADISH_RIGHT_DELEGATE);
+    if (replacement == 0) kernel_test_fail(0xdcu);
+    radish_handle_t replacement_handle = handle_table_insert(&wrap_table, replacement);
+    if (replacement_handle == RADISH_HANDLE_INVALID ||
+        (replacement_handle & HANDLE_INDEX_MASK) == 1u)
+        kernel_test_fail(0xddu);
+    if (!handle_table_close(&wrap_table, replacement_handle))
+        kernel_test_fail(0xdeu);
+    kernel_object_unref(&wrap_endpoint->object);
     log_info("M5 capability revocation units passed");
     serial_write("RADISHOS:M5:REVOKE_UNIT:PASS\n");
 }
