@@ -4,15 +4,22 @@ RadishOS è un progetto sperimentale di sistema operativo per x86-64.
 
 ## Stato del progetto
 
-**M0 — COMPLETATA** sul commit `2547abb42ff6c82c2ab382dac031478956bf659e`: T1/T2 PASS e workflow GitHub Actions push/PR SUCCESS. Limiti e prossimi obiettivi sono tracciati nella [roadmap generale](docs/roadmap/overview.md). Il repository mantiene un canary
-freestanding host-side per T1/T2 e ora contiene anche un percorso M1 separato,
-con kernel higher-half, richieste Limine, output seriale e generazione ISO.
-Il boot BIOS T3/T4 e il boot UEFI tramite OVMF sono stati verificati in QEMU
-nella CI push/PR sul commit `3ee032cc3c91d5ab05bbc20a5245db45d3461d3b`.
-La pipeline ha superato T1/T2, test host, verifiche ELF e i tre percorsi di boot.
+| Milestone | Stato |
+| --- | --- |
+| M0 — Fondazioni | COMPLETATA |
+| M1 — Boot | COMPLETATA nel perimetro documentato |
+| M2 — CPU e interrupt | COMPLETATA nel perimetro documentato |
+| M3 — Memoria | COMPLETATA nel perimetro documentato |
+| M4 — Processi e scheduler | COMPLETATA nel perimetro documentato |
+| M5 — User space, IPC, capability, initrd e VirtIO Block | Implementata; verifica finale dopo audit in corso |
 
-Il canary T1/T2 e il kernel M1 avviabile sono mantenuti nel branch
-`feature/m1-kernel-canary`. L'implementazione M1 è in corso: la verifica tecnica CI è verde, ma la baseline CPU x86-64-v1 proposta in ADR 0017 attende approvazione del fondatore. La chiusura M0 non implica il completamento M1.
+Il branch di sviluppo autorizzato è `feature/m1-kernel-canary`. Il codice M5 è stato integrato e pubblicato; la chiusura formale resta subordinata alla verifica finale delle nuove correzioni, ai relativi test CI e alla registrazione delle evidenze. La PR #1 resta Draft e non mergiata; `main` non viene modificato direttamente.
+
+M5 comprende Ring 3, address space user, uaccess, ELF64, syscall ABI v1, IPC sincrono bounded, capability tipizzate con derivazione/revoca, initrd uSTAR con primo init e il percorso bootstrap VirtIO Block.
+
+Limiti dichiarati: nessuna IOMMU o garanzia di isolamento DMA hardware; VirtIO modern-only; driver bootstrap in kernel-space; polling single-CPU senza IRQ VirtIO; nessuna certificazione su hardware fisico. Framework generale driver e servizi M6+ restano fuori ambito.
+
+La roadmap e i criteri di accettazione sono in [docs/README.md](docs/README.md) e [docs/roadmap/overview.md](docs/roadmap/overview.md).
 
 ## Build del kernel e primo boot M1
 
