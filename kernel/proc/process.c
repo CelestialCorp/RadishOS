@@ -197,15 +197,20 @@ bool process_unmap(process_t *process, uint64_t address, uint32_t page_count)
             irq_restore(irq);
             return false;
         }
-        if (!pmm_free_page(physical)) kernel_panic("process unmap PMM free failed");
+        bool tracked = false;
         for (uint32_t t = 0; t < process->page_count; ++t) {
             if (process->page_virt[t] == virtual_address) {
+                if (process->page_phys[t] != physical)
+                    kernel_panic("process unmap page ownership mismatch");
                 process->page_virt[t] = process->page_virt[process->page_count - 1u];
                 process->page_phys[t] = process->page_phys[process->page_count - 1u];
                 --process->page_count;
+                tracked = true;
                 break;
             }
         }
+        if (!tracked) kernel_panic("process unmap page not tracked");
+        if (!pmm_free_page(physical)) kernel_panic("process unmap PMM free failed");
     }
     irq_restore(irq);
     return true;
