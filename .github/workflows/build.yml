@@ -60,6 +60,7 @@ jobs:
           CLANG: clang-23
           LLD: ld.lld-23
           READELF: readelf
+          RADISHOS_TOOLCHAIN_MODE: official
         run: bash tools/check-toolchain.sh
       - name: Build and test M1
         shell: bash
@@ -68,6 +69,7 @@ jobs:
           LLD: ld.lld-23
           READELF: readelf
           OBJDUMP: objdump
+          RADISHOS_TOOLCHAIN_MODE: official
           SOURCE_DATE_EPOCH: "0"
         run: |
           set -euo pipefail
@@ -89,6 +91,7 @@ jobs:
             echo
             echo "=== Toolchain ==="
             bash tools/check-toolchain.sh
+            bash tools/test-check-toolchain.sh
             echo
             echo "=== Script and structure checks ==="
             test -f boot/limine/README.md

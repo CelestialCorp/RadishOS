@@ -2,6 +2,8 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# No -no-shutdown on isa-debug-exit runs: QEMU 10 routes the device exit through
+# the shutdown-request path, which -no-shutdown swallows (exit code never reaches host).
 QEMU_BIN="${QEMU:-qemu-system-x86_64}"
 TIMEOUT_BIN="${TIMEOUT:-timeout}"
 QEMU_CPU="${QEMU_CPU:-qemu64}"
@@ -51,7 +53,7 @@ run_case() {
     "$TIMEOUT_BIN" --foreground 30s "$QEMU_BIN" \
         -machine q35 -cpu "$QEMU_CPU" -m 256M -boot order=d -cdrom "$iso" \
         -display none -monitor none -serial "file:$log" \
-        -no-reboot -no-shutdown \
+        -no-reboot \
         -device isa-debug-exit,iobase=0xf4,iosize=0x04
     status=$?
     set -e
@@ -120,7 +122,7 @@ set +e
     -machine q35 -cpu "$QEMU_CPU" -m 256M -boot order=d -cdrom "$BUILD_DIR/radishos-test.iso" \
     -drive if=pflash,format=raw,unit=0,file="$OVMF_CODE",readonly=on \
     -drive if=pflash,format=raw,unit=1,file="$OVMF_VARS_COPY" \
-    -display none -monitor none -serial "file:$log" -no-reboot -no-shutdown \
+    -display none -monitor none -serial "file:$log" -no-reboot \
     -device isa-debug-exit,iobase=0xf4,iosize=0x04
 status=$?
 set -e

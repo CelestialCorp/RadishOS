@@ -5,12 +5,33 @@ export LANG=C
 
 trap 'rc=$?; printf "ELF verification failed: file=%s line=%s status=%s command=%s\\n" "$ELF" "$LINENO" "$rc" "$BASH_COMMAND" >&2; exit "$rc"' ERR
 
-READELF_BIN="${READELF:-readelf}"
+# Prefer llvm-readelf matching the Clang version for consistent ELF parsing.
+# If READELF is explicitly set, use it. Otherwise, try to infer from CLANG.
+EXPLICIT_READELF="${READELF:-}"
+if [[ -n "$EXPLICIT_READELF" ]]; then
+    READELF_BIN="${READELF}"
+elif [[ "${CLANG:-}" == *"-19" ]]; then
+    READELF_BIN="llvm-readelf-19"
+elif [[ "${CLANG:-}" == *"-23" ]]; then
+    READELF_BIN="llvm-readelf-23"
+else
+    READELF_BIN="readelf"
+fi
+
+if ! command -v "$READELF_BIN" >/dev/null 2>&1; then
+    if [[ -n "$EXPLICIT_READELF" ]]; then
+        echo "ELF verification failed: requested readelf tool not found: $READELF_BIN" >&2
+        exit 127
+    fi
+    READELF_BIN="readelf"
+fi
+
 OBJDUMP_BIN="${OBJDUMP:-objdump}"
 BUILD_DIR="${BUILD_DIR:-build}"
 ELF="${1:-$BUILD_DIR/kernel-test.elf}"
 
 test -f "$ELF"
+echo "ELF reader: $READELF_BIN"
 echo "Verifying Limine ELF: $ELF"
 
 # A freestanding kernel must not depend on a userspace dynamic interpreter.
@@ -57,7 +78,8 @@ fi
 symbol_addr="$(cat "$BUILD_DIR/boot-entry-symbol.txt")"
 header_addr="$(cat "$BUILD_DIR/boot-entry-header.txt")"
 test "$((symbol_addr))" -eq "$((header_addr))"
-grep -Eq '^0xffffffff8[0-9a-fA-F]{7}$' <<<"$header_addr"
+# -i: llvm-readelf prints uppercase hex (0xFFFFFFFF...), GNU readelf lowercase.
+grep -Eqi '^0xffffffff8[0-9a-f]{7}$' <<<"$header_addr"
 
 "$READELF_BIN" -lW "$ELF" | awk '
     $1 == "LOAD" {

@@ -209,7 +209,7 @@ void kernel_main(void)
     serial_write("RADISHOS:M2:UD2:PASS\n");
     if (!x86_timer_init()) kernel_test_fail(0x14);
     __asm__ volatile ("sti");
-    if (!x86_timer_wait_for_ticks(3u,100000000u)) {
+    if (!x86_timer_wait_for_ticks(3u)) {
         __asm__ volatile ("cli");
         kernel_test_fail(0x15);
     }

@@ -2,7 +2,7 @@
 toolchain-info:
 	$(CLANG) --version
 	$(LLD) --version
-	$(READELF) --version
+	$(READELF_CMD) --version
 
 check-toolchain:
-	CLANG="$(CLANG)" LLD="$(LLD)" READELF="$(READELF)" bash tools/check-toolchain.sh
+	RADISHOS_TOOLCHAIN_MODE="$(RADISHOS_TOOLCHAIN_MODE)" CLANG="$(CLANG)" LLD="$(LLD)" READELF="$(READELF)" bash tools/check-toolchain.sh

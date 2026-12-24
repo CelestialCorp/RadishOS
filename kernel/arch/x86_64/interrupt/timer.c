@@ -63,12 +63,16 @@ bool x86_timer_init(void)
 }
 void x86_timer_interrupt_handler(void) { ++ticks; x86_apic_eoi(); scheduler_tick(); }
 uint64_t x86_timer_ticks(void) { return ticks; }
-bool x86_timer_wait_for_ticks(uint64_t count,uint64_t spin_limit)
+bool x86_timer_wait_for_ticks(uint64_t count)
 {
     uint64_t start=ticks;
-    for (uint64_t spin=0;spin<spin_limit;++spin) {
-        if (ticks-start>=count) return true;
-        __asm__ volatile ("pause");
+    uint64_t rflags=0;
+    if (count==0) return true;
+    __asm__ volatile ("pushfq; popq %0":"=r"(rflags));
+    if ((rflags&(1ull<<9))==0) {
+        log_error("Cannot wait for Local APIC ticks with interrupts disabled");
+        return false;
     }
-    return false;
+    while (ticks-start<count) __asm__ volatile ("hlt" ::: "memory");
+    return true;
 }

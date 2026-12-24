@@ -1,5 +1,5 @@
 .PHONY: all clean
-$(BUILD_DIR):
+$(BUILD_DIR): | check-toolchain
 	mkdir -p $@
 
 clean:

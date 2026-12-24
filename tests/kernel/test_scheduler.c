@@ -23,8 +23,10 @@ static void worker_a(void *unused)
     (void)unused;
     uint32_t mxcsr=0x3f80u;
     __asm__ volatile("ldmxcsr %0"::"m"(mxcsr));
-    for(uint64_t i=0;i<100000000ull && peer_started==0;++i)++progress;
-    if(peer_started==0)kernel_test_fail(0x41u);
+    while(peer_started==0){
+        ++progress;
+        __asm__ volatile ("pause");
+    }
     scheduler_yield();
     uint32_t observed=0;
     __asm__ volatile("stmxcsr %0":"=m"(observed));

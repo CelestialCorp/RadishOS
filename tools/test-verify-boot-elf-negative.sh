@@ -46,6 +46,13 @@ _start:
     ret
 ASM
 
+printf 'not an ELF file\\n' > "$FIXTURE_DIR/invalid.elf"
+if READELF="$READELF_BIN" OBJDUMP="$OBJDUMP_BIN" BUILD_DIR="$FIXTURE_DIR" bash "$VERIFY" "$FIXTURE_DIR/invalid.elf" >/dev/null 2>&1; then
+    echo "Negative ELF test failed: malformed ELF was accepted" >&2
+    exit 1
+fi
+echo "Negative ELF test: malformed file rejected"
+
 "$CLANG_BIN" --target=x86_64-unknown-none-elf -c "$FIXTURE_DIR/simd.S" -o "$FIXTURE_DIR/simd.o"
 "$LLD_BIN" -nostdlib -static -e _start -o "$FIXTURE_DIR/simd.elf" "$FIXTURE_DIR/simd.o"
 

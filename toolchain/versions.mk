@@ -15,6 +15,10 @@ HOST_QEMU_DEB_VERSION := 1:8.2.2+ds-0ubuntu1.20
 HOST_PACKAGE_TARGET := ubuntu-24.04
 OVMF_DEB_VERSION := 2024.02-2ubuntu0.10
 
+# Debian 13 (trixie) supported versions for local development.
+# Not a substitute for the official pin; CI uses Ubuntu 24.04 with pinned packages.
+DEBIAN_13_LLVM_VERSION := 19.1.7
+
 # Accepted initial M1 bootloader and protocol references for the x86-64 boot path.
 LIMINE_VERSION := 12.12.0
 LIMINE_ARCHIVE_URL := https://github.com/Limine-Bootloader/Limine/releases/download/v12.12.0/limine-12.12.0.tar.gz

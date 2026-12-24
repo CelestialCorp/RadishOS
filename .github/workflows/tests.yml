@@ -51,7 +51,10 @@ jobs:
           CLANG: clang-23
           LLD: ld.lld-23
           READELF: readelf
+          RADISHOS_TOOLCHAIN_MODE: official
         run: bash tools/check-toolchain.sh
+      - name: Test toolchain mode policy
+        run: bash tools/test-check-toolchain.sh
       - name: Run M2 BIOS, exception and UEFI tests
         shell: bash
         env:
@@ -59,6 +62,7 @@ jobs:
           LLD: ld.lld-23
           READELF: readelf
           OBJDUMP: objdump
+          RADISHOS_TOOLCHAIN_MODE: official
           SOURCE_DATE_EPOCH: "0"
         run: |
           set -euo pipefail

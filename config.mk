@@ -1,12 +1,15 @@
 # RadishOS build configuration — approved LLVM/Clang/LLD 23.1.8 pin (ADR 0013).
+# An explicit Clang/LLD command-line override opts into local development mode.
 export LC_ALL := C
 export LANG := C
 CLANG ?= clang-23
 LLD ?= ld.lld-23
-READELF ?= readelf
+READELF ?=
+READELF_CMD = $(if $(strip $(READELF)),$(READELF),readelf)
 OBJDUMP ?= objdump
 QEMU ?= qemu-system-x86_64
 BUILD_DIR ?= build
+RADISHOS_TOOLCHAIN_MODE ?= $(if $(and $(filter command line,$(origin CLANG)),$(filter command line,$(origin LLD))),dev,official)
 TARGET := x86_64-unknown-none-elf
 
 COMMON_CFLAGS := --target=$(TARGET) -march=x86-64 -std=c17 -O2 -Wall -Wextra -Werror \

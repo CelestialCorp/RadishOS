@@ -13,14 +13,14 @@ $(BUILD_DIR)/kernel.elf: $(CANARY_OBJECTS) boot/linker/kernel.ld
 all: $(BUILD_DIR)/kernel.elf
 
 verify: $(BUILD_DIR)/kernel.elf
-	$(READELF) -h $< | grep -Eq 'Class:[[:space:]]+ELF64'
-	$(READELF) -h $< | grep -Eq 'Machine:[[:space:]]+Advanced Micro Devices X86-64'
-	! $(READELF) -l $< | grep -q INTERP
-	$(READELF) -SW $< | grep -Eq '[[:space:]]\.text[[:space:]]'
-	$(READELF) -Ws $< | awk '$$8 == "_start" && $$4 == "FUNC" && $$5 == "GLOBAL" { print "0x" $$2; found = 1 } END { if (!found) exit 1 }' > $(BUILD_DIR)/entry-symbol.txt
-	$(READELF) -h $< | awk '/Entry point address:/ { print $$4 }' > $(BUILD_DIR)/entry-header.txt
+	$(READELF_CMD) -h $< | grep -Eq 'Class:[[:space:]]+ELF64'
+	$(READELF_CMD) -h $< | grep -Eq 'Machine:[[:space:]]+Advanced Micro Devices X86-64'
+	! $(READELF_CMD) -l $< | grep -q INTERP
+	$(READELF_CMD) -SW $< | grep -Eq '[[:space:]]\.text[[:space:]]'
+	$(READELF_CMD) -Ws $< | awk '$$8 == "_start" && $$4 == "FUNC" && $$5 == "GLOBAL" { print "0x" $$2; found = 1 } END { if (!found) exit 1 }' > $(BUILD_DIR)/entry-symbol.txt
+	$(READELF_CMD) -h $< | awk '/Entry point address:/ { print $$4 }' > $(BUILD_DIR)/entry-header.txt
 	symbol_addr="$$(cat $(BUILD_DIR)/entry-symbol.txt)"; header_addr="$$(cat $(BUILD_DIR)/entry-header.txt)"; test "$$((symbol_addr))" -eq "$$((header_addr))"
-	$(READELF) -lW $< | awk '$$1 == "LOAD" { flags = ""; for (i = 7; i <= NF; i++) flags = flags $$i; if (flags ~ /W/ && flags ~ /E/) bad = 1 } END { exit bad }'
+	$(READELF_CMD) -lW $< | awk '$$1 == "LOAD" { flags = ""; for (i = 7; i <= NF; i++) flags = flags $$i; if (flags ~ /W/ && flags ~ /E/) bad = 1 } END { exit bad }'
 	@echo "ELF verification: PASS"
 
 # M1 boot kernel and M2 CPU/exception foundation.
@@ -101,5 +101,5 @@ boot-kernel: $(BUILD_DIR)/kernel-boot.elf
 
 verify-boot: $(BUILD_DIR)/kernel-boot.elf $(BUILD_DIR)/kernel-test.elf $(BUILD_DIR)/kernel-negative.elf $(BUILD_DIR)/kernel-exception-negative.elf $(BUILD_DIR)/kernel-page-fault-negative.elf
 	@set -e; for elf in $^; do \
-		READELF="$(READELF)" OBJDUMP="$(OBJDUMP)" BUILD_DIR="$(BUILD_DIR)" bash tools/verify-boot-elf.sh "$$elf"; \
+		CLANG="$(CLANG)" READELF="$(READELF)" OBJDUMP="$(OBJDUMP)" BUILD_DIR="$(BUILD_DIR)" bash tools/verify-boot-elf.sh "$$elf"; \
 	done
