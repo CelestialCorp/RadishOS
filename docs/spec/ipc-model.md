@@ -1,6 +1,6 @@
 # Modello IPC M5
 
-**Stato:** contratto approvato; implementazione da realizzare e verificare.
+**Stato:** contratto approvato; implementazione M5c completata e verificata (code bounded/FIFO, backpressure, endpoint chiusi, round-trip IPC Ring 3 cross-process, trasferimento capability e uaccess). Evidenze: `tests/kernel/test_ipc.c`, `userland/tests/ipc_sender.c`, `userland/tests/ipc_receiver.c`, `tools/qemu-boot-test.sh`.
 
 ## Primitiva
 IPC M5 usa endpoint kernel tipizzati e raggiunti tramite capability. Il modello iniziale è sincrono, con code limitate e messaggi inline. La dimensione massima del payload e la capacità della coda sono costanti ABI documentate e testate, non valori scelti dai chiamanti.
