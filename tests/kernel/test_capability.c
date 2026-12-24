@@ -84,6 +84,10 @@ static void test_revocation_units(void)
         kernel_test_fail(0xbbu);
     if (handle_table_lookup(&table, child_handle) != 0)
         kernel_test_fail(0xbcu);
+    handle_table_t revoked_table;
+    handle_table_init(&revoked_table);
+    if (handle_table_insert(&revoked_table, grandchild) != RADISH_HANDLE_INVALID)
+        kernel_test_fail(0xd1u);
     if (cap_node_rights_check(grandchild, RADISH_RIGHT_SEND))
         kernel_test_fail(0xbdu);
 
