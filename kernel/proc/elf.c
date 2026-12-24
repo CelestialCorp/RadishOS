@@ -97,8 +97,8 @@ bool process_load_elf(process_t *process, const void *image, size_t size,
         if (phdr.p_filesz > phdr.p_memsz) return elf_reject(19u);
         if (phdr.p_offset > size || phdr.p_filesz > size - phdr.p_offset) return elf_reject(20u);
         /* ELF congruence: vaddr and offset must be congruent modulo
-         * the page size (segments may share a page and vaddr itself
-         * need not be page aligned). */
+         * the page size; vaddr itself need not be page aligned. Distinct
+         * PT_LOAD segments are checked below for page-level overlap. */
         if (((phdr.p_vaddr - phdr.p_offset) & (KERNEL_PAGE_SIZE - 1u)) != 0u)
             return elf_reject(7u);
         if (phdr.p_vaddr < 0x10000u) return elf_reject(22u); /* NULL guard */
