@@ -556,11 +556,13 @@ int64_t virtio_blk_read(uint64_t sector, uint32_t count,
     uint64_t spins = 0;
     while (used == blk.last_used) {
         if (++spins > POLL_TIMEOUT_ITERATIONS) {
+            /* Timeout is not proof that the device stopped DMA. Fail the
+             * driver closed and keep both pages pinned/in-flight; freeing
+             * either buffer here could permit DMA into reallocated memory. */
             blk.busy = false;
-            (void)dma_buffer_complete(blk.request);
-            (void)dma_buffer_complete(buffer);
+            blk.present = false;
             mmio_write8(blk.common, CC_DEVICE_STATUS, VIRTIO_STATUS_FAILED);
-            log_warn("virtio-blk: completion timeout");
+            log_warn("virtio-blk: completion timeout; DMA buffers pinned");
             return RADISH_ERR_STATE;
         }
         __asm__ volatile("pause");
@@ -568,9 +570,12 @@ int64_t virtio_blk_read(uint64_t sector, uint32_t count,
     }
     uint16_t completion_count = (uint16_t)(used - blk.last_used);
     if (completion_count != 1u || used_ring_id(blk.used_ring, blk.last_used) != 0u) {
+        /* An unexpected completion does not prove ownership of our
+         * request was returned. Disable further I/O and pin both pages. */
         blk.busy = false;
-        (void)dma_buffer_complete(blk.request);
-        (void)dma_buffer_complete(buffer);
+        blk.present = false;
+        mmio_write8(blk.common, CC_DEVICE_STATUS, VIRTIO_STATUS_FAILED);
+        log_warn("virtio-blk: unexpected completion; DMA buffers pinned");
         return RADISH_ERR_STATE;
     }
     uint32_t completion_length = used_ring_len(blk.used_ring, blk.last_used);
