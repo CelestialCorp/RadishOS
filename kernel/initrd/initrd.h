@@ -26,9 +26,10 @@ bool initrd_is_ready(void);
 const uint8_t *initrd_lookup_file(const char *path, uint64_t *size);
 
 /* Load and start the first init process (RADISH_BOOT_INIT_ARCHIVE_NAME)
- * from the validated archive with a fresh64 KiB user stack. No
- * capabilities are granted in M5e. Blocks until init exits and
- * returns true only when it exits with RADISH_INIT_EXIT_SUCCESS. */
+ * from the validated archive with a fresh 64 KiB user stack. M5f may
+ * grant only the bootstrap device QUERY capability before scheduling.
+ * Blocks until init exits and returns true only when it exits with
+ * RADISH_INIT_EXIT_SUCCESS. */
 bool initrd_boot_first_init(void);
 
 #endif /* RADISHOS_KERNEL_INITRD_INITRD_H */
