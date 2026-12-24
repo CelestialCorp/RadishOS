@@ -101,7 +101,7 @@ static void test_unstarted_process_cleanup(void)
                                              RADISH_MEM_READ | RADISH_MEM_WRITE);
     if (mapping != RADISH_USER_MMAP_BASE) kernel_test_fail(0xa4u);
     if (!process_destroy(process)) kernel_test_fail(0xa5u);
-    serial_write("RADISHOS:M5:ABORT_CLEANUP:PASS\\n");
+    serial_write("RADISHOS:M5:ABORT_CLEANUP:PASS\n");
 }
 static void test_elf_rejections(void)
 {
@@ -184,7 +184,7 @@ static void test_elf_rejections(void)
     expect_elf_reject(&process, image.bytes, sizeof(image.bytes), 0xb0u);
 
     if (!address_space_destroy(&space)) kernel_test_fail(0xa2u);
-    serial_write("RADISHOS:M5:ELF_REJECT:PASS\\n");
+    serial_write("RADISHOS:M5:ELF_REJECT:PASS\n");
 }
 static void test_user_paging_isolation(void)
 {
