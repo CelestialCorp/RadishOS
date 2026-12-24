@@ -1,6 +1,6 @@
 # M5 — User Space, IPC, Capabilities and Bootstrap I/O
 
-**Status:** IMPLEMENTED; post-implementation security/test audit fixes committed; final CI validation on the updated branch head is pending. The founder approved the M5 architecture baseline on 2026-12-23; ADRs 0003–0006, 0009 and 0011 record the accepted scope and were not changed.
+**Status:** COMPLETE within the approved and documented M5 scope. Post-implementation security/test audit fixes are committed, and the final push + pull-request CI matrix passed on the verified branch head. The founder approved the M5 architecture baseline on 2026-12-23; ADRs 0003–0006, 0009 and 0011 record the accepted scope and were not changed.
 **Branch:** `feature/m1-kernel-canary`
 **Pull request:** #1 (Draft, open, unmerged).
 **Baseline audited:** `39a88d040915723dc22fb19915ef1c993e382808`.
@@ -199,7 +199,7 @@ on the session branch — `Build and reproducibility` (run
 build, `test-initrd`, and the full QEMU marker suite (see
 `docs/spec/testing-strategy.md`, "Evidenze M5").
 
-### Post-implementation audit fixes — pending CI
+### Post-implementation audit fixes — validated
 
 - Capability rights are now validated by object type and derivation requires a strict (not equal) rights subset.
 - Syscall dispatch rejects non-endpoint handles for IPC and revalidates capability rights across preemptible/blocking paths; capability tree and handle-table updates are protected from single-CPU preemption.
@@ -216,7 +216,7 @@ build, `test-initrd`, and the full QEMU marker suite (see
 - QEMU UEFI now checks the full M5 marker suite, including ELF rejection, unstarted-process cleanup and typed capabilities; BIOS checks include the same new markers.
 - Missing M5 specs and stale M0–M5 status/index documentation were added or reconciled.
 
-These changes are committed on `feature/m1-kernel-canary`. The older `workflow_dispatch` runs above predate them and do not validate this audit delta. Final acceptance awaits a new push/PR CI run on the updated branch head.
+These changes are committed on `feature/m1-kernel-canary` and were validated by the final push and pull-request CI runs recorded in the closeout section below.
 ### Limitations and residual risks (documented, not blocking)
 
 - **No IOMMU**: hardware DMA isolation is not implemented and not
@@ -232,3 +232,37 @@ These changes are committed on `feature/m1-kernel-canary`. The older `workflow_d
   URL + SHA256 path). Local Limine is prebuilt 12.0.2 vs pinned 12.12.0.
 - **Single CPU, polling driver**: no interrupts, no IRQ routing model
   (deferred with the general driver placement, ADR 0006).
+
+
+## Final M5 closeout — verified branch head `afe04113e59f1610d0e2a4e8f65278f4ac0e8a95`
+
+**M5: COMPLETE within the approved, documented scope.** The final audit delta and the complete M1–M5 build/boot test path passed on this branch head.
+
+### Required CI matrix — all four workflows SUCCESS
+
+- M1 build, host tests, BIOS and UEFI QEMU boot — push run [51672483246](https://github.com/CelestialCorp/RadishOS/actions/runs/51672483246): SUCCESS.
+- M1 build, host tests, BIOS and UEFI QEMU boot — pull-request run [51672489290](https://github.com/CelestialCorp/RadishOS/actions/runs/51672489290): SUCCESS.
+- M2–M4 CPU, scheduler and interrupt regressions — push run [51672483248](https://github.com/CelestialCorp/RadishOS/actions/runs/51672483248): SUCCESS.
+- M2–M4 CPU, scheduler and interrupt regressions — pull-request run [51672489329](https://github.com/CelestialCorp/RadishOS/actions/runs/51672489329): SUCCESS.
+
+Every step in the four jobs completed successfully. The M1 workflow ran the pinned LLVM/Clang/LLD 23.1.8 toolchain checks, formatting, T1/ELF verification and negative fixtures, host libk tests, reproducible build, `make userland initrd`, `make test-initrd`, BIOS QEMU tests, the complete M5 BIOS marker suite (including VirtIO validation/read/error paths), the no-device negative case, injected boot failure, fatal exception/page-fault cases, and UEFI/OVMF with the full M5 user-mode/IPC/capability/initrd suite. The M2–M4 regression workflow and QEMU GDB remote-stub smoke test also passed.
+
+### Inspected M5 boot evidence
+
+The push artifact `radishos-m1-boot-evidence` (ID 17802239140) was downloaded and inspected; its ZIP SHA-256 is `03b4a16c9dd59dc983e08e89e6dfe24774adea61bc663df585e041924d1e9af2`. Its evidence records the exact branch head above.
+
+The pull-request artifact (ID 17803232127) was also downloaded and inspected; its ZIP SHA-256 is `5762815d2c33d158eb876de0dad71d32b1e9b87c0eb402600606d5a2cf71fc8d`. Its `ci-evidence.txt` records the PR merge-test commit `82e871a009bfb010b6b0341e33e469b7e8ca279e`, which includes the same tested PR head.
+
+Both BIOS positive logs contain the complete M5 PASS chain: Ring 3/user-mode, syscall, uaccess, ELF rejection, process isolation/fault/protection, IPC queue and cross-process round trips, capability type/derivation/revocation and cross-process transfer, initrd parsing and first init, DMA ownership, and VirtIO validation/read1/read2/error/completion. Both BIOS positive runs terminate with `RADISHOS:BOOT:PASS` (host exit 33). The BIOS no-drive case passes with `RADISHOS:M5:VIRTIO:ABSENT`; injected boot failure returns the expected exit 35. UEFI/OVMF logs contain the full applicable M5 user-mode, IPC, capability, initrd and DMA markers and the expected VirtIO-absent marker. The negative ELF and user-fault `[ERROR]` log entries are intentional rejection/fault-injection test cases; their corresponding PASS markers and overall QEMU success confirm the expected behavior.
+
+The CI artifacts contain no compiler error or compiler warning. The only warnings in the workflow logs are non-blocking Node.js dependency deprecation notices from the GitHub Actions runtime.
+
+### Scope and residual limitations
+
+- No IOMMU is implemented or claimed; this is explicitly documented and tested as a trusted-device bootstrap path, not hardware DMA isolation.
+- VirtIO modern PCI only; legacy VirtIO is unsupported.
+- The bootstrap block path is polling and single-CPU; no IRQ routing or SMP claim.
+- The general driver framework, user-space drivers, hotplug/recovery, ATA/AHCI/NVMe and other later driver families remain deferred.
+- QEMU/OVMF results are virtual-platform evidence, not physical-hardware certification.
+
+PR #1 remains open, Draft and unmerged. The verified branch head is `afe04113e59f1610d0e2a4e8f65278f4ac0e8a95`; `main` remains at `1c8646da7f559ab05e3242e40ad41b978b8d1e3d`. No direct changes to `main` and no PR merge were performed.

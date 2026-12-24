@@ -100,10 +100,23 @@ possono essere scaricati (host blob non raggiungibile); le evidenze
 CI sono le conclusioni di run/job/step via API e gli artefatti
 rimangono disponibili sulla run GitHub.
 
-## M5 audit supplementare — validazione in attesa
+## M5 audit supplementare — validata sul branch head finale
 
 Il successivo audit del codice ha aggiunto test kernel negativi ELF in `tests/kernel/test_usermode.c`: bad magic, tabella program-header troncata, filesz > memsz, segmento fuori dall'immagine, due PT_LOAD byte-disjoint che condividono una pagina, entry point fuori dai segmenti eseguibili, assenza di PT_LOAD e violazione del null guard. La suite emette `RADISHOS:M5:ELF_REJECT:PASS`. Il test `RADISHOS:M5:ABORT_CLEANUP:PASS` crea un processo non avviato, mappa una pagina e verifica che abort/destroy rilasci address space, pagine e task.
 
 I test capability aggiuntivi verificano derivazione a diritti identici rifiutata, diritti compatibili con il tipo di oggetto, trasferimento IPC che riduce strettamente i diritti e ritiro permanente degli slot al limite generazionale. La suite emette `RADISHOS:M5:CAP_TYPES:PASS`. I test DMA verificano anche che il descrittore resti un tombstone stabile dopo free e che submit/direction check su un puntatore stale falliscano senza dereferenziare memoria liberata.
 
-`tools/qemu-boot-test.sh` richiede ora gli stessi marker M5 per BIOS e UEFI; il caso UEFI senza disco richiede `RADISHOS:M5:VIRTIO:ABSENT`. Il test host `tests/integration/test_mkinitrd.py`, eseguito da `make test-initrd`, verifica archivio deterministico, parsing, nomi traversal/duplicati/conflitti, alias output/input e limite 64 MiB. Queste nuove asserzioni e correzioni devono essere eseguite in CI sul branch head aggiornato prima di dichiarare la chiusura M5.
+`tools/qemu-boot-test.sh` richiede ora gli stessi marker M5 per BIOS e UEFI; il caso UEFI senza disco richiede `RADISHOS:M5:VIRTIO:ABSENT`. Il test host `tests/integration/test_mkinitrd.py`, eseguito da `make test-initrd`, verifica archivio deterministico, parsing, nomi traversal/duplicati/conflitti, alias output/input e limite 64 MiB. Queste nuove asserzioni e correzioni sono state eseguite e superate dalla matrice CI push/PR sul branch head finale `afe04113e59f1610d0e2a4e8f65278f4ac0e8a95`; le evidenze dettagliate sono in `docs/roadmap/m5-userspace.md`.
+
+
+## M5 — closeout finale sul branch head `afe04113e59f1610d0e2a4e8f65278f4ac0e8a95`
+
+La matrice finale è PASS su entrambi gli eventi:
+- Build/host/BIOS/UEFI push: run 51672483246 — SUCCESS.
+- Build/host/BIOS/UEFI pull request: run 51672489290 — SUCCESS.
+- Regressioni M2–M4 push: run 51672483248 — SUCCESS.
+- Regressioni M2–M4 pull request: run 51672489329 — SUCCESS.
+
+Il job M1 esegue `make userland initrd`, `make test-initrd` e `make qemu-test`. I log BIOS push e PR sono stati scaricati e ispezionati: entrambi contengono la catena M5 completa fino a `RADISHOS:M5:VIRTIO:PASS` e `RADISHOS:BOOT:PASS`, oltre ai casi no-device, negativi ELF/fault, boot failure e UEFI/OVMF. UEFI verifica la suite M5 applicabile e `RADISHOS:M5:VIRTIO:ABSENT` perché non viene collegato un disco in quel caso. Gli artifact e i relativi SHA-256 sono registrati nel closeout della roadmap M5.
+
+La CI ha usato LLVM/Clang/LLD 23.1.8. I soli warning rilevati sono avvisi di deprecazione Node.js del runtime GitHub Actions, non warning del compilatore né errori del kernel. QEMU/OVMF non certifica hardware fisico; le limitazioni DMA/IOMMU, VirtIO modern-only, polling single-CPU e framework driver differito restano esplicite.
