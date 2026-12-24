@@ -24,4 +24,10 @@
 #define RADISH_INIT_EXIT_SUCCESS 0u
 #define RADISH_INIT_EXIT_FAILURE 1u
 
+/* Bootstrap capability handles: grants installed before a process
+ * starts occupy handle slots from index1 upward with generation1,
+ * so the Nth grant has handle value (1 << 8) | N. */
+#define RADISH_BOOT_HANDLE_FIRST 0x101u
+#define RADISH_BOOT_HANDLE(n) ((0x100u) | (radish_u32)(n))
+
 #endif /* RADISHOS_SHARED_PROTOCOL_H */

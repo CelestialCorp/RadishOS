@@ -54,6 +54,11 @@ bool process_unmap(process_t *process, uint64_t address, uint32_t page_count);
 bool process_track_page(process_t *process, uint64_t virtual_address,
                         uint64_t physical_address);
 bool process_start(process_t *process);
+/* Install a root capability for `object` into the process handle
+ * table (bootstrap grants: slots fill in creation order, so the
+ * first grant of a fresh process is RADISH_BOOT_HANDLE_FIRST). */
+bool process_grant_capability(process_t *process, kernel_object_t *object,
+                              uint32_t rights);
 process_t *process_current(void);
 /* Terminate the current process: resources released, waiters woken,
  * current thread exits. Never returns. */

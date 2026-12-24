@@ -14,8 +14,12 @@ cap_node_t *cap_node_create_root(kernel_object_t *object, uint32_t rights)
 {
     if (object == 0 || (rights & ~RADISH_RIGHT_MASK) != 0u || rights == 0u)
         return 0;
+    if (!kernel_object_ref(object)) return 0;
     cap_node_t *node = (cap_node_t *)heap_calloc(1, sizeof(*node));
-    if (node == 0) return 0;
+    if (node == 0) {
+        (void)kernel_object_unref(object);
+        return 0;
+    }
     node->object = object;
     node->type = object->type;
     node->rights = rights;

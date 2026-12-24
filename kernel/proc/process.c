@@ -257,6 +257,20 @@ process_t *process_current(void)
     return (process_t *)thread->task->process;
 }
 
+bool process_grant_capability(process_t *process, kernel_object_t *object,
+                              uint32_t rights)
+{
+    if (process == 0 || object == 0) return false;
+    cap_node_t *cap = cap_node_create_root(object, rights);
+    if (cap == 0) return false;
+    radish_handle_t handle = handle_table_insert(&process->handles, cap);
+    if (handle == RADISH_HANDLE_INVALID) {
+        cap_node_unref(cap);
+        return false;
+    }
+    return true;
+}
+
 /* Close every handle and drop the address space. Runs in the exiting
  * thread with interrupts masked; idempotent. */
 static void process_release_resources(process_t *process)

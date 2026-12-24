@@ -30,10 +30,12 @@ static void worker_a(void *unused)
     (void)unused;
     uint32_t mxcsr=0x3f80u;
     __asm__ volatile("ldmxcsr %0"::"m"(mxcsr));
-    while(peer_started==0){
+    /* Run at least one iteration even when the peer got scheduled
+     * first, so the progress assertion stays deterministic. */
+    do {
         ++progress;
         __asm__ volatile ("pause");
-    }
+    } while(peer_started==0);
     scheduler_yield();
     uint32_t observed=0;
     __asm__ volatile("stmxcsr %0":"=m"(observed));

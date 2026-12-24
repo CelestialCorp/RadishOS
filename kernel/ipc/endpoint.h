@@ -32,7 +32,18 @@ typedef struct endpoint {
 } endpoint_t;
 
 endpoint_t *endpoint_create(void);
+/* Mark the endpoint closed: further sends/recvs fail with CLOSED,
+ * queued capability transfers are released and waiters wake. */
+void endpoint_close(endpoint_t *endpoint);
 /* Validate a send buffer header (size consistency, version, flags). */
 bool endpoint_header_valid(const radish_ipc_header_t *header, size_t total);
+/* Pure queue primitives (caller masks interrupts): enqueue copies the
+ * message including an optional capability reference (taken over on
+ * success); dequeue transfers the queued capability reference to the
+ * caller. Both fail closed on a closed endpoint. */
+bool endpoint_enqueue(endpoint_t *endpoint, const endpoint_message_t *message);
+bool endpoint_dequeue(endpoint_t *endpoint, endpoint_message_t *out);
+uint32_t endpoint_count(const endpoint_t *endpoint);
+bool endpoint_is_closed(const endpoint_t *endpoint);
 
 #endif /* RADISHOS_KERNEL_IPC_ENDPOINT_H */

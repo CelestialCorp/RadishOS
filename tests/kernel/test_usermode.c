@@ -12,17 +12,13 @@
 #include "proc/scheduler.h"
 #include "proc/sync.h"
 #include "test.h"
+#include "usermode_images.h"
 #include <abi/capability.h>
 #include <abi/syscall.h>
 
 /* M5a/M5b acceptance: ring-3 entry, user paging isolation, uaccess
  * semantics, ELF loading and the syscall surface. The ring-3 programs
  * are embedded by tests/kernel/usermode_images.S. */
-
-extern const uint8_t usermode_test_elf_start[], usermode_test_elf_end[];
-extern const uint8_t fault_kernel_elf_start[], fault_kernel_elf_end[];
-extern const uint8_t fault_null_elf_start[], fault_null_elf_end[];
-extern const uint8_t fault_write_elf_start[], fault_write_elf_end[];
 
 static void run_elf_test(const uint8_t *start, const uint8_t *end,
                          const char *marker, int64_t expected_code,

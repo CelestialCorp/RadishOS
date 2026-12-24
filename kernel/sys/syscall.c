@@ -262,10 +262,10 @@ static int64_t sys_ipc_send(process_t *process, uint64_t handle, uint64_t pointe
         }
         message.capability = derived;
     }
-    uint32_t slot = (endpoint->head + endpoint->count) % RADISH_IPC_QUEUE_DEPTH;
-    endpoint->queue[slot] = message;
-    ++endpoint->count;
-    (void)wait_queue_wake_one_locked(&endpoint->receivers);
+    if (!endpoint_enqueue(endpoint, &message)) {
+        irq_restore(irq);
+        return RADISH_ERR_CLOSED;
+    }
     irq_restore(irq);
     return (int64_t)length;
 }
@@ -318,27 +318,31 @@ static int64_t sys_ipc_recv(process_t *process, uint64_t handle, uint64_t pointe
         wait_queue_block_current_locked(&endpoint->receivers);
     }
     /* Dequeue and deliver atomically under masked interrupts. */
+    endpoint_message_t delivered;
+    if (!endpoint_dequeue(endpoint, &delivered)) {
+        irq_restore(irq);
+        return RADISH_ERR_CLOSED;
+    }
     radish_handle_t transferred = RADISH_HANDLE_INVALID;
-    if (message->capability != 0) {
-        transferred = handle_table_insert(table, message->capability);
+    if (delivered.capability != 0) {
+        transferred = handle_table_insert(table, delivered.capability);
         if (transferred == RADISH_HANDLE_INVALID) {
+            /* Put the message back: the receiver's table is full. */
+            (void)endpoint_enqueue(endpoint, &delivered);
             irq_restore(irq);
             return RADISH_ERR_NOMEM;
         }
-        message->capability = 0;
+        delivered.capability = 0;
     }
     uint8_t *out = (uint8_t *)(uintptr_t)pointer;
-    const uint8_t *source = (const uint8_t *)&message->header;
+    const uint8_t *source = (const uint8_t *)&delivered.header;
     for (uint32_t i = 0; i < RADISH_IPC_HEADER_SIZE; ++i) out[i] = source[i];
-    for (uint32_t i = 0; i < message->header.length; ++i)
-        out[RADISH_IPC_HEADER_SIZE + i] = message->payload[i];
+    for (uint32_t i = 0; i < delivered.header.length; ++i)
+        out[RADISH_IPC_HEADER_SIZE + i] = delivered.payload[i];
     /* Record the transferred handle in the delivered header. */
     uint32_t handle_value = (uint32_t)transferred;
     for (uint32_t i = 0; i < 4u; ++i)
         out[16u + i] = (uint8_t)(handle_value >> (8u * i));
-    endpoint->head = (endpoint->head + 1u) % RADISH_IPC_QUEUE_DEPTH;
-    --endpoint->count;
-    (void)wait_queue_wake_one_locked(&endpoint->senders);
     irq_restore(irq);
     return (int64_t)total;
 }

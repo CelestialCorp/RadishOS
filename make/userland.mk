@@ -7,7 +7,7 @@ USER_BUILD := $(BUILD_DIR)/userland
 
 USER_CFLAGS := --target=x86_64-unknown-none-elf -march=x86-64 -std=c17 -O2 \
                -Wall -Wextra -Werror -ffreestanding -fno-builtin \
-               -fno-stack-protector -fno-pic -fno-pie \
+               -fno-stack-protector -fno-pic -fno-pie -MMD -MP \
                -Iinclude -I$(USERLAND_DIR)/libc
 USER_LDFLAGS := -nostdlib -static -z max-page-size=0x1000 -z noexecstack
 
@@ -20,13 +20,19 @@ USER_LIBC_SOURCES := $(USERLAND_DIR)/libc/crt0.S \
 USER_TEST_SOURCES := $(USERLAND_DIR)/tests/usermode_test.c \
                      $(USERLAND_DIR)/tests/fault_kernel.c \
                      $(USERLAND_DIR)/tests/fault_null.c \
-                     $(USERLAND_DIR)/tests/fault_write.c
+                     $(USERLAND_DIR)/tests/fault_write.c \
+                     $(USERLAND_DIR)/tests/ipc_sender.c \
+                     $(USERLAND_DIR)/tests/ipc_receiver.c \
+                     $(USERLAND_DIR)/tests/cap_owner.c \
+                     $(USERLAND_DIR)/tests/cap_receiver.c
 
 USER_LIBC_OBJECTS := $(patsubst %,$(USER_BUILD)/%.o,$(USER_LIBC_SOURCES))
 USER_TEST_OBJECTS := $(patsubst %,$(USER_BUILD)/%.o,$(USER_TEST_SOURCES))
 
 USERLAND_ELFS := $(USER_BUILD)/usermode_test.elf $(USER_BUILD)/fault_kernel.elf \
-                 $(USER_BUILD)/fault_null.elf $(USER_BUILD)/fault_write.elf
+                 $(USER_BUILD)/fault_null.elf $(USER_BUILD)/fault_write.elf \
+                 $(USER_BUILD)/ipc_sender.elf $(USER_BUILD)/ipc_receiver.elf \
+                 $(USER_BUILD)/cap_owner.elf $(USER_BUILD)/cap_receiver.elf
 
 $(USER_BUILD)/%.S.o: %.S | $(BUILD_DIR)
 	@mkdir -p $(dir $@)
@@ -48,5 +54,19 @@ $(USER_BUILD)/fault_null.elf: $(USER_BUILD)/userland/tests/fault_null.c.o $(filt
 $(USER_BUILD)/fault_write.elf: $(USER_BUILD)/userland/tests/fault_write.c.o $(filter-out $(USER_BUILD)/userland/tests/%,$(USER_LIBC_OBJECTS))
 	$(LLD) $(USER_LDFLAGS) -o $@ $^
 
+$(USER_BUILD)/ipc_sender.elf: $(USER_BUILD)/userland/tests/ipc_sender.c.o $(filter-out $(USER_BUILD)/userland/tests/%,$(USER_LIBC_OBJECTS))
+	$(LLD) $(USER_LDFLAGS) -o $@ $^
+
+$(USER_BUILD)/ipc_receiver.elf: $(USER_BUILD)/userland/tests/ipc_receiver.c.o $(filter-out $(USER_BUILD)/userland/tests/%,$(USER_LIBC_OBJECTS))
+	$(LLD) $(USER_LDFLAGS) -o $@ $^
+
+$(USER_BUILD)/cap_owner.elf: $(USER_BUILD)/userland/tests/cap_owner.c.o $(filter-out $(USER_BUILD)/userland/tests/%,$(USER_LIBC_OBJECTS))
+	$(LLD) $(USER_LDFLAGS) -o $@ $^
+
+$(USER_BUILD)/cap_receiver.elf: $(USER_BUILD)/userland/tests/cap_receiver.c.o $(filter-out $(USER_BUILD)/userland/tests/%,$(USER_LIBC_OBJECTS))
+	$(LLD) $(USER_LDFLAGS) -o $@ $^
+
 .PHONY: userland
 userland: $(USERLAND_ELFS)
+
+-include $(USER_LIBC_OBJECTS:.o=.d) $(USER_TEST_OBJECTS:.o=.d)

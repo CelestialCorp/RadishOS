@@ -28,6 +28,8 @@
 extern void kernel_memory_test_run(void);
 extern void kernel_scheduler_test_run(void);
 extern void kernel_usermode_test_run(void);
+extern void kernel_ipc_test_run(void);
+extern void kernel_capability_test_run(void);
 #endif
 #if defined(RADISHOS_QEMU_TEST)
 #include "../tests/kernel/test.h"
@@ -229,6 +231,8 @@ void kernel_main(void)
     kernel_memory_test_run();
     kernel_scheduler_test_run();
     kernel_usermode_test_run();
+    kernel_ipc_test_run();
+    kernel_capability_test_run();
     kernel_test_pass();
 #else
     if (!x86_timer_init()) kernel_panic("local APIC timer unavailable");
