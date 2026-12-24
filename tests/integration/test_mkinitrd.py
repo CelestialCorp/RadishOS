@@ -28,7 +28,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="radish-mkinitrd-") as temp:
         directory = pathlib.Path(temp)
         host = directory / "payload.bin"
-        host.write_bytes(b"RadishOS initrd deterministic test\\n")
+        host.write_bytes(b"RadishOS initrd deterministic test" + bytes([10]))
 
         first = directory / "first.tar"
         second = directory / "second.tar"
@@ -43,7 +43,7 @@ def main():
 
         invalid_names = [
             "../escape", "/absolute", "a//b", "a/./b", "a/../b",
-            "trailing/", "bad\\nname", "x" * 101
+            "trailing/", "bad" + chr(10) + "name", "x" * 101
         ]
         for index, name in enumerate(invalid_names):
             reject_case(directory, host, name, str(index))
