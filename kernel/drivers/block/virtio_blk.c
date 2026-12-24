@@ -174,7 +174,7 @@ static void pci_enable_bus_master(const pci_device_t *device)
 {
     uint16_t command = pci_config_read16(device->bus, device->device,
                                          device->function, 0x04u);
-    command |= 0x0006u; /* I/O space + bus master */
+    command |= 0x0006u; /* memory space + bus master */
     pci_config_write32(device->bus, device->device, device->function, 0x04u,
                        command);
 }
