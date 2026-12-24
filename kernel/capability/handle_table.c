@@ -154,7 +154,7 @@ bool handle_table_revoke(handle_table_t *table, radish_handle_t handle)
         return false;
     }
     handle_slot_t *slot = &table->slots[index];
-    if (slot->cap == 0 || !generation_match(slot, handle)) {
+    if (slot->cap == 0 || slot->retired || !generation_match(slot, handle)) {
         irq_restore(irq);
         return false;
     }
