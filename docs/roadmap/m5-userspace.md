@@ -205,6 +205,9 @@ build, `test-initrd`, and the full QEMU marker suite (see
 - Syscall dispatch rejects non-endpoint handles for IPC and revalidates capability rights across preemptible/blocking paths; capability tree and handle-table updates are protected from single-CPU preemption.
 - Kernel and Ring 3 tests cover equal-right derivation, equal-right IPC transfer, revoked-handle insertion and device-vs-endpoint rights.
 - ELF PT_LOAD segments that share a 4 KiB page are rejected before mapping, preventing one segment from silently inheriting another segment's page permissions.
+- The ELF loader also rejects W+X segments, unsupported/dynamic program headers, malformed `p_align`/ABI padding and images exceeding 64 MiB; known metadata headers remain explicitly whitelisted.
+- Process anonymous-map rollback and teardown now verify the tracked physical-page ownership before returning frames; failed unstarted init processes are fully cleaned up.
+- Handle slots are permanently retired when their 24-bit generation is exhausted, preventing wraparound from making a stale handle valid again.
 - DMA descriptors use a fixed stable tombstone pool; freeing returns the physical page but never frees/reuses the descriptor, so double-free checks do not dereference freed metadata.
 - VirtIO PCI capability chains/BARs/notify bounds are validated; notification uses the 16-bit queue index; completion count/descriptor ID/length are checked; timeout or unexpected completion pins in-flight DMA buffers and disables further I/O.
 - Kernel negative ELF tests cover malformed header/table, segment bounds, page permission overlap, unsupported metadata, image-size limits and entry-point validation.
