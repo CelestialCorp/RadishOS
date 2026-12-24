@@ -15,6 +15,7 @@
 #include "usermode_images.h"
 #include <abi/capability.h>
 #include <abi/syscall.h>
+#include <shared/elf.h>
 
 /* M5a/M5b acceptance: ring-3 entry, user paging isolation, uaccess
  * semantics, ELF loading and the syscall surface. The ring-3 programs
@@ -51,6 +52,105 @@ static void run_elf_test(const uint8_t *start, const uint8_t *end,
     serial_write(marker);
 }
 
+static void build_minimal_elf(uint8_t *bytes, size_t size)
+{
+    for (size_t i = 0; i < size; ++i) bytes[i] = 0;
+    radish_elf_ehdr_t *header = (radish_elf_ehdr_t *)(void *)bytes;
+    header->e_ident[0] = RADISH_ELF_MAGIC0;
+    header->e_ident[1] = RADISH_ELF_MAGIC1;
+    header->e_ident[2] = RADISH_ELF_MAGIC2;
+    header->e_ident[3] = RADISH_ELF_MAGIC3;
+    header->e_ident[4] = RADISH_ELF_CLASS64;
+    header->e_ident[5] = RADISH_ELF_DATA2LSB;
+    header->e_ident[6] = RADISH_ELF_VERSION_CURRENT;
+    header->e_ident[7] = RADISH_ELF_OSABI_SYSV;
+    header->e_type = RADISH_ELF_TYPE_EXEC;
+    header->e_machine = RADISH_ELF_MACHINE_X86_64;
+    header->e_version = RADISH_ELF_VERSION_CURRENT;
+    header->e_entry = 0x400000u;
+    header->e_phoff = RADISH_ELF_EHDR_SIZE;
+    header->e_ehsize = RADISH_ELF_EHDR_SIZE;
+    header->e_phentsize = RADISH_ELF_PHDR_SIZE;
+    header->e_phnum = 1u;
+    radish_elf_phdr_t *program =
+        (radish_elf_phdr_t *)(void *)(bytes + RADISH_ELF_EHDR_SIZE);
+    program->p_type = RADISH_ELF_PHDR_LOAD;
+    program->p_flags = RADISH_ELF_PF_R | RADISH_ELF_PF_X;
+    program->p_offset = 0x1000u;
+    program->p_vaddr = 0x400000u;
+    program->p_filesz = 1u;
+    program->p_memsz = 1u;
+    program->p_align = 0x1000u;
+    bytes[0x1000u] = 0xc3u;
+}
+
+static void expect_elf_reject(process_t *process, const uint8_t *image,
+                              size_t size, uint32_t code)
+{
+    uint64_t entry = 0;
+    if (process_load_elf(process, image, size, &entry))
+        kernel_test_fail(code);
+    if (process->page_count != 0u) kernel_test_fail(code + 1u);
+}
+
+static void test_elf_rejections(void)
+{
+    union { uint64_t align; uint8_t bytes[8192]; } image;
+    address_space_t space;
+    if (!address_space_create(&space)) kernel_test_fail(0x90u);
+    process_t process = {0};
+    process.space = &space;
+    radish_elf_ehdr_t *header = (radish_elf_ehdr_t *)(void *)image.bytes;
+    radish_elf_phdr_t *program =
+        (radish_elf_phdr_t *)(void *)(image.bytes + RADISH_ELF_EHDR_SIZE);
+
+    build_minimal_elf(image.bytes, sizeof(image.bytes));
+    image.bytes[0] = 0u; /* bad magic */
+    expect_elf_reject(&process, image.bytes, sizeof(image.bytes), 0x92u);
+
+    build_minimal_elf(image.bytes, sizeof(image.bytes));
+    header->e_phoff = sizeof(image.bytes) - 1u; /* truncated table */
+    expect_elf_reject(&process, image.bytes, sizeof(image.bytes), 0x94u);
+
+    build_minimal_elf(image.bytes, sizeof(image.bytes));
+    program->p_filesz = 2u; /* file bytes exceed memory bytes */
+    expect_elf_reject(&process, image.bytes, sizeof(image.bytes), 0x96u);
+
+    build_minimal_elf(image.bytes, sizeof(image.bytes));
+    program->p_offset = sizeof(image.bytes) - 1u;
+    program->p_filesz = 2u; /* segment outside image */
+    program->p_memsz = 2u;
+    expect_elf_reject(&process, image.bytes, sizeof(image.bytes), 0x98u);
+
+    build_minimal_elf(image.bytes, sizeof(image.bytes));
+    header->e_phnum = 2u;
+    radish_elf_phdr_t *second = program + 1;
+    second->p_type = RADISH_ELF_PHDR_LOAD;
+    second->p_flags = RADISH_ELF_PF_R | RADISH_ELF_PF_W;
+    second->p_offset = 0x1010u;
+    second->p_vaddr = 0x400010u; /* byte-disjoint, same 4 KiB page */
+    second->p_filesz = 1u;
+    second->p_memsz = 16u;
+    second->p_align = 0x1000u;
+    program->p_memsz = 16u;
+    expect_elf_reject(&process, image.bytes, sizeof(image.bytes), 0x9au);
+
+    build_minimal_elf(image.bytes, sizeof(image.bytes));
+    header->e_entry = 0x500000u; /* not inside an executable segment */
+    expect_elf_reject(&process, image.bytes, sizeof(image.bytes), 0x9cu);
+
+    build_minimal_elf(image.bytes, sizeof(image.bytes));
+    program->p_type = RADISH_ELF_PHDR_NULL; /* no PT_LOAD */
+    expect_elf_reject(&process, image.bytes, sizeof(image.bytes), 0x9eu);
+
+    build_minimal_elf(image.bytes, sizeof(image.bytes));
+    program->p_vaddr = 0x1000u; /* null guard */
+    header->e_entry = 0x1000u;
+    expect_elf_reject(&process, image.bytes, sizeof(image.bytes), 0xa0u);
+
+    if (!address_space_destroy(&space)) kernel_test_fail(0xa2u);
+    serial_write("RADISHOS:M5:ELF_REJECT:PASS\\n");
+}
 static void test_user_paging_isolation(void)
 {
     address_space_t space;
@@ -178,6 +278,7 @@ static void test_capability_units(void)
 
 void kernel_usermode_test_run(void)
 {
+    test_elf_rejections();
     test_user_paging_isolation();
     test_gdt_user_segments();
     test_syscall_return_check();
