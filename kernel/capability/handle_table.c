@@ -18,6 +18,7 @@ void handle_table_init(handle_table_t *table)
     for (uint32_t i = 0; i < HANDLE_TABLE_SLOTS; ++i) {
         table->slots[i].cap = 0;
         table->slots[i].generation = 0;
+        table->slots[i].retired = false;
     }
 }
 
@@ -30,7 +31,7 @@ radish_handle_t handle_table_insert(handle_table_t *table, cap_node_t *cap)
     }
     for (uint32_t i = 1u; i < HANDLE_TABLE_SLOTS; ++i) {
         handle_slot_t *slot = &table->slots[i];
-        if (slot->cap != 0) continue;
+        if (slot->cap != 0 || slot->retired) continue;
         if (slot->generation == 0u) slot->generation = 1u;
         slot->cap = cap;
         radish_handle_t handle =
@@ -56,7 +57,7 @@ cap_node_t *handle_table_lookup(handle_table_t *table, radish_handle_t handle)
     }
     handle_slot_t *slot = &table->slots[index];
     cap_node_t *cap = slot->cap;
-    if (cap == 0 || !generation_match(slot, handle) || cap->revoked) cap = 0;
+    if (cap == 0 || slot->retired || !generation_match(slot, handle) || cap->revoked) cap = 0;
     irq_restore(irq);
     return cap;
 }
@@ -75,7 +76,7 @@ cap_node_t *handle_table_lookup_raw(handle_table_t *table, radish_handle_t handl
     }
     handle_slot_t *slot = &table->slots[index];
     cap_node_t *cap = slot->cap;
-    if (cap == 0 || !generation_match(slot, handle)) cap = 0;
+    if (cap == 0 || slot->retired || !generation_match(slot, handle)) cap = 0;
     irq_restore(irq);
     return cap;
 }
@@ -89,7 +90,7 @@ bool handle_table_has_slot(const handle_table_t *table)
     }
     bool available = false;
     for (uint32_t i = 1u; i < HANDLE_TABLE_SLOTS; ++i) {
-        if (table->slots[i].cap == 0) {
+        if (table->slots[i].cap == 0 && !table->slots[i].retired) {
             available = true;
             break;
         }
@@ -108,8 +109,11 @@ cap_node_t *handle_table_lookup_rights(handle_table_t *table, radish_handle_t ha
 
 static void bump_generation(handle_slot_t *slot)
 {
+    if (slot->generation >= HANDLE_GENERATION_MASK) {
+        slot->retired = true;
+        return;
+    }
     slot->generation = (slot->generation == 0u) ? 1u : slot->generation + 1u;
-    if (slot->generation == 0u) slot->generation = 1u;
 }
 
 bool handle_table_close(handle_table_t *table, radish_handle_t handle)
@@ -125,7 +129,7 @@ bool handle_table_close(handle_table_t *table, radish_handle_t handle)
         return false;
     }
     handle_slot_t *slot = &table->slots[index];
-    if (slot->cap == 0 || !generation_match(slot, handle)) {
+    if (slot->cap == 0 || slot->retired || !generation_match(slot, handle)) {
         irq_restore(irq);
         return false;
     }
