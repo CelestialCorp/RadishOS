@@ -1,44 +1,31 @@
 # Documentazione RadishOS
 
-Questa directory raccoglie specifiche, decisioni architetturali (ADR), roadmap e guide di sviluppo. Le funzionalità future sono indicate separatamente e non sono presentate come implementate.
+Questa directory raccoglie specifiche, decisioni architetturali (ADR), roadmap e guide di sviluppo. Lo stato di ogni milestone è riportato nella roadmap generale e nei relativi documenti di chiusura.
 
-## Specifiche presenti
+## Specifiche generali
 
-- [Principi di progettazione](spec/design-principles.md).
-- [Architettura — panoramica](spec/architecture.md).
-- [Confini kernel/user space](spec/kernel-boundaries.md).
-- [Requisiti CPU x86-64](spec/cpu-requirements.md).
-- [Eccezioni e interrupt M2](spec/exception-model.md).
-- [Layout degli indirizzi virtuali](spec/memory-layout.md) — decisione iniziale accettata in ADR 0008.\n- [Modello della memoria M3](spec/memory-model.md) — contratto iniziale PMM, paging, VMM e heap.
-- [Processo di boot](spec/boot-process.md).
-- [Ownership dei dispositivi](spec/device-ownership.md).
-- [Gestione degli errori](spec/error-handling.md).
-- [Profilo di portabilità POSIX v0](spec/posix-portability-v0.md).
-- [Strategia dei test](spec/testing-strategy.md).
+- [Architettura](spec/architecture.md), [principi](spec/design-principles.md) e [confini kernel/user](spec/kernel-boundaries.md).
+- [Processo di boot](spec/boot-process.md), [requisiti CPU](spec/cpu-requirements.md) e [layout memoria](spec/memory-layout.md).
+- [Modello memoria M3](spec/memory-model.md), [processi M4](spec/process-model.md) e [dipendenze](spec/dependency-map.md).
+- [Ownership dispositivi](spec/device-ownership.md), [gestione errori](spec/error-handling.md) e [strategia test](spec/testing-strategy.md).
 
-## Decisioni e pianificazione
+## Specifiche M5 — user space, sicurezza e I/O
 
-- [Indice ADR](adr/README.md).
-- [Roadmap M0](roadmap/m0-foundation.md).
-- [Roadmap M1 — build e primo boot](roadmap/m1-boot.md).
-- [Roadmap M2 — CPU e interrupt](roadmap/m2-cpu-interrupts.md).\n- [Roadmap M3 — gestione memoria](roadmap/m3-memory.md).
-- [ADR 0001–0008, 0010–0018](adr/README.md).
+- [ABI nativa](spec/abi.md), [versionamento ABI](spec/abi-versioning.md), [policy compatibilità](spec/compatibility-policy.md) e [syscall](spec/syscall-model.md).
+- [IPC](spec/ipc-model.md), [capability](spec/capability-model.md), [sicurezza](spec/security-model.md) e [modello di fiducia](spec/trust-model.md).
+- [Ownership device](spec/device-ownership.md), [framework driver](spec/driver-framework.md), [driver bootstrap](spec/bootstrap-drivers.md) e [DMA](spec/dma-model.md).
+- [Formato initrd uSTAR](spec/initrd-format.md).
 
-## Guide disponibili
+## Roadmap
 
-- [Convenzioni di codice](development/coding-style.md).
-- [Build del kernel](development/build.md).
-- [Build e avvio QEMU](development/run-qemu.md).
-- [Debug QEMU/GDB](development/debugging.md).
-- [Test M1/M2](development/testing.md).
-- [Toolchain](../toolchain/README.md).
-- [Responsabilità del kernel](../kernel/README.md).
-- [Boot info e memory map](../kernel/boot/README.md).
-- [Driver bootstrap](../kernel/drivers/README.md).
-- [Libreria kernel](../libk/README.md).
+- [Panoramica M0–M9](roadmap/overview.md).
+- [M0 fondazioni](roadmap/m0-foundation.md), [M1 boot](roadmap/m1-boot.md), [M2 CPU/interrupt](roadmap/m2-cpu-interrupts.md).
+- [M3 memoria](roadmap/m3-memory.md), [M4 processi](roadmap/m4-processes.md), [M5 user space](roadmap/m5-userspace.md).
+- [Registro ADR](adr/README.md).
 
-## Sezioni future
+## Guide
 
-Processi, IPC, capability, servizi, filesystem e aggiornamenti saranno completati nelle milestone indicate dalla roadmap.
+- [Convenzioni di codice](development/coding-style.md), [build](development/build.md), [QEMU](development/run-qemu.md), [debug](development/debugging.md) e [test](development/testing.md).
+- [Toolchain](../toolchain/README.md), [kernel](../kernel/README.md), [driver kernel](../kernel/drivers/README.md) e [libk](../libk/README.md).
 
-Le decisioni non approvate devono restare proposte, rinviate o aperte; un documento pianificato non costituisce di per sé un'ADR approvata.
+Le funzionalità M6+ restano separate e non sono incluse nel completamento M5. Le decisioni Deferred/Open non diventano approvate per implicazione.
