@@ -383,7 +383,10 @@ static int64_t sys_cap_derive(process_t *process, uint64_t handle,
     if (rights == source->rights || (rights & ~source->rights) != 0u)
         return RADISH_ERR_DENIED;
     cap_node_t *derived = cap_node_derive(source, (uint32_t)rights);
-    if (derived == 0) return RADISH_ERR_NOMEM;
+    if (derived == 0)
+        return cap_node_rights_check(source, RADISH_RIGHT_DELEGATE)
+                   ? RADISH_ERR_NOMEM
+                   : RADISH_ERR_DENIED;
     radish_handle_t new_handle = handle_table_insert(table, derived);
     if (new_handle == RADISH_HANDLE_INVALID) {
         cap_node_unref(derived);
