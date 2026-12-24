@@ -585,10 +585,17 @@ int64_t virtio_blk_read(uint64_t sector, uint32_t count,
     uint8_t status = staging[16];
     (void)dma_buffer_complete(blk.request);
     (void)dma_buffer_complete(buffer);
+    uint32_t data_length = count * SECTOR_SIZE;
     if (status != VIRTIO_BLK_S_OK) {
-        if (completion_length != 1u) return RADISH_ERR_STATE;
+        /* Failed requests may report only the status byte (1) or zero
+         * payload bytes depending on the device's error completion. */
+        if (completion_length > 1u) return RADISH_ERR_STATE;
         return RADISH_ERR_IO;
     }
-    if (completion_length != count * SECTOR_SIZE + 1u) return RADISH_ERR_STATE;
+    /* The writable data descriptor must be fully completed. The status
+     * byte may or may not be included in the reported used length. */
+    if (completion_length < data_length ||
+        completion_length > data_length + 1u)
+        return RADISH_ERR_STATE;
     return RADISH_OK;
 }
