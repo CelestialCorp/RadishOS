@@ -205,6 +205,8 @@ build, `test-initrd`, and the full QEMU marker suite (see
 - `e7aece6b` and `c88ba34d`: syscall dispatch rejects non-endpoint handles for IPC and revalidates capability rights across preemptible/blocking paths; capability tree updates are protected from single-CPU preemption.
 - `9bd0938a`, `7f4619d5`, `4019e52a`: tests cover equal-right derivation, equal-right IPC transfer and device-vs-endpoint rights.
 - `cc208427`: ELF PT_LOAD segments that share a 4 KiB page are rejected before mapping, preventing one segment from silently inheriting another segment's page permissions.
+- `3da90690` and `96858076`: DMA descriptors use a fixed stable tombstone pool; freeing returns the physical page but never frees/reuses the descriptor, so double-free checks do not dereference freed metadata.
+- `4a51ee9a`, `97549378` and `cbfe8267`: VirtIO PCI capability chains/BARs/notify bounds are validated; notification uses the 16-bit queue index; completion count/descriptor ID/length are checked; timeout or unexpected completion pins in-flight DMA buffers and disables further I/O.
 - `7466d07b` and `bbe61354`: kernel negative ELF tests added for malformed header/table, segment bounds, page permission overlap and entry-point validation.
 - `80cc8554` and `6d9d997e`: QEMU UEFI now checks the full M5 marker suite, including ELF rejection and typed capabilities; BIOS checks include the same new markers.
 - Missing M5 specs and stale M0–M5 status/index documentation were added or reconciled.
