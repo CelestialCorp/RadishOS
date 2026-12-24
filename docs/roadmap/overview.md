@@ -6,15 +6,29 @@ RadishOS è un progetto sperimentale di sistema operativo inizialmente destinato
 
 ## Stato sintetico
 
+
+
 | Milestone | Obiettivo | Stato |
+
 | --- | --- | --- |
-| M0 — Fondazioni | Contratti architetturali iniziali, ADR, policy, toolchain e gate T1/T2. | COMPLETATA: T1/T2 PASS e workflow push/PR SUCCESS. |
-| M1 — Boot | Build freestanding, Limine, primo kernel avviabile, seriale, QEMU. | COMPLETATA: baseline CPU ADR 0017 approvata; T1–T4 BIOS/UEFI e CI push/PR PASS. |
-| M2 — CPU e interrupt | CPU info, GDT, TSS, IDT, eccezioni, PIC, Local APIC e timer. | COMPLETATA: T5, UD2 controllato/fatale, timer e CI dedicata push/PR PASS. |
-| M3 — Memoria | PMM, VMM, paging e TLB. | PIANIFICATA. |
-| M4 — Processi | Task, thread, scheduler e context switch. | PIANIFICATA. |
-| M5 — User space | ABI, syscall, IPC, capability, servizi e requisiti DMA/IOMMU. | PIANIFICATA; dipende da decisioni architetturali da riaprire prima di M5. |
-| M6+ — Servizi e sistema | Device manager, VFS, filesystem e servizi ulteriori. | PIANIFICATA. |
+
+| M0 — Fondazioni | Contratti architetturali, ADR, policy, toolchain e gate T1/T2. | COMPLETATA. |
+
+| M1 — Boot | Build freestanding, Limine, kernel higher-half, seriale, BIOS/UEFI QEMU. | COMPLETATA nel perimetro documentato. |
+
+| M2 — CPU e interrupt | CPU info, GDT/TSS/IDT, eccezioni, PIC, Local APIC e timer. | COMPLETATA nel perimetro documentato. |
+
+| M3 — Memoria | PMM, VMM, paging, TLB, address space e heap. | COMPLETATA nel perimetro documentato. |
+
+| M4 — Processi | Task/thread, scheduler, context switch, sincronizzazione, FPU e Slab. | COMPLETATA nel perimetro documentato. |
+
+| M5 — User space | Ring 3, ELF64, syscall ABI, IPC/capability, initrd/init, DMA e VirtIO Block bootstrap. | Implementata; audit finale e nuove verifiche in corso. |
+
+| M6+ — Servizi e sistema | Device manager, VFS, filesystem e servizi ulteriori. | FUTURA / fuori ambito M5. |
+
+
+
+M5 non rivendica IOMMU/DMA hardware isolation, VirtIO legacy, IRQ per il driver bootstrap, SMP, framework generale driver, VFS o lifecycle completo dei servizi. La chiusura formale M5 richiede che tutte le correzioni dell'audit siano verificate sul branch head esatto.
 
 ## Regole di avanzamento
 
