@@ -373,34 +373,45 @@ static int64_t sys_cap_derive(process_t *process, uint64_t handle,
 {
     RADISHOS_UNUSED(a4); RADISHOS_UNUSED(a5); RADISHOS_UNUSED(a6);
     handle_table_t *table = process_handles(process);
-    if (rights == 0u || (rights & ~RADISH_RIGHT_MASK) != 0u)
+    irq_flags_t irq = irq_save();
+    if (rights == 0u || (rights & ~RADISH_RIGHT_MASK) != 0u) {
+        irq_restore(irq);
         return RADISH_ERR_INVALID;
+    }
     cap_node_t *source =
         handle_table_lookup_rights(table, (radish_handle_t)handle, RADISH_RIGHT_DELEGATE);
-    if (source == 0)
-        return handle_table_lookup(table, (radish_handle_t)handle) == 0
-                   ? RADISH_ERR_BAD_HANDLE
-                   : RADISH_ERR_DENIED;
-    if (rights == source->rights || (rights & ~source->rights) != 0u)
+    if (source == 0) {
+        bool valid_handle = handle_table_lookup(table, (radish_handle_t)handle) != 0;
+        irq_restore(irq);
+        return valid_handle ? RADISH_ERR_DENIED : RADISH_ERR_BAD_HANDLE;
+    }
+    if (rights == source->rights || (rights & ~source->rights) != 0u) {
+        irq_restore(irq);
         return RADISH_ERR_DENIED;
+    }
     cap_node_t *derived = cap_node_derive(source, (uint32_t)rights);
-    if (derived == 0)
-        return cap_node_rights_check(source, RADISH_RIGHT_DELEGATE)
-                   ? RADISH_ERR_NOMEM
-                   : RADISH_ERR_DENIED;
+    if (derived == 0) {
+        bool still_delegable = cap_node_rights_check(source, RADISH_RIGHT_DELEGATE);
+        irq_restore(irq);
+        return still_delegable ? RADISH_ERR_NOMEM : RADISH_ERR_DENIED;
+    }
+    /* Keep interrupts masked through insertion: a parent revocation must
+     * not race between linking the child and publishing its handle. */
     radish_handle_t new_handle = handle_table_insert(table, derived);
     if (new_handle == RADISH_HANDLE_INVALID) {
         cap_node_unref(derived);
+        irq_restore(irq);
         return RADISH_ERR_NOMEM;
     }
     radish_u32 value = (radish_u32)new_handle;
     if (!copy_to_user((void *)(uintptr_t)out_pointer, &value, sizeof(value))) {
         (void)handle_table_close(table, new_handle);
+        irq_restore(irq);
         return RADISH_ERR_FAULT;
     }
+    irq_restore(irq);
     return RADISH_OK;
 }
-
 static int64_t sys_cap_revoke(process_t *process, uint64_t handle, uint64_t a2,
                               uint64_t a3, uint64_t a4, uint64_t a5, uint64_t a6)
 {
