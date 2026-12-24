@@ -108,9 +108,22 @@ bool process_load_elf(process_t *process, const void *image, size_t size,
         uint64_t end = phdr.p_vaddr + phdr.p_memsz;
         if (end > USER_HALF_LIMIT || end <= phdr.p_vaddr) return elf_reject(25u);
         if (segment_count >= RADISH_ELF_PHNUM_MAX) return elf_reject(26u);
+        /* Distinct PT_LOAD segments may not share a page. Otherwise
+         * the first segment's page permissions would silently govern
+         * the second segment (for example RX hiding a later RW range).
+         * Reject page-level overlap before creating any mapping. */
+        uint64_t page_start = phdr.p_vaddr & ~(uint64_t)(KERNEL_PAGE_SIZE - 1u);
+        uint64_t page_end = (end + (KERNEL_PAGE_SIZE - 1u)) &
+                            ~(uint64_t)(KERNEL_PAGE_SIZE - 1u);
         for (uint32_t j = 0; j < segment_count; ++j) {
-            if (ranges_overlap(phdr.p_vaddr, end, segments[j].vaddr,
-                               segments[j].vaddr + segments[j].memsz))
+            uint64_t previous_end = segments[j].vaddr + segments[j].memsz;
+            uint64_t previous_page_start =
+                segments[j].vaddr & ~(uint64_t)(KERNEL_PAGE_SIZE - 1u);
+            uint64_t previous_page_end =
+                (previous_end + (KERNEL_PAGE_SIZE - 1u)) &
+                ~(uint64_t)(KERNEL_PAGE_SIZE - 1u);
+            if (ranges_overlap(page_start, page_end, previous_page_start,
+                               previous_page_end))
                 return elf_reject(8u);
         }
         segments[segment_count].vaddr = phdr.p_vaddr;
@@ -149,24 +162,14 @@ bool process_load_elf(process_t *process, const void *image, size_t size,
         if ((phdr.p_flags & RADISH_ELF_PF_X) == 0u && nx_supported)
             x86_flags |= X86_PAGE_NO_EXECUTE;
         for (uint64_t page = page_start; page < page_end; page += KERNEL_PAGE_SIZE) {
-            /* Segments may share a page: reuse pages mapped (and
-             * tracked) earlier in this load; reject collisions with
-             * pre-existing mappings. */
+            /* Page overlap between load segments was rejected in pass 1;
+             * any mapping already present here belongs to the process
+             * before this ELF load and is therefore a collision. */
             uint64_t existing = 0, existing_flags = 0;
             if (address_space_translate(process->space, page, &existing,
                                         &existing_flags)) {
-                bool tracked = false;
-                for (uint32_t t = 0; t < process->page_count; ++t) {
-                    if (process->page_virt[t] == page) {
-                        tracked = true;
-                        break;
-                    }
-                }
-                if (!tracked) {
-                    unwind_pages(process, tracked_before);
-                    return elf_reject(9u);
-                }
-                continue;
+                unwind_pages(process, tracked_before);
+                return elf_reject(9u);
             }
             uint64_t physical = pmm_alloc_page();
             if (physical == 0) {
