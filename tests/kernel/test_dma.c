@@ -51,6 +51,9 @@ static void dma_units(void)
     if (!dma_buffer_free(buffer)) kernel_test_fail(0xf9u);
     if (dma_buffer_free(buffer)) kernel_test_fail(0xfau); /* double free */
     if (dma_buffer_in_flight(buffer)) kernel_test_fail(0xfbu);
+    if (dma_buffer_submit(buffer)) kernel_test_fail(0x10bu); /* stale pointer */
+    if (dma_buffer_allows(buffer, DMA_DIRECTION_DEVICE_WRITE))
+        kernel_test_fail(0x10cu);
 
     serial_write("RADISHOS:M5:DMA:PASS\n");
 }
