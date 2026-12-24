@@ -208,6 +208,7 @@ build, `test-initrd`, and the full QEMU marker suite (see
 - `3da90690` and `96858076`: DMA descriptors use a fixed stable tombstone pool; freeing returns the physical page but never frees/reuses the descriptor, so double-free checks do not dereference freed metadata.
 - `4a51ee9a`, `97549378` and `cbfe8267`: VirtIO PCI capability chains/BARs/notify bounds are validated; notification uses the 16-bit queue index; completion count/descriptor ID/length are checked; timeout or unexpected completion pins in-flight DMA buffers and disables further I/O.
 - `7466d07b` and `bbe61354`: kernel negative ELF tests added for malformed header/table, segment bounds, page permission overlap and entry-point validation.
+- `095b37f2`, `17db4d92`, `02dfde4b` and `a5577611`: unstarted processes can now be safely aborted and fully torn down; init receives its bootstrap QUERY capability before scheduling; BIOS/UEFI tests assert `RADISHOS:M5:ABORT_CLEANUP:PASS`.
 - `80cc8554` and `6d9d997e`: QEMU UEFI now checks the full M5 marker suite, including ELF rejection and typed capabilities; BIOS checks include the same new markers.
 - Missing M5 specs and stale M0–M5 status/index documentation were added or reconciled.
 
