@@ -102,9 +102,14 @@ bool process_load_elf(process_t *process, const void *image, size_t size,
         if (phdr.p_type == RADISH_ELF_PHDR_NULL ||
             phdr.p_type == RADISH_ELF_PHDR_NOTE ||
             phdr.p_type == RADISH_ELF_PHDR_PHDR ||
-            phdr.p_type == RADISH_ELF_PHDR_GNU_RELRO)
+            phdr.p_type == RADISH_ELF_PHDR_GNU_EH_FRAME ||
+            phdr.p_type == RADISH_ELF_PHDR_GNU_RELRO ||
+            phdr.p_type == RADISH_ELF_PHDR_GNU_PROPERTY)
             continue;
         if (phdr.p_type == RADISH_ELF_PHDR_GNU_STACK) {
+            if ((phdr.p_flags & ~(RADISH_ELF_PF_R | RADISH_ELF_PF_W |
+                                  RADISH_ELF_PF_X)) != 0u)
+                return elf_reject(32u);
             if ((phdr.p_flags & RADISH_ELF_PF_X) != 0u) return elf_reject(34u);
             continue;
         }
