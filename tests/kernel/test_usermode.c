@@ -95,7 +95,7 @@ static void expect_elf_reject(process_t *process, const uint8_t *image,
 
 static void test_elf_rejections(void)
 {
-    union { uint64_t align; uint8_t bytes[8192]; } image;
+    static union { uint64_t align; uint8_t bytes[8192]; } image;
     address_space_t space;
     if (!address_space_create(&space)) kernel_test_fail(0x90u);
     process_t process = {0};
