@@ -14,10 +14,12 @@
 #define HANDLE_TABLE_SLOTS 64u
 #define HANDLE_INDEX_MASK 0xffu
 #define HANDLE_GENERATION_SHIFT 8u
+#define HANDLE_GENERATION_MASK (UINT32_MAX >> HANDLE_GENERATION_SHIFT)
 
 typedef struct handle_slot {
     cap_node_t *cap; /* null when free */
     uint32_t generation;
+    bool retired; /* generation exhausted; never reuse this slot */
 } handle_slot_t;
 
 typedef struct handle_table {
@@ -38,7 +40,7 @@ bool handle_table_has_slot(const handle_table_t *table);
 cap_node_t *handle_table_lookup_rights(handle_table_t *table, radish_handle_t handle,
                                        uint32_t rights);
 /* Close a handle: drops the slot's reference and bumps the
- * generation so the old value can never be reused. */
+ * generation or retires the slot if its counter is exhausted. */
 bool handle_table_close(handle_table_t *table, radish_handle_t handle);
 /* Revoke the capability behind a handle: marks the subtree revoked
  * and invalidates this slot immediately. */
