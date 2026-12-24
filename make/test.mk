@@ -33,5 +33,6 @@ $(BUILD_DIR)/test-initrd-fs: tests/integration/test_initrd_fs.c kernel/initrd/us
 
 test-initrd: $(BUILD_DIR)/test-initrd-fs
 	$(BUILD_DIR)/test-initrd-fs $(INITRD_TAR)
+	python3 tests/integration/test_mkinitrd.py
 
 test: check-format verify verify-negative test-libk test-initrd test-toolchain
