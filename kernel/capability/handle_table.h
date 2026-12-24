@@ -42,6 +42,8 @@ cap_node_t *handle_table_lookup_rights(handle_table_t *table, radish_handle_t ha
 /* Close a handle: drops the slot's reference and bumps the
  * generation or retires the slot if its counter is exhausted. */
 bool handle_table_close(handle_table_t *table, radish_handle_t handle);
+/* Remove a handle while transferring its reference to the caller. */
+cap_node_t *handle_table_take(handle_table_t *table, radish_handle_t handle);
 /* Revoke the capability behind a handle: marks the subtree revoked
  * and invalidates this slot immediately. */
 bool handle_table_revoke(handle_table_t *table, radish_handle_t handle);
