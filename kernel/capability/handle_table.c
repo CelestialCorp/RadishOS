@@ -24,7 +24,7 @@ void handle_table_init(handle_table_t *table)
 radish_handle_t handle_table_insert(handle_table_t *table, cap_node_t *cap)
 {
     irq_flags_t irq = irq_save();
-    if (table == 0 || cap == 0) {
+    if (table == 0 || cap == 0 || cap->revoked) {
         irq_restore(irq);
         return RADISH_HANDLE_INVALID;
     }
@@ -169,7 +169,7 @@ bool handle_table_replace(handle_table_t *table, radish_handle_t handle,
                           cap_node_t *cap)
 {
     irq_flags_t irq = irq_save();
-    if (table == 0 || cap == 0 || handle == RADISH_HANDLE_INVALID) {
+    if (table == 0 || cap == 0 || cap->revoked || handle == RADISH_HANDLE_INVALID) {
         irq_restore(irq);
         return false;
     }
