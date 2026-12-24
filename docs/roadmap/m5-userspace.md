@@ -235,35 +235,34 @@ These changes are committed on `feature/m1-kernel-canary` and were validated by 
   (deferred with the general driver placement, ADR 0006).
 
 
-## Final M5 closeout — verified branch head `afe04113e59f1610d0e2a4e8f65278f4ac0e8a95`
+## Final M5 closeout — implementation head `e0a8ce3054df36670c36e9dcb9584180cd31b803`
 
-**M5: COMPLETE within the approved, documented scope.** The final audit delta and the complete M1–M5 build/boot test path passed on this branch head.
+**M5: COMPLETE within the approved and documented scope.** The final implementation head has passed the full push and pull-request CI matrix. The documentation reconciliation in this commit is followed by a fresh CI-triggering push before the closeout is considered final.
 
-### Required CI matrix — all four workflows SUCCESS
+### Required CI matrix — all four workflows SUCCESS on implementation head
 
-- M1 build, host tests, BIOS and UEFI QEMU boot — push run [51672483246](https://github.com/CelestialCorp/RadishOS/actions/runs/51672483246): SUCCESS.
-- M1 build, host tests, BIOS and UEFI QEMU boot — pull-request run [51672489290](https://github.com/CelestialCorp/RadishOS/actions/runs/51672489290): SUCCESS.
-- M2–M4 CPU, scheduler and interrupt regressions — push run [51672483248](https://github.com/CelestialCorp/RadishOS/actions/runs/51672483248): SUCCESS.
-- M2–M4 CPU, scheduler and interrupt regressions — pull-request run [51672489329](https://github.com/CelestialCorp/RadishOS/actions/runs/51672489329): SUCCESS.
+- M1 build, host tests, BIOS and UEFI QEMU boot — push run [51673537785](https://github.com/CelestialCorp/RadishOS/actions/runs/51673537785): SUCCESS.
+- M1 build, host tests, BIOS and UEFI QEMU boot — pull-request run [51673543955](https://github.com/CelestialCorp/RadishOS/actions/runs/51673543955): SUCCESS.
+- M2–M4 CPU, scheduler and interrupt regressions — push run [51673537781](https://github.com/CelestialCorp/RadishOS/actions/runs/51673537781): SUCCESS.
+- M2–M4 CPU, scheduler and interrupt regressions — pull-request run [51673543944](https://github.com/CelestialCorp/RadishOS/actions/runs/51673543944): SUCCESS.
 
-Every step in the four jobs completed successfully. The M1 workflow ran the pinned LLVM/Clang/LLD 23.1.8 toolchain checks, formatting, T1/ELF verification and negative fixtures, host libk tests, reproducible build, `make userland initrd`, `make test-initrd`, BIOS QEMU tests, the complete M5 BIOS marker suite (including VirtIO validation/read/error paths), the no-device negative case, injected boot failure, fatal exception/page-fault cases, and UEFI/OVMF with the full M5 user-mode/IPC/capability/initrd suite. The M2–M4 regression workflow and QEMU GDB remote-stub smoke test also passed.
+Every step in all four jobs completed successfully. The M1 workflow passed pinned LLVM/Clang/LLD 23.1.8 verification, toolchain policy, formatting, T1/ELF verification and negative fixtures, host libk tests, reproducible build, userland/initrd build, initrd tests, BIOS QEMU tests, the complete M5 BIOS marker suite (including VirtIO validation/read1/read2/error), no-device negative case, injected boot failure, fatal exception/page-fault cases, and UEFI/OVMF with the full applicable M5 user-mode/IPC/capability/initrd suite. The M2–M4 regression workflow and QEMU GDB remote-stub smoke test also passed.
 
-### Inspected M5 boot evidence
+### Inspected artifacts for the exact implementation head
 
-The push artifact `radishos-m1-boot-evidence` (ID 17802239140) was downloaded and inspected; its ZIP SHA-256 is `03b4a16c9dd59dc983e08e89e6dfe24774adea61bc663df585e041924d1e9af2`. Its evidence records the exact branch head above.
+- Push artifact [17803464614](https://github.com/CelestialCorp/RadishOS/actions/runs/51673537785/artifacts/17803464614), ZIP SHA-256 `133462f4f6ac42b707fe0e020811da85792d9b7eb95a5bc23ebddacd0086640c`. Its `ci-evidence.txt` records commit `e0a8ce3054df36670c36e9dcb9584180cd31b803`.
+- Pull-request artifact [17804500615](https://github.com/CelestialCorp/RadishOS/actions/runs/51673543955/artifacts/17804500615), ZIP SHA-256 `ff36b2b60761422215ca6646b65ae4614a33ac67f58cf020c0312500a63097b3`. Its `ci-evidence.txt` records the GitHub PR test merge commit `a50af99cc8ef12d1a53e5725a86bf9c02191df26`, whose PR head is the same `e0a8ce3` implementation commit.
 
-The pull-request artifact (ID 17803232127) was also downloaded and inspected; its ZIP SHA-256 is `5762815d2c33d158eb876de0dad71d32b1e9b87c0eb402600606d5a2cf71fc8d`. Its `ci-evidence.txt` records the PR merge-test commit `82e871a009bfb010b6b0341e33e469b7e8ca279e`, which includes the same tested PR head.
+Both artifacts were downloaded and inspected. BIOS positive logs contain the complete M5 PASS chain: Ring 3/user-mode, syscall/SYSRET, uaccess, ELF rejection, process isolation/fault/protection, IPC queue and cross-process paths, capability types/derivation/revocation and cross-process transfer, initrd parsing and first init, DMA ownership, and VirtIO validation/read1/read2/error/completion. Both BIOS positive logs end with `RADISHOS:BOOT:PASS`. UEFI/OVMF logs contain the full applicable M5 user-mode, IPC, capability, initrd and DMA markers and the expected `RADISHOS:M5:VIRTIO:ABSENT` marker because no disk is attached in that test. BIOS negative logs confirm the expected no-device and injected-boot-failure behavior; fatal exception and page-fault cases reach their expected diagnostics. The apparent `[ERROR]` entries in ELF rejection and user-fault logs are intentional negative tests, followed by their corresponding PASS markers.
 
-Both BIOS positive logs contain the complete M5 PASS chain: Ring 3/user-mode, syscall, uaccess, ELF rejection, process isolation/fault/protection, IPC queue and cross-process round trips, capability type/derivation/revocation and cross-process transfer, initrd parsing and first init, DMA ownership, and VirtIO validation/read1/read2/error/completion. Both BIOS positive runs terminate with `RADISHOS:BOOT:PASS` (host exit 33). The BIOS no-drive case passes with `RADISHOS:M5:VIRTIO:ABSENT`; injected boot failure returns the expected exit 35. UEFI/OVMF logs contain the full applicable M5 user-mode, IPC, capability, initrd and DMA markers and the expected VirtIO-absent marker. The negative ELF and user-fault `[ERROR]` log entries are intentional rejection/fault-injection test cases; their corresponding PASS markers and overall QEMU success confirm the expected behavior.
-
-The CI artifacts contain no compiler error or compiler warning. The only warnings in the workflow logs are non-blocking Node.js dependency deprecation notices from the GitHub Actions runtime.
+The evidence records official LLVM/Clang/LLD 23.1.8. No compiler warnings or errors were found in the artifacts. Non-blocking GitHub Actions runtime deprecation notices are not kernel/compiler failures.
 
 ### Scope and residual limitations
 
-- No IOMMU is implemented or claimed; this is explicitly documented and tested as a trusted-device bootstrap path, not hardware DMA isolation.
+- No IOMMU is implemented or claimed; this is a trusted-device bootstrap path, not hardware DMA isolation.
 - VirtIO modern PCI only; legacy VirtIO is unsupported.
 - The bootstrap block path is polling and single-CPU; no IRQ routing or SMP claim.
-- The general driver framework, user-space drivers, hotplug/recovery, ATA/AHCI/NVMe and other later driver families remain deferred.
+- The general driver framework, user-space drivers, hotplug/recovery, ATA/AHCI/NVMe and later driver families remain deferred.
 - QEMU/OVMF results are virtual-platform evidence, not physical-hardware certification.
 
-PR #1 remains open, Draft and unmerged. The verified branch head is `afe04113e59f1610d0e2a4e8f65278f4ac0e8a95`; `main` remains at `1c8646da7f559ab05e3242e40ad41b978b8d1e3d`. No direct changes to `main` and no PR merge were performed.
+PR #1 remains open, Draft and unmerged. The implementation head above was tested without modifying `main`; `main` remains `1c8646da7f559ab05e3242e40ad41b978b8d1e3d`.
