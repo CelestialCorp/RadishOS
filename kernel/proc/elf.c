@@ -117,6 +117,9 @@ bool process_load_elf(process_t *process, const void *image, size_t size,
         if ((phdr.p_flags & ~(RADISH_ELF_PF_R | RADISH_ELF_PF_W |
                               RADISH_ELF_PF_X)) != 0u)
             return elf_reject(32u);
+        if ((phdr.p_flags & (RADISH_ELF_PF_W | RADISH_ELF_PF_X)) ==
+            (RADISH_ELF_PF_W | RADISH_ELF_PF_X))
+            return elf_reject(35u);
         if (phdr.p_filesz > phdr.p_memsz) return elf_reject(19u);
         if (phdr.p_offset > size || phdr.p_filesz > size - phdr.p_offset) return elf_reject(20u);
         /* ELF congruence: vaddr and offset must be congruent modulo
