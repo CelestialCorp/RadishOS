@@ -150,6 +150,9 @@ static void test_capability_units(void)
     /* Escalation and unknown bits are refused at the node level. */
     if (cap_node_derive(root, RADISH_RIGHT_QUERY) != 0) kernel_test_fail(0x81u);
     if (cap_node_derive(root, 0x10u) != 0) kernel_test_fail(0x82u);
+    /* Equal rights are not delegation: every derived capability must
+     * remove at least one source right. */
+    if (cap_node_derive(root, root->rights) != 0) kernel_test_fail(0x8du);
     if (cap_node_derive(derived, RADISH_RIGHT_RECV) != 0)
         kernel_test_fail(0x83u);
     /* Revoking the root invalidates the whole subtree. */
