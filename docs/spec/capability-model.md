@@ -8,6 +8,14 @@ Le capability sono riferimenti kernel tipizzati con diritti. Un processo vede so
 ## Diritti
 I diritti sono bitmask definiti per tipo di oggetto. Un'operazione richiede il diritto minimo necessario. Diritti sconosciuti o riservati sono rifiutati. Non esiste un diritto generico che permetta di ignorare i controlli.
 
+## Diritti per tipo
+
+| Tipo oggetto | Diritti ammessi | Operazioni |
+| --- | --- | --- |
+| Endpoint | SEND, RECV, DELEGATE | Invio, ricezione e delega di una capability con diritti strettamente ridotti. |
+| Device | QUERY, DELEGATE | Lettura dei soli metadati device e delega ridotta. |
+
+Il kernel rifiuta diritti non previsti per il tipo di oggetto; una capability Device non può essere usata come endpoint IPC.
 ## Derivazione
 La capability derivata deve riferirsi allo stesso oggetto o a un oggetto figlio consentito dal tipo, e i diritti risultanti devono essere un sottoinsieme stretto dei diritti sorgente. Nessuna derivazione può creare autorità nuova o elevare privilegi.
 
