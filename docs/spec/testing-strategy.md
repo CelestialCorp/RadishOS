@@ -70,3 +70,33 @@ L'implementazione T3/T4 è stata eseguita con esito positivo nelle due run CI su
 `make test-libk` esegue test host isolati per `kstrcmp`, `kstrlen`,
 `kmemcpy`, `kmemset` e `kmemcmp`. Questo target non modifica la baseline
 T1–T5 approvata dal fondatore e non sostituisce test sul kernel avviato.
+
+## Evidenze M5 — 2026-12-24
+
+**Esito CI: PASS** su commit `8e48fb5a` (branch `arena/ced9c1c3-radishos`,
+workflow_dispatch di entrambi i workflow):
+
+- `Build and reproducibility` (run 51655307887): tutti i passaggi
+  successo — `make check-format`, T1 (`all verify`), step dedicato
+  `M5 userland and initrd` (`make userland initrd`), `boot-kernel
+  verify-boot verify-boot-negative test-libk test-initrd`,
+  readelf 23.1.8, controlli negativi, build riproducibile e
+  `make qemu-test` (runner con marker M5 completi, virtio-blk-pci
+  con `disable-legacy=on`, immagine pattern, caso `positive-nodrive`
+  con `RADISHOS:M5:VIRTIO:ABSENT`, UEFI con OVMF, negativi).
+- `RadishOS M2 CPU and interrupt tests` (run 51655311025): tutti i
+  passaggi successo (policy toolchain, QEMU BIOS/UEFI, stub GDB).
+
+Evidenza locale (stesso albero): `make test` e la batteria completa
+(`check-format all verify userland initrd boot-kernel verify-boot
+verify-negative verify-boot-negative test-libk test-initrd
+test-toolchain`) exit 0; `tools/test-reproducible-build.sh` PASS;
+`qemu-test-local.sh` ALL PASS su tre run consecutivi con marker
+`RADISHOS:M5:*` completi fino a `RADISHOS:M5:VIRTIO:PASS` e
+`RADISHOS:BOOT:PASS` (exit 33), negativi exit 35.
+
+Limite documentato: i log/artefatti GitHub di questo sandbox non
+possono essere scaricati (host blob non raggiungibile); le evidenze
+CI sono le conclusioni di run/job/step via API e gli artefatti
+rimangono disponibili sulla run GitHub.
+

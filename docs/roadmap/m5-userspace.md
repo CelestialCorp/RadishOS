@@ -186,6 +186,13 @@ the full ordered marker chain through `RADISHOS:M5:VIRTIO:PASS` and
 `RADISHOS:BOOT:PASS` (host exit 33); negatives exit 35 with
 `RADISHOS:BOOT:FAIL:INJECTED`.
 
+CI: both workflows green on commit `8e48fb5a` via `workflow_dispatch`
+on the session branch — `Build and reproducibility` (run
+51655307887) and `RadishOS M2 CPU and interrupt tests` (run
+51655311025), every step success, including the M5 userland/initrd
+build, `test-initrd`, and the full QEMU marker suite (see
+`docs/spec/testing-strategy.md`, "Evidenze M5").
+
 ### Limitations and residual risks (documented, not blocking)
 
 - **No IOMMU**: hardware DMA isolation is not implemented and not
