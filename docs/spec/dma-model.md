@@ -10,7 +10,7 @@
 Le prime due proprietà non dimostrano la terza.
 
 ## Contratto buffer
-Ogni buffer DMA ha proprietario, direzione (device-read, device-write o bidirezionale), lunghezza, allineamento, contiguità fisica, mapping, stato di ownership e ciclo di vita espliciti. Il buffer non viene liberato né riutilizzato finché il dispositivo non ha completato o annullato la richiesta in modo verificabile.
+Ogni buffer DMA ha proprietario, direzione (device-read, device-write o bidirezionale), lunghezza, allineamento, contiguità fisica, mapping, stato di ownership e ciclo di vita espliciti. Il buffer non viene liberato né riutilizzato finché il dispositivo non ha completato o annullato la richiesta in modo verificabile. Timeout o completion inattesa non restituiscono ownership: il driver entra in stato failed e mantiene i buffer in-flight/pinned.
 
 ## M5 senza IOMMU
 In assenza di IOMMU configurata e verificata:
