@@ -47,6 +47,7 @@ run_fatal_page_fault_case() {
 
 run_case() {
     local name="$1" iso="$2" expected_status="$3" expected_marker="$4"
+    local extra="${5:-}"
     local log="$BUILD_DIR/qemu-$name.log" status=0
     rm -f "$log"
     set +e
@@ -54,7 +55,7 @@ run_case() {
         -machine q35 -cpu "$QEMU_CPU" -m 256M -boot order=d -cdrom "$iso" \
         -display none -monitor none -serial "file:$log" \
         -no-reboot \
-        -device isa-debug-exit,iobase=0xf4,iosize=0x04
+        -device isa-debug-exit,iobase=0xf4,iosize=0x04 $extra
     status=$?
     set -e
     if [[ "$status" -ne "$expected_status" ]]; then
@@ -77,7 +78,11 @@ test -f "$BUILD_DIR/radishos-test.iso"
 test -f "$BUILD_DIR/radishos-negative.iso"
 test -f "$BUILD_DIR/radishos-exception-negative.iso"
 test -f "$BUILD_DIR/radishos-page-fault-negative.iso"
-run_case positive "$BUILD_DIR/radishos-test.iso" 33 "RADISHOS:BOOT:PASS"
+# --- M5f VirtIO Block pattern disk ---
+python3 "$ROOT_DIR/tools/gen-virtio-image.py" "$BUILD_DIR/virtio-pattern.img"
+VIRTIO_EXTRA="-drive file=$BUILD_DIR/virtio-pattern.img,format=raw,if=none,id=virtio0 -device virtio-blk-pci,drive=virtio0,disable-legacy=on"
+
+run_case positive "$BUILD_DIR/radishos-test.iso" 33 "RADISHOS:BOOT:PASS" "$VIRTIO_EXTRA"
 python3 "$ROOT_DIR/tools/test/serial-check.py" --log "$BUILD_DIR/qemu-positive.log" --expect "RADISHOS:M2:CPU:PASS"
 python3 "$ROOT_DIR/tools/test/serial-check.py" --log "$BUILD_DIR/qemu-positive.log" --expect "RADISHOS:M2:TABLES:PASS"
 python3 "$ROOT_DIR/tools/test/serial-check.py" --log "$BUILD_DIR/qemu-positive.log" --expect "RADISHOS:M2:T5:PASS"
@@ -92,9 +97,12 @@ python3 "$ROOT_DIR/tools/test/serial-check.py" --log "$BUILD_DIR/qemu-positive.l
 for marker in "RADISHOS:M4:INIT:PASS" "RADISHOS:M4:FPU:PASS" "RADISHOS:M4:PER_CPU:PASS" "RADISHOS:M4:SCHEDULER:PASS" "RADISHOS:M4:SYNC:PASS" "RADISHOS:M4:TASK:PASS" "RADISHOS:M4:SLAB:PASS" "RADISHOS:M4:PCI:PASS"; do
     python3 "$ROOT_DIR/tools/test/serial-check.py" --log "$BUILD_DIR/qemu-positive.log" --expect "$marker"
 done
-for marker in "RADISHOS:M5:SYSCALL:READY" "RADISHOS:M5:PAGING:PASS" "RADISHOS:M5:GDT:PASS" "RADISHOS:M5:SYSRET:PASS" "RADISHOS:M5:CAP:PASS" "RADISHOS:M5:USERMODE:PASS" "RADISHOS:M5:SYSCALL:PASS" "RADISHOS:M5:UACCESS:PASS" "RADISHOS:M5:IPC:PASS" "RADISHOS:M5:DERIVE:PASS" "RADISHOS:M5:REVOKE:PASS" "RADISHOS:M5:ISOLATION:PASS" "RADISHOS:M5:FAULT:PASS" "RADISHOS:M5:PROTECTION:PASS" "RADISHOS:M5:IPC_QUEUE:PASS" "RADISHOS:M5:IPC_XPROC:PASS" "RADISHOS:M5:REVOKE_UNIT:PASS" "RADISHOS:M5:CAP_XPROC:PASS" "RADISHOS:M5:REVOKE_XPROC:PASS" "RADISHOS:M5:INITRD_PARSE:PASS" "RADISHOS:M5:INITRD:PASS" "RADISHOS:M5:INIT:PASS"; do
+for marker in "RADISHOS:M5:SYSCALL:READY" "RADISHOS:M5:PAGING:PASS" "RADISHOS:M5:GDT:PASS" "RADISHOS:M5:SYSRET:PASS" "RADISHOS:M5:CAP:PASS" "RADISHOS:M5:USERMODE:PASS" "RADISHOS:M5:SYSCALL:PASS" "RADISHOS:M5:UACCESS:PASS" "RADISHOS:M5:IPC:PASS" "RADISHOS:M5:DERIVE:PASS" "RADISHOS:M5:REVOKE:PASS" "RADISHOS:M5:ISOLATION:PASS" "RADISHOS:M5:FAULT:PASS" "RADISHOS:M5:PROTECTION:PASS" "RADISHOS:M5:IPC_QUEUE:PASS" "RADISHOS:M5:IPC_XPROC:PASS" "RADISHOS:M5:REVOKE_UNIT:PASS" "RADISHOS:M5:CAP_XPROC:PASS" "RADISHOS:M5:REVOKE_XPROC:PASS" "RADISHOS:M5:INITRD_PARSE:PASS" "RADISHOS:M5:INITRD:PASS" "RADISHOS:M5:INIT:PASS" "RADISHOS:M5:DMA:PASS" "RADISHOS:M5:VIRTIO:PASS"; do
     python3 "$ROOT_DIR/tools/test/serial-check.py" --log "$BUILD_DIR/qemu-positive.log" --expect "$marker"
 done
+run_case positive-nodrive "$BUILD_DIR/radishos-test.iso" 33 "RADISHOS:M5:VIRTIO:ABSENT"
+python3 "$ROOT_DIR/tools/test/serial-check.py" --log "$BUILD_DIR/qemu-positive-nodrive.log" --reject "RADISHOS:M5:VIRTIO:PASS"
+python3 "$ROOT_DIR/tools/test/serial-check.py" --log "$BUILD_DIR/qemu-positive-nodrive.log" --expect "RADISHOS:M5:DMA:PASS"
 run_case negative "$BUILD_DIR/radishos-negative.iso" 35 "RADISHOS:BOOT:FAIL:INJECTED"
 run_fatal_exception_case "$BUILD_DIR/radishos-exception-negative.iso"
 run_fatal_page_fault_case "$BUILD_DIR/radishos-page-fault-negative.iso"

@@ -55,6 +55,15 @@ bool vmm_map_page(uint64_t virtual_address, uint64_t physical_address, uint64_t 
     return x86_paging_map_in_root(x86_paging_current_root(),
                                   virtual_address, physical_address, flags);
 }
+bool vmm_map_mmio(uint64_t virtual_address, uint64_t physical_address,
+                  uint64_t flags)
+{
+    if (!initialized || !dynamic_virtual_address(virtual_address)) return false;
+    if ((physical_address & PAGE_MASK) != 0u) return false;
+    return x86_paging_map_mmio_in_root(x86_paging_current_root(),
+                                       virtual_address, physical_address,
+                                       flags);
+}
 bool vmm_unmap_page(uint64_t virtual_address, uint64_t *physical_address)
 {
     if (!initialized || !dynamic_virtual_address(virtual_address)) return false;

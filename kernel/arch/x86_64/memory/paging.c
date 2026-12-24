@@ -119,8 +119,9 @@ bool x86_paging_switch_to_kernel(void)
     x86_tlb_flush_all();
     return true;
 }
-bool x86_paging_map_in_root(uint64_t *root, uint64_t virtual_address,
-                            uint64_t physical_address, uint64_t flags)
+static bool map_in_root(uint64_t *root, uint64_t virtual_address,
+                        uint64_t physical_address, uint64_t flags,
+                        bool require_pmm_page)
 {
     const uint64_t allowed = X86_PAGE_WRITE | X86_PAGE_USER |
         X86_PAGE_WRITE_THROUGH | X86_PAGE_CACHE_DISABLE |
@@ -129,7 +130,7 @@ bool x86_paging_map_in_root(uint64_t *root, uint64_t virtual_address,
         (virtual_address & 0xfffull) != 0 ||
         (physical_address & 0xfffull) != 0 ||
         (physical_address & ~X86_PAGE_ADDRESS_MASK) != 0 ||
-        !pmm_is_allocated_page(physical_address) ||
+        (require_pmm_page && !pmm_is_allocated_page(physical_address)) ||
         (flags & ~allowed) != 0 ||
         ((flags & X86_PAGE_USER) != 0 && virtual_address >= USER_HALF_LIMIT) ||
         ((flags & X86_PAGE_NO_EXECUTE) != 0 && !nx_available))
@@ -166,6 +167,18 @@ bool x86_paging_map_in_root(uint64_t *root, uint64_t virtual_address,
     tables[3][indices[3]] = physical_address | X86_PAGE_PRESENT | flags;
     if (root == x86_paging_current_root()) x86_tlb_invalidate_page(virtual_address);
     return true;
+}
+bool x86_paging_map_in_root(uint64_t *root, uint64_t virtual_address,
+                            uint64_t physical_address, uint64_t flags)
+{
+    return map_in_root(root, virtual_address, physical_address, flags, true);
+}
+bool x86_paging_map_mmio_in_root(uint64_t *root, uint64_t virtual_address,
+                                 uint64_t physical_address, uint64_t flags)
+{
+    /* MMIO frames are device-owned, never PMM pages: the caller
+     * (vmm_map_mmio) validates the range and its lifetime. */
+    return map_in_root(root, virtual_address, physical_address, flags, false);
 }
 bool x86_paging_unmap_in_root(uint64_t *root, uint64_t virtual_address,
                               uint64_t *physical_address)

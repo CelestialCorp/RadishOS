@@ -23,6 +23,7 @@
 #include "mm/heap.h"
 #include "mm/slab.h"
 #include "drivers/pci/pci.h"
+#include "drivers/block/virtio_blk.h"
 #include "initrd/initrd.h"
 #include "proc/scheduler.h"
 #if defined(RADISHOS_QEMU_TEST)
@@ -32,6 +33,7 @@ extern void kernel_usermode_test_run(void);
 extern void kernel_ipc_test_run(void);
 extern void kernel_capability_test_run(void);
 extern void kernel_initrd_test_run(void);
+extern void kernel_dma_test_run(void);
 #endif
 #if defined(RADISHOS_QEMU_TEST)
 #include "../tests/kernel/test.h"
@@ -203,6 +205,8 @@ void kernel_main(void)
 #endif
     }
     serial_write("RADISHOS:M4:INIT:PASS\n");
+    /* M5f: bootstrap VirtIO Block probe (absence is a valid state). */
+    if (!virtio_blk_init()) log_warn("virtio-blk: device absent");
 
 #if defined(RADISHOS_TEST_UNEXPECTED_UD2)
     __asm__ volatile ("ud2");
@@ -236,6 +240,7 @@ void kernel_main(void)
     kernel_ipc_test_run();
     kernel_capability_test_run();
     kernel_initrd_test_run();
+    kernel_dma_test_run();
     kernel_test_pass();
 #else
     if (!x86_timer_init()) kernel_panic("local APIC timer unavailable");

@@ -12,6 +12,8 @@
 #include <kernel/types.h>
 #include <abi/capability.h>
 #include <abi/errors.h>
+
+#include "drivers/device.h"
 #include <abi/ipc.h>
 #include <abi/syscall.h>
 
@@ -405,7 +407,33 @@ static int64_t sys_cap_query(process_t *process, uint64_t handle,
     return RADISH_OK;
 }
 
-/* Slot14 (device_query) is registered by the M5f driver layer. */
+/* Slot14 (device_query): bounded device metadata through a
+ * RADISH_OBJECT_DEVICE capability holding RADISH_RIGHT_QUERY. It
+ * exposes no register, IRQ, or DMA access. */
+static int64_t sys_device_query(process_t *process, uint64_t handle,
+                                uint64_t out_pointer, uint64_t a3,
+                                uint64_t a4, uint64_t a5, uint64_t a6)
+{
+    RADISHOS_UNUSED(a3); RADISHOS_UNUSED(a4); RADISHOS_UNUSED(a5); RADISHOS_UNUSED(a6);
+    handle_table_t *table = process_handles(process);
+    cap_node_t *cap =
+        handle_table_lookup_rights(table, (radish_handle_t)handle, RADISH_RIGHT_QUERY);
+    if (cap == 0)
+        return handle_table_lookup(table, (radish_handle_t)handle) == 0
+                   ? RADISH_ERR_BAD_HANDLE
+                   : RADISH_ERR_DENIED;
+    if (cap->type != RADISH_OBJECT_DEVICE) return RADISH_ERR_TYPE;
+    const device_object_t *device = (const device_object_t *)cap->object;
+    radish_device_info_t info;
+    info.type = device->kind;
+    info.flags = device->flags;
+    info.block_size = device->block_size;
+    info.block_count = device->block_count;
+    if (!copy_to_user((void *)(uintptr_t)out_pointer, &info, sizeof(info)))
+        return RADISH_ERR_FAULT;
+    return RADISH_OK;
+}
+
 static const syscall_fn_t syscall_table[RADISH_SYSCALL_COUNT] = {
     [RADISH_SYSCALL_ABI_VERSION] = sys_abi_version,
     [RADISH_SYSCALL_LOG] = sys_log,
@@ -421,7 +449,7 @@ static const syscall_fn_t syscall_table[RADISH_SYSCALL_COUNT] = {
     [RADISH_SYSCALL_CAP_DERIVE] = sys_cap_derive,
     [RADISH_SYSCALL_CAP_REVOKE] = sys_cap_revoke,
     [RADISH_SYSCALL_CAP_QUERY] = sys_cap_query,
-    [RADISH_SYSCALL_DEVICE_QUERY] = 0,
+    [RADISH_SYSCALL_DEVICE_QUERY] = sys_device_query,
 };
 
 int64_t x86_syscall_dispatch(x86_interrupt_frame_t *frame)

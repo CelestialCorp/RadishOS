@@ -19,6 +19,8 @@ bool x86_paging_switch_to_kernel(void);
 bool x86_paging_root_is_valid(uint64_t root_physical);
 bool x86_paging_map_in_root(uint64_t *root, uint64_t virtual_address,
                             uint64_t physical_address, uint64_t flags);
+bool x86_paging_map_mmio_in_root(uint64_t *root, uint64_t virtual_address,
+                                 uint64_t physical_address, uint64_t flags);
 bool x86_paging_unmap_in_root(uint64_t *root, uint64_t virtual_address,
                               uint64_t *physical_address);
 bool x86_paging_translate_in_root(uint64_t *root, uint64_t virtual_address,

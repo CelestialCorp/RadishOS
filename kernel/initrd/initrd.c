@@ -6,6 +6,8 @@
 #include "proc/elf.h"
 #include "proc/process.h"
 #include "proc/scheduler.h"
+#include "drivers/block/virtio_blk.h"
+#include <abi/capability.h>
 #include <abi/syscall.h>
 #include <kernel/limits.h>
 #include <shared/protocol.h>
@@ -84,6 +86,16 @@ bool initrd_boot_first_init(void)
         !process_set_image(init, entry, RADISH_USER_STACK_TOP) ||
         !process_start(init)) {
         log_error("RADISHOS:M5:INIT:START_FAIL");
+        (void)process_destroy(init);
+        return false;
+    }
+    /* M5f: grant only the bootstrap device capability (QUERY) when
+     * the VirtIO Block device exists; no register, IRQ or DMA rights
+     * are ever granted to user space. */
+    kernel_object_t *device = virtio_blk_device_object();
+    if (device != 0 &&
+        !process_grant_capability(init, device, RADISH_RIGHT_QUERY)) {
+        log_error("RADISHOS:M5:INIT:DEVICE_GRANT_FAIL");
         (void)process_destroy(init);
         return false;
     }

@@ -20,5 +20,25 @@ int main(void)
 
     if (radish_log(RADISH_LOG_INFO, "init: bootstrap ok", 18) != RADISH_OK)
         return (int)RADISH_INIT_EXIT_FAILURE;
+
+    /* M5f: the only capability init ever receives is the bootstrap
+     * device (QUERY). A missing device is a valid state; any other
+     * failure means the bounded device contract is broken. */
+    radish_device_info_t device;
+    long queried = radish_device_query(RADISH_BOOT_HANDLE_FIRST, &device);
+    if (queried == (long)RADISH_ERR_BAD_HANDLE) {
+        if (radish_log(RADISH_LOG_INFO, "init: no bootstrap device", 25) !=
+            RADISH_OK)
+            return (int)RADISH_INIT_EXIT_FAILURE;
+    } else if (queried == (long)RADISH_OK) {
+        if (device.type != RADISH_DEVICE_VIRTIO_BLOCK ||
+            device.block_size == 0 || device.block_count == 0)
+            return (int)RADISH_INIT_EXIT_FAILURE;
+        if (radish_log(RADISH_LOG_INFO, "init: virtio-blk query ok", 25) !=
+            RADISH_OK)
+            return (int)RADISH_INIT_EXIT_FAILURE;
+    } else {
+        return (int)RADISH_INIT_EXIT_FAILURE;
+    }
     return (int)RADISH_INIT_EXIT_SUCCESS;
 }
