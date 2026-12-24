@@ -2,6 +2,22 @@
 #include "mm/heap.h"
 #include <abi/capability.h>
 
+static bool rights_valid_for_type(uint32_t type, uint32_t rights)
+{
+    uint32_t allowed = 0;
+    switch (type) {
+    case RADISH_OBJECT_ENDPOINT:
+        allowed = RADISH_RIGHT_SEND | RADISH_RIGHT_RECV | RADISH_RIGHT_DELEGATE;
+        break;
+    case RADISH_OBJECT_DEVICE:
+        allowed = RADISH_RIGHT_QUERY | RADISH_RIGHT_DELEGATE;
+        break;
+    default:
+        return false;
+    }
+    return rights != 0u && (rights & ~allowed) == 0u;
+}
+
 static void link_child(cap_node_t *parent, cap_node_t *child)
 {
     child->parent = parent;
@@ -12,7 +28,8 @@ static void link_child(cap_node_t *parent, cap_node_t *child)
 
 cap_node_t *cap_node_create_root(kernel_object_t *object, uint32_t rights)
 {
-    if (object == 0 || (rights & ~RADISH_RIGHT_MASK) != 0u || rights == 0u)
+    if (object == 0 || (rights & ~RADISH_RIGHT_MASK) != 0u ||
+        !rights_valid_for_type(object->type, rights))
         return 0;
     if (!kernel_object_ref(object)) return 0;
     cap_node_t *node = (cap_node_t *)heap_calloc(1, sizeof(*node));
@@ -29,9 +46,10 @@ cap_node_t *cap_node_create_root(kernel_object_t *object, uint32_t rights)
 
 cap_node_t *cap_node_derive(cap_node_t *source, uint32_t rights)
 {
-    if (source == 0 || source->revoked || rights == 0u ||
+    if (source == 0 || source->revoked ||
         (rights & ~RADISH_RIGHT_MASK) != 0u ||
-        (rights & ~source->rights) != 0u)
+        !rights_valid_for_type(source->type, rights) ||
+        rights == source->rights || (rights & ~source->rights) != 0u)
         return 0;
     if (!kernel_object_ref(source->object)) return 0;
     cap_node_t *node = (cap_node_t *)heap_calloc(1, sizeof(*node));
