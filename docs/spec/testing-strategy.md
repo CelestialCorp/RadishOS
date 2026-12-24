@@ -100,3 +100,10 @@ possono essere scaricati (host blob non raggiungibile); le evidenze
 CI sono le conclusioni di run/job/step via API e gli artefatti
 rimangono disponibili sulla run GitHub.
 
+## M5 audit supplementare — validazione in attesa
+
+Il successivo audit del codice ha aggiunto test kernel negativi ELF in `tests/kernel/test_usermode.c`: bad magic, tabella program-header troncata, filesz > memsz, segmento fuori dall'immagine, due PT_LOAD byte-disjoint che condividono una pagina, entry point fuori dai segmenti eseguibili, assenza di PT_LOAD e violazione del null guard. La suite emette `RADISHOS:M5:ELF_REJECT:PASS`.
+
+I test capability aggiuntivi verificano derivazione a diritti identici rifiutata, diritti compatibili con il tipo di oggetto e trasferimento IPC che riduce strettamente i diritti. La suite emette `RADISHOS:M5:CAP_TYPES:PASS`.
+
+`tools/qemu-boot-test.sh` richiede ora gli stessi marker M5 per BIOS e UEFI; il caso UEFI senza disco richiede `RADISHOS:M5:VIRTIO:ABSENT`. Queste nuove asserzioni e correzioni devono essere eseguite in CI sul branch head aggiornato prima di dichiarare la chiusura M5.
