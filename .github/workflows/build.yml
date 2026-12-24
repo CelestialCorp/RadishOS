@@ -113,6 +113,12 @@ jobs:
             echo
             echo "=== M1 kernel and host libk ==="
             make boot-kernel verify-boot verify-boot-negative test-libk
+            echo
+            echo "=== LLVM 23 readelf verification ==="
+            command -v llvm-readelf-23
+            llvm-readelf-23 --version | tee build/llvm-readelf-version.txt
+            grep -Fq '23.1.8' build/llvm-readelf-version.txt
+            make READELF=llvm-readelf-23 verify verify-boot verify-boot-negative
             sha256sum build/kernel.elf
             sha256sum tests/kernel/test.c tests/kernel/test.h tests/kernel/test_serial.c tests/kernel/test_exit.c
             echo
