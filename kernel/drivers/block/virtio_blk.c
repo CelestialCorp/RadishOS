@@ -81,6 +81,7 @@ static struct {
     uint8_t *common;        /* common cfg inside window */
     uint8_t *notify;        /* notify region inside window */
     uint32_t notify_multiplier;
+    uint32_t notify_length;
     uint8_t *device_cfg;    /* device-specific cfg inside window */
     uint64_t capacity;      /* sectors */
     uint64_t block_size;
@@ -187,6 +188,7 @@ static bool read_bar(const pci_device_t *device, uint8_t bar_index,
     if ((low & 1u) != 0u) return false;        /* I/O BAR: unsupported */
     bool is_64 = ((low >> 1) & 3u) == 2u;
     uint32_t high = 0;
+    if (is_64 && bar_index == 5u) return false; /* 64-bit BAR needs a pair */
     if (is_64)
         high = pci_config_read32(device->bus, device->device,
                                  device->function, (uint8_t)(offset + 4u));
@@ -210,9 +212,10 @@ static bool read_bar(const pci_device_t *device, uint8_t bar_index,
         pci_config_write32(device->bus, device->device, device->function,
                            (uint8_t)(offset + 4u), high);
     uint64_t mask = ((uint64_t)size_high << 32) | (size_low & 0xfffffff0u);
-    if (mask == 0u) return false;
+    if (mask == 0u || base == 0u || (base & 0xfffu) != 0u) return false;
     uint64_t bar_size = ~mask + 1u;
-    if (bar_size < 0x1000u || bar_size > 0x100000u) return false;
+    if (bar_size < 0x1000u || bar_size > 0x100000u ||
+        (bar_size & (bar_size - 1u)) != 0u) return false;
     *address = base;
     *size = bar_size;
     return true;
@@ -224,17 +227,28 @@ static bool find_virtio_cap(const pci_device_t *device, uint8_t cfg_type,
 {
     uint8_t pointer = pci_config_read8(device->bus, device->device,
                                        device->function, 0x34u);
-    uint8_t current = (uint8_t)(pointer & 0xfcu);
+    if (pointer == 0u || pointer < 0x40u || pointer > 0xfcu ||
+        (pointer & 3u) != 0u)
+        return false;
+    uint8_t current = pointer;
     for (uint32_t guard = 0; current != 0u && guard < 64u; ++guard) {
         uint8_t id = pci_config_read8(device->bus, device->device,
                                       device->function, current);
         uint8_t next = pci_config_read8(device->bus, device->device,
                                         device->function, (uint8_t)(current + 1u));
         if (id == VIRTIO_PCI_CAP_VNDR) {
+            uint8_t pci_cap_length = pci_config_read8(
+                device->bus, device->device, device->function,
+                (uint8_t)(current + 2u));
+            if (pci_cap_length < 4u ||
+                (uint16_t)current + pci_cap_length > 256u)
+                return false;
             uint8_t type = pci_config_read8(device->bus, device->device,
                                             device->function,
                                             (uint8_t)(current + 3u));
             if (type == cfg_type) {
+                uint8_t required_length = multiplier_out != 0 ? 20u : 16u;
+                if (pci_cap_length < required_length) return false;
                 uint8_t bar = pci_config_read8(device->bus, device->device,
                                                device->function,
                                                (uint8_t)(current + 4u));
@@ -256,11 +270,13 @@ static bool find_virtio_cap(const pci_device_t *device, uint8_t cfg_type,
                 return true;
             }
         }
+        if (next == 0u) return false;
+        if (next < 0x40u || next > 0xfcu || (next & 3u) != 0u)
+            return false;
         current = next;
     }
     return false;
 }
-
 /* ---------- feature negotiation and queue setup ---------- */
 static bool negotiate_and_configure(void)
 {
@@ -315,6 +331,14 @@ static bool negotiate_and_configure(void)
     mmio_write16(common, CC_QUEUE_SIZE, size);
     blk.queue_size = size;
     blk.queue_notify_off = mmio_read16(common, CC_QUEUE_NOTIFY_OFF);
+    uint64_t notify_offset =
+        (uint64_t)blk.notify_multiplier * (uint64_t)blk.queue_notify_off;
+    if (blk.notify_multiplier == 0u || (notify_offset & 1u) != 0u ||
+        notify_offset > blk.notify_length ||
+        blk.notify_length - notify_offset < sizeof(uint16_t)) {
+        mmio_write8(common, CC_DEVICE_STATUS, VIRTIO_STATUS_FAILED);
+        return false;
+    }
 
     /* ring memory: dedicated DMA pages with explicit direction */
     /* round up to the DMA buffer alignment; the device only touches
@@ -416,6 +440,10 @@ bool virtio_blk_init(void)
     uint64_t map_bytes = bar_size;
     if (map_bytes > (uint64_t)VIRTIO_MMIO_WINDOW_PAGES * 4096u)
         map_bytes = (uint64_t)VIRTIO_MMIO_WINDOW_PAGES * 4096u;
+    if (bar_phys > UINT64_MAX - map_bytes) {
+        log_warn("virtio-blk: BAR physical range overflows");
+        return false;
+    }
     for (uint64_t page = 0; page < map_bytes; page += 4096u) {
         if (!vmm_map_mmio(VIRTIO_MMIO_WINDOW_BASE + page, bar_phys + page,
                           X86_PAGE_WRITE | X86_PAGE_CACHE_DISABLE |
@@ -437,6 +465,7 @@ bool virtio_blk_init(void)
     blk.notify = blk.mmio + off_notify;
     blk.device_cfg = blk.mmio + off_device;
     blk.notify_multiplier = multiplier;
+    blk.notify_length = len_notify;
 
     if (!negotiate_and_configure()) {
         log_warn("virtio-blk: configuration failed");
@@ -513,7 +542,9 @@ int64_t virtio_blk_read(uint64_t sector, uint32_t count,
     /* notify the queue (32-bit write at notify cap + multiplier*off) */
     uint32_t notify_offset =
         blk.notify_multiplier * (uint32_t)blk.queue_notify_off;
-    mmio_write32(blk.notify, notify_offset, REQUEST_QUEUE_INDEX);
+    /* Without VIRTIO_F_NOTIFICATION_DATA the transport notification
+     * is the 16-bit queue index, not a 32-bit write. */
+    mmio_write16(blk.notify, notify_offset, REQUEST_QUEUE_INDEX);
 
     /* bounded polling for completion (no interrupts in M5) */
     uint16_t used = used_idx(blk.used_ring);
