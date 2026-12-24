@@ -431,6 +431,11 @@ bool virtio_blk_init(void)
         log_warn("virtio-blk: capabilities span multiple BARs");
         return false;
     }
+    if ((off_common & 3u) != 0u || (off_notify & 1u) != 0u ||
+        (off_device & 3u) != 0u) {
+        log_warn("virtio-blk: capability region alignment invalid");
+        return false;
+    }
 
     uint64_t bar_phys = 0, bar_size = 0;
     if (!read_bar(device, bar_common, &bar_phys, &bar_size)) {
@@ -561,25 +566,24 @@ int64_t virtio_blk_read(uint64_t sector, uint32_t count,
         __asm__ volatile("pause");
         used = used_idx(blk.used_ring);
     }
-    uint16_t consumed = blk.last_used;
-    while (consumed != used) {
-        uint32_t id = used_ring_id(blk.used_ring, consumed);
-        (void)used_ring_len(blk.used_ring, consumed);
-        if (id != 0u) { /* foreign completion: driver is single-queue */
-            blk.last_used = (uint16_t)(consumed + 1u);
-            blk.busy = false;
-            (void)dma_buffer_complete(blk.request);
-            (void)dma_buffer_complete(buffer);
-            return RADISH_ERR_STATE;
-        }
-        consumed = (uint16_t)(consumed + 1u);
+    uint16_t completion_count = (uint16_t)(used - blk.last_used);
+    if (completion_count != 1u || used_ring_id(blk.used_ring, blk.last_used) != 0u) {
+        blk.busy = false;
+        (void)dma_buffer_complete(blk.request);
+        (void)dma_buffer_complete(buffer);
+        return RADISH_ERR_STATE;
     }
+    uint32_t completion_length = used_ring_len(blk.used_ring, blk.last_used);
     blk.last_used = used;
     blk.busy = false;
 
     uint8_t status = staging[16];
     (void)dma_buffer_complete(blk.request);
     (void)dma_buffer_complete(buffer);
-    if (status != VIRTIO_BLK_S_OK) return RADISH_ERR_IO;
+    if (status != VIRTIO_BLK_S_OK) {
+        if (completion_length != 1u) return RADISH_ERR_STATE;
+        return RADISH_ERR_IO;
+    }
+    if (completion_length != count * SECTOR_SIZE + 1u) return RADISH_ERR_STATE;
     return RADISH_OK;
 }
