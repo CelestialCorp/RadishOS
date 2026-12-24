@@ -195,8 +195,10 @@ static int64_t sys_handle_close(process_t *process, uint64_t handle,
 {
     RADISHOS_UNUSED(a2); RADISHOS_UNUSED(a3); RADISHOS_UNUSED(a4);
     RADISHOS_UNUSED(a5); RADISHOS_UNUSED(a6);
-    if (!handle_table_close(process_handles(process), (radish_handle_t)handle))
-        return RADISH_ERR_BAD_HANDLE;
+    irq_flags_t irq = irq_save();
+    bool closed = handle_table_close(process_handles(process), (radish_handle_t)handle);
+    irq_restore(irq);
+    if (!closed) return RADISH_ERR_BAD_HANDLE;
     return RADISH_OK;
 }
 
@@ -248,6 +250,10 @@ static int64_t sys_ipc_send(process_t *process, uint64_t handle, uint64_t pointe
     message.capability = 0;
     irq_flags_t irq = irq_save();
     for (;;) {
+        if (!cap_node_rights_check(endpoint_cap, RADISH_RIGHT_SEND)) {
+            irq_restore(irq);
+            return RADISH_ERR_DENIED;
+        }
         if (endpoint->closed) {
             irq_restore(irq);
             return RADISH_ERR_CLOSED;
@@ -260,6 +266,10 @@ static int64_t sys_ipc_send(process_t *process, uint64_t handle, uint64_t pointe
         wait_queue_block_current_locked(&endpoint->senders);
     }
     if (source_cap != 0) {
+        if (!cap_node_rights_check(source_cap, RADISH_RIGHT_DELEGATE)) {
+            irq_restore(irq);
+            return RADISH_ERR_DENIED;
+        }
         cap_node_t *derived = cap_node_derive(source_cap, (uint32_t)cap_rights);
         if (derived == 0) {
             irq_restore(irq);
@@ -295,6 +305,10 @@ static int64_t sys_ipc_recv(process_t *process, uint64_t handle, uint64_t pointe
     endpoint_message_t *message = 0;
     uint32_t total = 0;
     for (;;) {
+        if (!cap_node_rights_check(endpoint_cap, RADISH_RIGHT_RECV)) {
+            irq_restore(irq);
+            return RADISH_ERR_DENIED;
+        }
         if (endpoint->closed) {
             irq_restore(irq);
             return RADISH_ERR_CLOSED;
@@ -388,8 +402,10 @@ static int64_t sys_cap_revoke(process_t *process, uint64_t handle, uint64_t a2,
 {
     RADISHOS_UNUSED(a2); RADISHOS_UNUSED(a3); RADISHOS_UNUSED(a4);
     RADISHOS_UNUSED(a5); RADISHOS_UNUSED(a6);
-    if (!handle_table_revoke(process_handles(process), (radish_handle_t)handle))
-        return RADISH_ERR_BAD_HANDLE;
+    irq_flags_t irq = irq_save();
+    bool revoked = handle_table_revoke(process_handles(process), (radish_handle_t)handle);
+    irq_restore(irq);
+    if (!revoked) return RADISH_ERR_BAD_HANDLE;
     return RADISH_OK;
 }
 
@@ -398,17 +414,21 @@ static int64_t sys_cap_query(process_t *process, uint64_t handle,
                              uint64_t a5, uint64_t a6)
 {
     RADISHOS_UNUSED(a3); RADISHOS_UNUSED(a4); RADISHOS_UNUSED(a5); RADISHOS_UNUSED(a6);
+    irq_flags_t irq = irq_save();
     cap_node_t *cap =
         handle_table_lookup_raw(process_handles(process), (radish_handle_t)handle);
-    if (cap == 0) return RADISH_ERR_BAD_HANDLE;
+    if (cap == 0) {
+        irq_restore(irq);
+        return RADISH_ERR_BAD_HANDLE;
+    }
     radish_cap_info_t info;
     info.type = cap->type;
     info.rights = cap->rights;
     info.state = cap->revoked ? RADISH_CAP_STATE_REVOKED : RADISH_CAP_STATE_VALID;
     info.reserved = 0;
-    if (!copy_to_user((void *)(uintptr_t)out_pointer, &info, sizeof(info)))
-        return RADISH_ERR_FAULT;
-    return RADISH_OK;
+    bool copied = copy_to_user((void *)(uintptr_t)out_pointer, &info, sizeof(info));
+    irq_restore(irq);
+    return copied ? RADISH_OK : RADISH_ERR_FAULT;
 }
 
 /* Slot14 (device_query): bounded device metadata through a
@@ -419,23 +439,28 @@ static int64_t sys_device_query(process_t *process, uint64_t handle,
                                 uint64_t a4, uint64_t a5, uint64_t a6)
 {
     RADISHOS_UNUSED(a3); RADISHOS_UNUSED(a4); RADISHOS_UNUSED(a5); RADISHOS_UNUSED(a6);
+    irq_flags_t irq = irq_save();
     handle_table_t *table = process_handles(process);
     cap_node_t *cap =
         handle_table_lookup_rights(table, (radish_handle_t)handle, RADISH_RIGHT_QUERY);
-    if (cap == 0)
-        return handle_table_lookup(table, (radish_handle_t)handle) == 0
-                   ? RADISH_ERR_BAD_HANDLE
-                   : RADISH_ERR_DENIED;
-    if (cap->type != RADISH_OBJECT_DEVICE) return RADISH_ERR_TYPE;
+    if (cap == 0) {
+        bool valid_handle = handle_table_lookup(table, (radish_handle_t)handle) != 0;
+        irq_restore(irq);
+        return valid_handle ? RADISH_ERR_DENIED : RADISH_ERR_BAD_HANDLE;
+    }
+    if (cap->type != RADISH_OBJECT_DEVICE) {
+        irq_restore(irq);
+        return RADISH_ERR_TYPE;
+    }
     const device_object_t *device = (const device_object_t *)cap->object;
     radish_device_info_t info;
     info.type = device->kind;
     info.flags = device->flags;
     info.block_size = device->block_size;
     info.block_count = device->block_count;
-    if (!copy_to_user((void *)(uintptr_t)out_pointer, &info, sizeof(info)))
-        return RADISH_ERR_FAULT;
-    return RADISH_OK;
+    bool copied = copy_to_user((void *)(uintptr_t)out_pointer, &info, sizeof(info));
+    irq_restore(irq);
+    return copied ? RADISH_OK : RADISH_ERR_FAULT;
 }
 
 static const syscall_fn_t syscall_table[RADISH_SYSCALL_COUNT] = {
