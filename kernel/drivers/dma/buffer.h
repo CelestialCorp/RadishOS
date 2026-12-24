@@ -35,7 +35,10 @@ typedef struct dma_buffer {
 } dma_buffer_t;
 
 /* M5 limit: one page keeps every buffer physically contiguous
- * without an order-N allocator. */
+ * without an order-N allocator. The M5 metadata uses a fixed pool of
+ * 64 descriptor tombstones; freed descriptor slots are not reused, so
+ * stale pointers cannot alias a later buffer. The DMA page itself is
+ * returned on free. Pool exhaustion returns null. */
 #define DMA_BUFFER_MAGIC 0x444d414255463035ull /* "DMABUF05" */
 #define DMA_BUFFER_MAX_SIZE 4096u
 #define DMA_BUFFER_ALIGNMENT 8u
