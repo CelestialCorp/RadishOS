@@ -12,6 +12,7 @@ typedef struct task {
     struct task *next;
     bool kernel_task;
     bool destroying;
+    void *process; /* M5: owning process_t, null for kernel tasks */
 } task_t;
 bool task_system_init(void);
 task_t *task_kernel(void);

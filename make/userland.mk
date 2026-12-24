@@ -1,0 +1,52 @@
+# RadishOS userland (M5): freestanding static ELFs built with the
+# same pinned clang, then embedded into the test kernel by
+# tests/kernel/usermode_images.S.
+
+USERLAND_DIR := userland
+USER_BUILD := $(BUILD_DIR)/userland
+
+USER_CFLAGS := --target=x86_64-unknown-none-elf -march=x86-64 -std=c17 -O2 \
+               -Wall -Wextra -Werror -ffreestanding -fno-builtin \
+               -fno-stack-protector -fno-pic -fno-pie \
+               -Iinclude -I$(USERLAND_DIR)/libc
+USER_LDFLAGS := -nostdlib -static -z max-page-size=0x1000 -z noexecstack
+
+USER_LIBC_SOURCES := $(USERLAND_DIR)/libc/crt0.S \
+                     $(USERLAND_DIR)/libc/syscall.c \
+                     $(USERLAND_DIR)/libc/string.c \
+                     $(USERLAND_DIR)/libc/memory.c \
+                     $(USERLAND_DIR)/libc/stdio.c \
+                     $(USERLAND_DIR)/libc/stdlib.c
+USER_TEST_SOURCES := $(USERLAND_DIR)/tests/usermode_test.c \
+                     $(USERLAND_DIR)/tests/fault_kernel.c \
+                     $(USERLAND_DIR)/tests/fault_null.c \
+                     $(USERLAND_DIR)/tests/fault_write.c
+
+USER_LIBC_OBJECTS := $(patsubst %,$(USER_BUILD)/%.o,$(USER_LIBC_SOURCES))
+USER_TEST_OBJECTS := $(patsubst %,$(USER_BUILD)/%.o,$(USER_TEST_SOURCES))
+
+USERLAND_ELFS := $(USER_BUILD)/usermode_test.elf $(USER_BUILD)/fault_kernel.elf \
+                 $(USER_BUILD)/fault_null.elf $(USER_BUILD)/fault_write.elf
+
+$(USER_BUILD)/%.S.o: %.S | $(BUILD_DIR)
+	@mkdir -p $(dir $@)
+	$(CLANG) --target=x86_64-unknown-none-elf -march=x86-64 -c $< -o $@
+
+$(USER_BUILD)/%.c.o: %.c | $(BUILD_DIR)
+	@mkdir -p $(dir $@)
+	$(CLANG) $(USER_CFLAGS) -c $< -o $@
+
+$(USER_BUILD)/usermode_test.elf: $(USER_BUILD)/userland/tests/usermode_test.c.o $(filter-out $(USER_BUILD)/userland/tests/%,$(USER_LIBC_OBJECTS))
+	$(LLD) $(USER_LDFLAGS) -o $@ $^
+
+$(USER_BUILD)/fault_kernel.elf: $(USER_BUILD)/userland/tests/fault_kernel.c.o $(filter-out $(USER_BUILD)/userland/tests/%,$(USER_LIBC_OBJECTS))
+	$(LLD) $(USER_LDFLAGS) -o $@ $^
+
+$(USER_BUILD)/fault_null.elf: $(USER_BUILD)/userland/tests/fault_null.c.o $(filter-out $(USER_BUILD)/userland/tests/%,$(USER_LIBC_OBJECTS))
+	$(LLD) $(USER_LDFLAGS) -o $@ $^
+
+$(USER_BUILD)/fault_write.elf: $(USER_BUILD)/userland/tests/fault_write.c.o $(filter-out $(USER_BUILD)/userland/tests/%,$(USER_LIBC_OBJECTS))
+	$(LLD) $(USER_LDFLAGS) -o $@ $^
+
+.PHONY: userland
+userland: $(USERLAND_ELFS)

@@ -2,7 +2,7 @@
 #include <stdint.h>
 #include "tss.h"
 typedef struct __attribute__((packed)) { uint16_t limit; uint64_t base; } gdtr_t;
-static uint64_t gdt[5] __attribute__((aligned(16)));
+static uint64_t gdt[7] __attribute__((aligned(16)));
 extern void x86_gdt_load(const gdtr_t *gdtr);
 static void set_tss(uint64_t base, uint32_t limit)
 {
@@ -19,8 +19,20 @@ void x86_gdt_init(void)
     gdt[1] = 0x00af9a000000ffffull;
     gdt[2] = 0x00cf92000000ffffull;
     set_tss((uint64_t)(uintptr_t)tss, (uint32_t)(sizeof(*tss) - 1u));
+    /* M5 ring-3 segments. Layout is fixed by the SYSRET return path:
+     * SYSRET loads CS = STAR[63:48]+16 and SS = STAR[63:48]+8, so the
+     * user code descriptor must sit exactly two slots above the user
+     * data descriptor (0x33 / 0x2B). */
+    gdt[5] = 0x00cff2000000ffffull; /* user data: DPL3, RW */
+    gdt[6] = 0x00affa000000ffffull; /* user code: DPL3, L=1, ER */
     gdtr_t gdtr = { (uint16_t)(sizeof(gdt) - 1u), (uint64_t)(uintptr_t)gdt };
     x86_gdt_load(&gdtr);
+}
+bool x86_gdt_user_segments_ok(void)
+{
+    /* Slot5 = user data (DPL3), slot6 = user code (DPL3, L=1). */
+    return gdt[5] == 0x00cff2000000ffffull &&
+           gdt[6] == 0x00affa000000ffffull;
 }
 bool x86_gdt_verify(void)
 {

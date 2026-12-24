@@ -1,0 +1,41 @@
+#ifndef RADISHOS_KERNEL_CAPABILITY_CAPABILITY_H
+#define RADISHOS_KERNEL_CAPABILITY_CAPABILITY_H
+
+#include <stdbool.h>
+#include <stdint.h>
+#include "object.h"
+
+/* Capability node (ADR 0004). A node is the kernel representation of
+ * one typed authority: it references a kernel object, carries an
+ * explicit rights mask and, when derived, an explicit parent.
+ * Revocation marks a node and its whole descendant subtree; revoked
+ * nodes can never become valid again. */
+
+typedef struct cap_node {
+    kernel_object_t *object;
+    uint32_t type;   /* RADISH_OBJECT_* mirrored from the object */
+    uint32_t rights; /* subset of parent rights for derived nodes */
+    bool revoked;
+    struct cap_node *parent;   /* strong reference while linked */
+    struct cap_node *children; /* first child (sibling chain) */
+    struct cap_node *sibling;  /* next child of the same parent */
+    uint32_t refs;             /* handle slots + children */
+} cap_node_t;
+
+/* Create a root capability (no parent) referencing `object` with one
+ * reference transferred to the node (object is not re-referenced). */
+cap_node_t *cap_node_create_root(kernel_object_t *object, uint32_t rights);
+/* Create a derived capability: rights must be a strict subset of the
+ * source (mask != 0 and mask & ~source->rights == 0). Returns null on
+ * invalid mask, revoked source or allocation failure. */
+cap_node_t *cap_node_derive(cap_node_t *source, uint32_t rights);
+/* Revoke a node and its entire descendant subtree. Returns the number
+ * of nodes marked (0 for null/already-revoked input). */
+uint32_t cap_node_revoke(cap_node_t *node);
+/* Drop one reference (a handle slot or a child link); frees the node
+ * and releases the object when the last reference disappears. */
+void cap_node_unref(cap_node_t *node);
+/* Does `rights` grant every bit in `required`? */
+bool cap_node_rights_check(const cap_node_t *node, uint32_t required);
+
+#endif /* RADISHOS_KERNEL_CAPABILITY_CAPABILITY_H */

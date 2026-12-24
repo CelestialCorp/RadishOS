@@ -1,0 +1,27 @@
+#ifndef RADISHOS_SHARED_PROTOCOL_H
+#define RADISHOS_SHARED_PROTOCOL_H
+
+/* Bootstrap protocol constants shared between the kernel, the initrd
+ * generator and the init process (M5e). This is not a filesystem or
+ * a general loader API — it only fixes the bootstrap contract. */
+
+#include <abi/types.h>
+
+/* Exact path of the init program inside the uSTAR initrd. The archive
+ * stores relative names (no leading '/'); the kernel strips it. */
+#define RADISH_BOOT_INIT_PATH "/boot/init"
+#define RADISH_BOOT_INIT_ARCHIVE_NAME "boot/init"
+
+/* Initrd module label requested from the bootloader. */
+#define RADISH_BOOT_INITRD_LABEL "radishos-initrd"
+
+/* Single bootstrap device capability granted to init: the VirtIO
+ * block disk of the QEMU bootstrap path (ADR 0006). */
+#define RADISH_DEVICE_NONE 0u
+#define RADISH_DEVICE_VIRTIO_BLOCK 1u
+
+/* init exits with this code on successful bootstrap. */
+#define RADISH_INIT_EXIT_SUCCESS 0u
+#define RADISH_INIT_EXIT_FAILURE 1u
+
+#endif /* RADISHOS_SHARED_PROTOCOL_H */

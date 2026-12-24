@@ -39,11 +39,16 @@ BOOT_C_SOURCES := kernel/boot/limine_requests.c kernel/boot/boot_info.c \
                   kernel/arch/x86_64/interrupt/timer.c kernel/mm/slab.c \
                   kernel/proc/task.c kernel/proc/thread.c kernel/proc/context.c \
                   kernel/proc/scheduler.c kernel/proc/wait.c kernel/proc/sync.c \
-                  kernel/drivers/pci/pci.c
+                  kernel/drivers/pci/pci.c \
+                  kernel/mm/uaccess.c kernel/proc/process.c kernel/proc/elf.c \
+                  kernel/capability/object.c kernel/capability/capability.c \
+                  kernel/capability/handle_table.c kernel/ipc/endpoint.c \
+                  kernel/sys/syscall.c kernel/arch/x86_64/cpu/syscall.c
 BOOT_C_OBJECTS := $(patsubst %.c,$(BUILD_DIR)/m1/%.o,$(BOOT_C_SOURCES))
-BOOT_ASM_OBJECTS := $(BUILD_DIR)/m1/kernel/boot/entry.o $(BUILD_DIR)/m1/kernel/arch/x86_64/cpu/interrupt-stubs.o $(BUILD_DIR)/m1/kernel/arch/x86_64/cpu/context-switch.o
-BOOT_TEST_C_SOURCES := tests/kernel/test.c tests/kernel/test_serial.c tests/kernel/test_exit.c tests/kernel/test_memory.c tests/kernel/test_scheduler.c
+BOOT_ASM_OBJECTS := $(BUILD_DIR)/m1/kernel/boot/entry.o $(BUILD_DIR)/m1/kernel/arch/x86_64/cpu/interrupt-stubs.o $(BUILD_DIR)/m1/kernel/arch/x86_64/cpu/context-switch.o $(BUILD_DIR)/m1/kernel/arch/x86_64/cpu/syscall-entry.o
+BOOT_TEST_C_SOURCES := tests/kernel/test.c tests/kernel/test_serial.c tests/kernel/test_exit.c tests/kernel/test_memory.c tests/kernel/test_scheduler.c tests/kernel/test_usermode.c
 BOOT_TEST_C_OBJECTS := $(patsubst %.c,$(BUILD_DIR)/m1/%.o,$(BOOT_TEST_C_SOURCES))
+BOOT_TEST_ASM_OBJECTS := $(BUILD_DIR)/m1/tests/kernel/usermode-images.o
 
 $(BUILD_DIR)/m1/%.o: %.c | $(BUILD_DIR)
 	@mkdir -p $(dir $@)
@@ -60,6 +65,14 @@ $(BUILD_DIR)/m1/kernel/arch/x86_64/cpu/interrupt-stubs.o: kernel/arch/x86_64/cpu
 $(BUILD_DIR)/m1/kernel/arch/x86_64/cpu/context-switch.o: kernel/arch/x86_64/cpu/context.s | $(BUILD_DIR)
 	@mkdir -p $(dir $@)
 	$(CLANG) --target=x86_64-unknown-none-elf -march=x86-64 -c $< -o $@
+
+$(BUILD_DIR)/m1/kernel/arch/x86_64/cpu/syscall-entry.o: kernel/arch/x86_64/cpu/syscall_entry.S | $(BUILD_DIR)
+	@mkdir -p $(dir $@)
+	$(CLANG) $(BOOT_ASFLAGS) -c $< -o $@
+
+$(BUILD_DIR)/m1/tests/kernel/usermode-images.o: tests/kernel/usermode_images.S $(USERLAND_ELFS) | $(BUILD_DIR)
+	@mkdir -p $(dir $@)
+	$(CLANG) $(BOOT_ASFLAGS) -c $< -o $@
 
 $(BUILD_DIR)/m1/kernel/kernel.o: kernel/kernel.c | $(BUILD_DIR)
 	@mkdir -p $(dir $@)
@@ -84,17 +97,17 @@ $(BUILD_DIR)/m1/kernel/kernel-page-fault-negative.o: kernel/kernel.c | $(BUILD_D
 $(BUILD_DIR)/kernel-boot.elf: $(BOOT_ASM_OBJECTS) $(BOOT_C_OBJECTS) $(BUILD_DIR)/m1/kernel/kernel.o boot/linker/limine-kernel.ld
 	$(LLD) $(BOOT_LDFLAGS) -o $@ $(BOOT_ASM_OBJECTS) $(BOOT_C_OBJECTS) $(BUILD_DIR)/m1/kernel/kernel.o
 
-$(BUILD_DIR)/kernel-test.elf: $(BOOT_ASM_OBJECTS) $(BOOT_C_OBJECTS) $(BOOT_TEST_C_OBJECTS) $(BUILD_DIR)/m1/kernel/kernel-test.o boot/linker/limine-kernel.ld
-	$(LLD) $(BOOT_LDFLAGS) -o $@ $(BOOT_ASM_OBJECTS) $(BOOT_C_OBJECTS) $(BOOT_TEST_C_OBJECTS) $(BUILD_DIR)/m1/kernel/kernel-test.o
+$(BUILD_DIR)/kernel-test.elf: $(BOOT_ASM_OBJECTS) $(BOOT_C_OBJECTS) $(BOOT_TEST_C_OBJECTS) $(BOOT_TEST_ASM_OBJECTS) $(BUILD_DIR)/m1/kernel/kernel-test.o boot/linker/limine-kernel.ld
+	$(LLD) $(BOOT_LDFLAGS) -o $@ $(BOOT_ASM_OBJECTS) $(BOOT_C_OBJECTS) $(BOOT_TEST_C_OBJECTS) $(BOOT_TEST_ASM_OBJECTS) $(BUILD_DIR)/m1/kernel/kernel-test.o
 
-$(BUILD_DIR)/kernel-negative.elf: $(BOOT_ASM_OBJECTS) $(BOOT_C_OBJECTS) $(BOOT_TEST_C_OBJECTS) $(BUILD_DIR)/m1/kernel/kernel-negative.o boot/linker/limine-kernel.ld
-	$(LLD) $(BOOT_LDFLAGS) -o $@ $(BOOT_ASM_OBJECTS) $(BOOT_C_OBJECTS) $(BOOT_TEST_C_OBJECTS) $(BUILD_DIR)/m1/kernel/kernel-negative.o
+$(BUILD_DIR)/kernel-negative.elf: $(BOOT_ASM_OBJECTS) $(BOOT_C_OBJECTS) $(BOOT_TEST_C_OBJECTS) $(BOOT_TEST_ASM_OBJECTS) $(BUILD_DIR)/m1/kernel/kernel-negative.o boot/linker/limine-kernel.ld
+	$(LLD) $(BOOT_LDFLAGS) -o $@ $(BOOT_ASM_OBJECTS) $(BOOT_C_OBJECTS) $(BOOT_TEST_C_OBJECTS) $(BOOT_TEST_ASM_OBJECTS) $(BUILD_DIR)/m1/kernel/kernel-negative.o
 
-$(BUILD_DIR)/kernel-exception-negative.elf: $(BOOT_ASM_OBJECTS) $(BOOT_C_OBJECTS) $(BOOT_TEST_C_OBJECTS) $(BUILD_DIR)/m1/kernel/kernel-exception-negative.o boot/linker/limine-kernel.ld
-	$(LLD) $(BOOT_LDFLAGS) -o $@ $(BOOT_ASM_OBJECTS) $(BOOT_C_OBJECTS) $(BOOT_TEST_C_OBJECTS) $(BUILD_DIR)/m1/kernel/kernel-exception-negative.o
+$(BUILD_DIR)/kernel-exception-negative.elf: $(BOOT_ASM_OBJECTS) $(BOOT_C_OBJECTS) $(BOOT_TEST_C_OBJECTS) $(BOOT_TEST_ASM_OBJECTS) $(BUILD_DIR)/m1/kernel/kernel-exception-negative.o boot/linker/limine-kernel.ld
+	$(LLD) $(BOOT_LDFLAGS) -o $@ $(BOOT_ASM_OBJECTS) $(BOOT_C_OBJECTS) $(BOOT_TEST_C_OBJECTS) $(BOOT_TEST_ASM_OBJECTS) $(BUILD_DIR)/m1/kernel/kernel-exception-negative.o
 
-$(BUILD_DIR)/kernel-page-fault-negative.elf: $(BOOT_ASM_OBJECTS) $(BOOT_C_OBJECTS) $(BOOT_TEST_C_OBJECTS) $(BUILD_DIR)/m1/kernel/kernel-page-fault-negative.o boot/linker/limine-kernel.ld
-	$(LLD) $(BOOT_LDFLAGS) -o $@ $(BOOT_ASM_OBJECTS) $(BOOT_C_OBJECTS) $(BOOT_TEST_C_OBJECTS) $(BUILD_DIR)/m1/kernel/kernel-page-fault-negative.o
+$(BUILD_DIR)/kernel-page-fault-negative.elf: $(BOOT_ASM_OBJECTS) $(BOOT_C_OBJECTS) $(BOOT_TEST_C_OBJECTS) $(BOOT_TEST_ASM_OBJECTS) $(BUILD_DIR)/m1/kernel/kernel-page-fault-negative.o boot/linker/limine-kernel.ld
+	$(LLD) $(BOOT_LDFLAGS) -o $@ $(BOOT_ASM_OBJECTS) $(BOOT_C_OBJECTS) $(BOOT_TEST_C_OBJECTS) $(BOOT_TEST_ASM_OBJECTS) $(BUILD_DIR)/m1/kernel/kernel-page-fault-negative.o
 
 .PHONY: all verify boot-kernel verify-boot
 boot-kernel: $(BUILD_DIR)/kernel-boot.elf

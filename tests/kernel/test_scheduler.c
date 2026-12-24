@@ -11,6 +11,13 @@
 #include "debug/serial.h"
 #include "test.h"
 static volatile uint32_t peer_started,a_done,b_done;
+/* Workers set their done flag before returning; poll until the thread
+ * has actually reached THREAD_TERMINATED so the assertions below are
+ * race-free on a preempting timer. */
+static void wait_terminated(thread_t *thread)
+{
+    while(thread!=0 && thread->state!=THREAD_TERMINATED)scheduler_yield();
+}
 static volatile uint32_t fpu_a_ok,fpu_b_ok;
 static volatile uint64_t progress;
 static mutex_t counter_mutex;
@@ -74,6 +81,8 @@ void kernel_scheduler_test_run(void)
        !thread_start(b))kernel_test_fail(0x42u);
     if(!scheduler_start())kernel_test_fail(0x43u);
     while(a_done==0 || b_done==0)scheduler_yield();
+    wait_terminated(a);
+    wait_terminated(b);
     if(progress==0 || fpu_a_ok==0 || fpu_b_ok==0 ||
        a->state!=THREAD_TERMINATED || b->state!=THREAD_TERMINATED)
         kernel_test_fail(0x44u);
@@ -97,6 +106,8 @@ void kernel_scheduler_test_run(void)
     if(c==0 || d==0 || !thread_start(c) || !thread_start(d))
         kernel_test_fail(0x4cu);
     while(__atomic_load_n(&mutex_done,__ATOMIC_ACQUIRE)<2u)scheduler_yield();
+    wait_terminated(c);
+    wait_terminated(d);
     if(protected_counter!=1000u || !thread_destroy(c) || !thread_destroy(d))
         kernel_test_fail(0x4du);
     serial_write("RADISHOS:M4:SYNC:PASS\n");
@@ -111,6 +122,7 @@ void kernel_scheduler_test_run(void)
        !thread_start(task_thread) || thread_start(task_thread))
         kernel_test_fail(0x4fu);
     while(task_worker_done==0)scheduler_yield();
+    wait_terminated(task_thread);
     if(task_thread->state!=THREAD_TERMINATED || !thread_destroy(task_thread) ||
        task_release(task) || !task_destroy(task))
         kernel_test_fail(0x50u);

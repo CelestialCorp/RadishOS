@@ -7,6 +7,8 @@ typedef struct {
     uint64_t vector,error_code,rip,cs,rflags,rsp,ss;
 } x86_interrupt_frame_t;
 void x86_interrupts_init(void);
-void x86_interrupt_dispatch(x86_interrupt_frame_t *frame);
+/* Returns the syscall result for vector0x80 (M5); other vectors
+ * return0. The interrupt stubs ignore the value. */
+int64_t x86_interrupt_dispatch(x86_interrupt_frame_t *frame);
 uintptr_t x86_interrupt_stub_address(unsigned int vector);
 #endif

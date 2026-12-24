@@ -4,6 +4,11 @@
 #include "thread.h"
 bool scheduler_init(void);
 bool scheduler_start(void);
+/* M5: switch CR3 to `space` (null = kernel boot root). All address
+ * space changes — schedule-time and explicit teardown — go through
+ * this gatekeeper. Fails closed with a panic when the switch is not
+ * possible (e.g. destroying the active space was not prevented). */
+void scheduler_switch_address_space(void *space);
 bool scheduler_is_initialized(void);
 bool scheduler_is_started(void);
 thread_t *scheduler_current(void);

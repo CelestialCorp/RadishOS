@@ -84,3 +84,32 @@ bool address_space_switch(const address_space_t *space)
     x86_tlb_flush_all();
     return true;
 }
+#define USER_HALF_LIMIT UINT64_C(0x0000800000000000)
+bool address_space_map_user_page(address_space_t *space, uint64_t virtual_address,
+                                 uint64_t physical_address, uint64_t flags)
+{
+    if (!address_space_root_valid(space) ||
+        virtual_address >= USER_HALF_LIMIT ||
+        (virtual_address & 0xfffull) != 0u ||
+        (flags & X86_PAGE_USER) == 0)
+        return false;
+    return x86_paging_map_in_root(space->root_virtual, virtual_address,
+                                  physical_address, flags);
+}
+bool address_space_unmap_user_page(address_space_t *space, uint64_t virtual_address,
+                                   uint64_t *physical_address)
+{
+    if (!address_space_root_valid(space) ||
+        virtual_address >= USER_HALF_LIMIT ||
+        (virtual_address & 0xfffull) != 0u)
+        return false;
+    return x86_paging_unmap_in_root(space->root_virtual, virtual_address,
+                                    physical_address);
+}
+bool address_space_translate(const address_space_t *space, uint64_t virtual_address,
+                             uint64_t *physical_address, uint64_t *flags)
+{
+    if (!address_space_root_valid(space)) return false;
+    return x86_paging_translate_in_root(space->root_virtual, virtual_address,
+                                        physical_address, flags);
+}

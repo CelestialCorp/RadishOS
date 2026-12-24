@@ -3,13 +3,15 @@
 #include "idt.h"
 #include "panic.h"
 #include "../interrupt/timer.h"
+#include "syscall.h"
 void x86_interrupts_init(void) { x86_idt_init(); }
-void x86_interrupt_dispatch(x86_interrupt_frame_t *frame)
+int64_t x86_interrupt_dispatch(x86_interrupt_frame_t *frame)
 {
     if (frame==0) kernel_panic("null interrupt frame");
-    if (frame->vector<32u) { x86_exception_dispatch(frame); return; }
-    if (frame->vector==64u) { x86_timer_interrupt_handler(); return; }
-    if (frame->vector==255u) return;
+    if (frame->vector<32u) { x86_exception_dispatch(frame); return 0; }
+    if (frame->vector==64u) { x86_timer_interrupt_handler(); return 0; }
+    if (frame->vector==X86_SYSCALL_VECTOR) return x86_syscall_dispatch(frame);
+    if (frame->vector==255u) return 0;
     kernel_panic("unexpected external interrupt");
 }
 uintptr_t x86_interrupt_stub_address(unsigned int vector)

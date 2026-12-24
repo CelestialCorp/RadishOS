@@ -7,6 +7,11 @@
 #include <kernel/limits.h>
 static bool initialized;
 #define PTE_SOFTWARE_OWNED (1ull << 9)
+/* M5 policy: X86_PAGE_USER mappings are only legal in the canonical
+ * user half (below 0x0000800000000000). Combined with the existing
+ * rule that only the boot root may hold kernel-half mappings, ring 3
+ * can never obtain a mapping into the kernel half. */
+#define USER_HALF_LIMIT UINT64_C(0x0000800000000000)
 static bool nx_available;
 static uint64_t boot_root_physical;
 static bool canonical(uint64_t value)
@@ -38,11 +43,16 @@ static void rollback_empty_owned_tables(volatile uint64_t **tables,
     }
 }
 static bool create_child(volatile uint64_t *parent, uint32_t index,
-                         volatile uint64_t **child, uint64_t *child_phys)
+                         volatile uint64_t **child, uint64_t *child_phys,
+                         bool user_accessible)
 {
     uint64_t entry = parent[index];
     if ((entry & X86_PAGE_PRESENT) != 0) {
         if ((entry & X86_PAGE_LARGE) != 0) return false;
+        /* M5: every level walked for a user mapping must carry the
+         * U/S bit, otherwise ring 3 would fault on a valid leaf. */
+        if (user_accessible && (entry & X86_PAGE_USER) == 0)
+            parent[index] = entry | X86_PAGE_USER;
         *child_phys = entry & X86_PAGE_ADDRESS_MASK;
         *child = table_from_phys(*child_phys);
         return *child != 0;
@@ -52,7 +62,9 @@ static bool create_child(volatile uint64_t *parent, uint32_t index,
     volatile uint64_t *table = table_from_phys(physical);
     if (table == 0) { (void)pmm_free_page(physical); return false; }
     for (uint32_t i = 0; i < 512u; ++i) table[i] = 0;
-    parent[index] = physical | X86_PAGE_PRESENT | X86_PAGE_WRITE | PTE_SOFTWARE_OWNED;
+    parent[index] = physical | X86_PAGE_PRESENT | X86_PAGE_WRITE |
+                    PTE_SOFTWARE_OWNED |
+                    (user_accessible ? X86_PAGE_USER : 0u);
     *child = table;
     *child_phys = physical;
     return true;
@@ -100,6 +112,13 @@ uint64_t *x86_paging_current_root(void)
     return (uint64_t *)table_from_phys(x86_paging_current_root_phys());
 }
 bool x86_paging_nx_supported(void) { return initialized && nx_available; }
+bool x86_paging_switch_to_kernel(void)
+{
+    if (!initialized || boot_root_physical == 0) return false;
+    __asm__ volatile ("mov %0,%%cr3" : : "r"(boot_root_physical) : "memory");
+    x86_tlb_flush_all();
+    return true;
+}
 bool x86_paging_map_in_root(uint64_t *root, uint64_t virtual_address,
                             uint64_t physical_address, uint64_t flags)
 {
@@ -111,7 +130,8 @@ bool x86_paging_map_in_root(uint64_t *root, uint64_t virtual_address,
         (physical_address & 0xfffull) != 0 ||
         (physical_address & ~X86_PAGE_ADDRESS_MASK) != 0 ||
         !pmm_is_allocated_page(physical_address) ||
-        (flags & ~allowed) != 0 || (flags & X86_PAGE_USER) != 0 ||
+        (flags & ~allowed) != 0 ||
+        ((flags & X86_PAGE_USER) != 0 && virtual_address >= USER_HALF_LIMIT) ||
         ((flags & X86_PAGE_NO_EXECUTE) != 0 && !nx_available))
         return false;
     uint64_t root_physical = 0;
@@ -130,9 +150,11 @@ bool x86_paging_map_in_root(uint64_t *root, uint64_t virtual_address,
         (uint32_t)((virtual_address >> 12) & 0x1ffu)
     };
     tables[0] = (volatile uint64_t *)root;
+    bool user_mapping = (flags & X86_PAGE_USER) != 0;
     for (uint32_t level = 0; level < 3u; ++level) {
         if (!create_child(tables[level], indices[level],
-                          &tables[level + 1u], &table_phys[level + 1u])) {
+                          &tables[level + 1u], &table_phys[level + 1u],
+                          user_mapping)) {
             rollback_empty_owned_tables(tables, table_phys, indices, (int)level);
             return false;
         }

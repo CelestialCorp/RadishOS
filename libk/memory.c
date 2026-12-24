@@ -24,3 +24,33 @@ int kmemcmp(const void *left, const void *right, size_t count)
     }
     return 0;
 }
+
+/* Standard primitive names: the compiler emits calls to these for
+ * struct copies and large initializers even with -fno-builtin. */
+void *memcpy(void *destination, const void *source, size_t count)
+{
+    return kmemcpy(destination, source, count);
+}
+
+void *memset(void *destination, int value, size_t count)
+{
+    return kmemset(destination, value, count);
+}
+
+int memcmp(const void *left, const void *right, size_t count)
+{
+    return kmemcmp(left, right, count);
+}
+
+void *memmove(void *destination, const void *source, size_t count)
+{
+    unsigned char *out = destination;
+    const unsigned char *in = source;
+    if (out == in || count == 0) return destination;
+    if (out < in) {
+        for (size_t i = 0; i < count; ++i) out[i] = in[i];
+    } else {
+        for (size_t i = count; i > 0; --i) out[i - 1u] = in[i - 1u];
+    }
+    return destination;
+}
