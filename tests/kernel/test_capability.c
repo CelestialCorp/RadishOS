@@ -31,6 +31,9 @@ extern void syscall_test_fail_ipc_copy_after(uint32_t successful_copies);
 
 static void test_object_type_rights(void)
 {
+    if (RADISH_RIGHT_MASK != 0x0fu)
+        kernel_test_fail(0xd2u);
+
     device_object_t *device =
         device_object_create(RADISH_DEVICE_VIRTIO_BLOCK, 0u, 512u, 1024u);
     if (device == 0) kernel_test_fail(0xd3u);
@@ -49,7 +52,63 @@ static void test_object_type_rights(void)
     cap_node_unref(query);
     cap_node_unref(root);
     (void)kernel_object_unref(&device->object);
+
+    kernel_object_t process_manager;
+    kernel_object_init(&process_manager, RADISH_OBJECT_PROCESS_MANAGER, 0);
+    cap_node_t *pm_alias = cap_node_create_root(
+        &process_manager, RADISH_RIGHT_SEND);
+    if (pm_alias == 0 || pm_alias->rights != RADISH_RIGHT_SPAWN)
+        kernel_test_fail(0xe6u);
+    cap_node_unref(pm_alias);
+    cap_node_t *pm_root = cap_node_create_root(
+        &process_manager, RADISH_RIGHT_SPAWN | RADISH_RIGHT_DELEGATE);
+    if (pm_root == 0) kernel_test_fail(0xe7u);
+    cap_node_t *pm_spawn = cap_node_derive(pm_root, RADISH_RIGHT_SPAWN);
+    if (pm_spawn == 0 || pm_spawn->rights != RADISH_RIGHT_SPAWN)
+        kernel_test_fail(0xe8u);
+    if (cap_node_derive(pm_spawn, RADISH_RIGHT_SPAWN | RADISH_RIGHT_DELEGATE) != 0)
+        kernel_test_fail(0xe9u);
+    if (cap_node_create_root(&process_manager,
+                             RADISH_RIGHT_RECV | RADISH_RIGHT_DELEGATE) != 0)
+        kernel_test_fail(0xeau);
+    if (cap_node_create_root(&process_manager,
+                             RADISH_RIGHT_QUERY | RADISH_RIGHT_DELEGATE) != 0)
+        kernel_test_fail(0xebu);
+    if (cap_node_create_root(&process_manager,
+                             RADISH_RIGHT_SPAWN | RADISH_RIGHT_RECV) != 0)
+        kernel_test_fail(0xecu);
+    if (cap_node_create_root(&process_manager, 0x10u) != 0)
+        kernel_test_fail(0xedu);
+    if (pm_spawn->parent != pm_root)
+        kernel_test_fail(0xeeu);
+    if (cap_node_revoke(pm_root) != 2u)
+        kernel_test_fail(0xefu);
+    if (!pm_root->revoked || !pm_spawn->revoked)
+        kernel_test_fail(0xf0u);
+    if (cap_node_rights_check(pm_spawn, RADISH_RIGHT_SPAWN))
+        kernel_test_fail(0xf1u);
+    cap_node_unref(pm_spawn);
+    cap_node_unref(pm_root);
+    (void)kernel_object_unref(&process_manager);
+
+    endpoint_t *endpoint = endpoint_create();
+    if (endpoint == 0) kernel_test_fail(0xf2u);
+    cap_node_t *endpoint_root = cap_node_create_root(
+        &endpoint->object,
+        RADISH_RIGHT_SEND | RADISH_RIGHT_RECV | RADISH_RIGHT_DELEGATE);
+    if (endpoint_root == 0)
+        kernel_test_fail(0xf3u);
+    cap_node_t *endpoint_send = cap_node_derive(endpoint_root, RADISH_RIGHT_SEND);
+    if (endpoint_send == 0)
+        kernel_test_fail(0xf4u);
+    if (cap_node_derive(endpoint_root, RADISH_RIGHT_QUERY) != 0)
+        kernel_test_fail(0xf5u);
+    cap_node_unref(endpoint_send);
+    cap_node_unref(endpoint_root);
+    (void)kernel_object_unref(&endpoint->object);
+
     serial_write("RADISHOS:M5:CAP_TYPES:PASS\n");
+    serial_write("RADISHOS:M6:PROCESS_MANAGER_CAP:PASS\n");
 }
 
 static void test_revocation_units(void)

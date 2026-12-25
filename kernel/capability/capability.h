@@ -9,7 +9,9 @@
  * one typed authority: it references a kernel object, carries an
  * explicit rights mask and, when derived, an explicit parent.
  * Revocation marks a node and its whole descendant subtree; revoked
- * nodes can never become valid again. */
+ * nodes can never become valid again. Rights are validated according
+ * to RADISH_OBJECT_*; SPAWN and SEND share bit 0x1 in the ABI and
+ * their meaning is selected by the capability object type. */
 
 typedef struct cap_node {
     kernel_object_t *object;

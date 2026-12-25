@@ -34,6 +34,7 @@ Questo indice distingue le decisioni approvate dai temi ancora aperti. Un report
 | 0018 | [0018-memory-management.md](0018-memory-management.md) | Accepted | Contratto iniziale M3 per PMM, paging, VMM e address space. |
 | 0019 | [0019-m6-services-architecture.md](0019-m6-services-architecture.md) | Accepted (perimetro M6) | Device manager, VFS, tmpfs, supervisor, shell; estensione capability e ABI. |
 | 0020 | [0020-ipc-sender-identity-and-reply.md](0020-ipc-sender-identity-and-reply.md) | Proposed | PID autenticato separato dalla capability SEND trasferita per la risposta; nessuna nuova syscall. |
+| 0021 | [0021-process-manager-capability.md](0021-process-manager-capability.md) | Proposed | Authority kernel-owned PROCESS_MANAGER con diritto SPAWN; nessuna concessione bootstrap o implementazione PROCESS_SPAWN in questo blocco. |
 
 ## Decisioni M5 approvate dal fondatore il 2026-12-23
 

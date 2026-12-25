@@ -16,11 +16,19 @@
 #define RADISH_OBJECT_NONE 0u
 #define RADISH_OBJECT_ENDPOINT 1u
 #define RADISH_OBJECT_DEVICE 2u
+#define RADISH_OBJECT_PROCESS_MANAGER 3u
 
 /* Rights bits. Usage per object type:
  *   ENDPOINT: SEND, RECV, DELEGATE
  *   DEVICE:   QUERY, DELEGATE
+ *   PROCESS_MANAGER: SPAWN, DELEGATE
  * Unknown bits (outside RADISH_RIGHT_MASK) are rejected.
+ *
+ * SPAWN and SEND share bit 0x1. The bit is interpreted according to
+ * the object type: on PROCESS_MANAGER it is SPAWN, on ENDPOINT it is
+ * SEND. This is not a second SEND right and does not change endpoint
+ * semantics. PROCESS_MANAGER capabilities can only be created by the
+ * kernel as trusted bootstrap or service-management objects.
  *
  * MMIO/IRQ/DMA device rights are not capability rights: they are
  * validated by the kernel through dedicated syscall paths when a
@@ -31,6 +39,7 @@
 #define RADISH_RIGHT_RECV 0x2u
 #define RADISH_RIGHT_QUERY 0x4u
 #define RADISH_RIGHT_DELEGATE 0x8u
+#define RADISH_RIGHT_SPAWN RADISH_RIGHT_SEND
 #define RADISH_RIGHT_MASK 0xful
 
 /* Device privilege bits (kernel-internal, not capability rights). */

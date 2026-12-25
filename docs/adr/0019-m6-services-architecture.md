@@ -36,6 +36,7 @@ Il modello M5 (capability tipizzate, handle locali, derivazione riduttiva, revoc
 
 - Nuovi diritti device (kernel-internal, non capability rights): `RADISH_DEV_RIGHT_MMIO` (0x10), `RADISH_DEV_RIGHT_IRQ` (0x20), `RADISH_DEV_RIGHT_DMA` (0x40) — validati dal kernel tramite percorsi syscall dedicati, mai derivabili via `cap_derive`. `RADISH_RIGHT_MASK` resta `0xful` (M5 invariato).
 - Oggetto `RADISH_OBJECT_DEVICE` conserva `QUERY` + `DELEGATE` (M5); i diritti device MMIO/IRQ/DMA sono kernel-internal (`RADISH_DEV_RIGHT_*`) e validati tramite syscall dedicati, non tramite `cap_derive`. `RADISH_RIGHT_MASK` resta `0xful`.
+- L'authority `RADISH_OBJECT_PROCESS_MANAGER` (`3`) prepara il modello per la futura creazione di processi con `SPAWN` (`0x1`) + `DELEGATE` (`0x8`). SPAWN è valido solo per PROCESS_MANAGER e condivide il valore numerico `0x1` con SEND, interpretato dal tipo dell'oggetto. Il tipo non è creabile da syscall user-space generiche e nessuna concessione bootstrap a init o Supervisor è effettuata da questo blocco. Formalizzazione in ADR 0021.
 - Ogni operazione MMIO/IRQ/DMA richiede il corrispondente diritto kernel-internal validato dal kernel.
 
 ### 4. MMIO

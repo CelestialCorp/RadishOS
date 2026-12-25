@@ -13,6 +13,9 @@ static bool rights_valid_for_type(uint32_t type, uint32_t rights)
     case RADISH_OBJECT_DEVICE:
         allowed = RADISH_RIGHT_QUERY | RADISH_RIGHT_DELEGATE;
         break;
+    case RADISH_OBJECT_PROCESS_MANAGER:
+        allowed = RADISH_RIGHT_SPAWN | RADISH_RIGHT_DELEGATE;
+        break;
     default:
         return false;
     }
