@@ -4,6 +4,11 @@
 - **Milestone:** M6 remediation
 - **Data:** 2026-12-25
 - **Autorità:** proposta architetturale da sottoporre ad approvazione indipendente prima dell'implementazione.
+- **Stato di implementazione (2026-12-25):** il kernel implementa già
+  l'identità del mittente e la ricezione transazionale (`aeb61c6`,
+  `2ae7318`) e i server VFS/DevMgr usano la reply capability di §2. Lo
+  stato resta **Proposed** finché non arriva l'approvazione formale:
+  l'implementazione presente non è una approvazione retroattiva.
 
 ## Contesto
 

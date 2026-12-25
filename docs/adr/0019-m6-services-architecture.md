@@ -82,6 +82,21 @@ Nuova syscall `RADISH_SYSCALL_DEVICE_ENUMERATE` (numero 15): restituisce al chia
 ## Conseguenze
 
 - Nuovi file: kernel ACPI, I/O APIC, servers/devmgr/*, servers/vfs/*, servers/filesystems/tmpfs/*, servers/supervisor/*, userland/shell/*, test d'integrazione, documentazione.
-- `RADISH_SYSCALL_COUNT` da 15 a 16; `RADISH_RIGHT_MASK` da 0xful a 0x7ful.
+- `RADISH_SYSCALL_COUNT` da 15 a 16. `RADISH_RIGHT_MASK` resta `0xful` (M5 invariato), come stabilito in §3: i diritti MMIO/IRQ/DMA sono kernel-internal (`RADISH_DEV_RIGHT_*`, 0x10/0x20/0x40) e non capability rights. Una versione precedente di questa riga indicava erroneamente `0x7ful`; il codice (`include/abi/capability.h`) e §3 sono la decisione approvata.
 - Nessun cambiamento a `main`; lavoro su `feature/m1-kernel-canary`.
 - Limite documentato: nessuna IOMMU, nessun isolamento DMA hardware, nessun hotplug, nessun MSI/MSI-X.
+
+## Addendum di stato (2026-12-25, remediation M6)
+
+Registrato senza modificare la decisione approvata:
+
+- Il numero di syscall 16 (`RADISH_SYSCALL_PROCESS_SPAWN`) è stato allocato
+  in `include/abi/syscall.h` (con `RADISH_SYSCALL_COUNT` 17) da un commit
+  successivo, ma il contratto della syscall non è definito: l'handler
+  restituisce `RADISH_ERR_UNSUPPORTED` e ADR 0020 la elenca tra le
+  questioni aperte. §11 resta valida per il numero 15.
+- Il bootstrap §9 (init avvia il Supervisor) non è l'implementazione
+  corrente: il kernel avvia init, devmgr e supervisor direttamente
+  dall'initrd (`kernel/kernel.c`, `initrd_boot_*`); VFS e shell non sono
+  avviati da alcun percorso. La riconciliazione richiede una decisione
+  (vedi `docs/roadmap/m6-remediation-report.md`, §F).

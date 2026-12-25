@@ -48,3 +48,8 @@ registri o alla memoria DMA.
 - Nessun MSI/MSI-X
 - Nessuna IOMMU / isolamento DMA hardware
 - Nessun accesso MMIO/IRQ/DMA diretto a processi user-space non autorizzati
+- Probe/binding con driver user-space non ancora implementati: il protocollo
+  attuale copre registrazione dei driver (nome + tipi supportati) e lista dei
+  dispositivi; un driver registrato non ha un endpoint utilizzabile a lungo
+  termine (la reply capability è one-shot, ADR 0020) finché non viene
+  definito un canale driver persistente. Vedi `userland/servers/devmgr/devmgr.h`.

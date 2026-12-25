@@ -67,6 +67,11 @@ Quando un servizio viene arrestato o fallisce:
 3. Le capability concesse al servizio vengono revocate
 4. I file descriptor associati vengono invalidati
 
+Attuazione attuale: nessun servizio viene spawnato dal Supervisor
+(contratto spawn mancante), quindi i passi 1–4 non hanno un processo su
+cui operare; `supervisor_stop_service` cambia solo lo stato registrato.
+Terminazione, revoca e cleanup reali richiedono il contratto di spawn.
+
 In caso di crash del driver, le risorse DMA ancora potenzialmente in
 uso non vengono rilasciate finché il dispositivo non è messo in stato
 di quiesce. Il dispositivo viene marcato offline.
@@ -80,6 +85,17 @@ Il Supervisor è avviato dal kernel tramite il percorso di boot M5:
 
 Non esistono due percorsi di avvio concorrenti; l'avvio M5 non viene
 rotto.
+
+**Stato di implementazione (2026-12-25) — deviazione nota.** Il percorso
+reale in `kernel/kernel.c` è: il kernel avvia init (che termina senza
+avviare nulla), poi avvia **direttamente dal kernel** devmgr e supervisor
+dall'initrd (`initrd_boot_devmgr_init`/`initrd_boot_supervisor_init`);
+VFS e shell non sono avviati da alcun percorso. Inoltre il Supervisor
+non può avviare processi (contratto `PROCESS_SPAWN` non definito): un
+tentativo di start lascia il servizio in `FAILED`, mai in `RUNNING`.
+La sequenza di questa sezione resta il modello di riferimento; la
+riconciliazione richiede una decisione architetturale (vedi
+`docs/roadmap/m6-remediation-report.md` §F).
 
 ## Distinzione tra tipi di errore
 

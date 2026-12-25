@@ -46,6 +46,26 @@ devono iniziare con `/`.
 
 #### Capability e permessi
 
+**Stato di implementazione (2026-12-25).** Il server VFS autentica il
+processo richiedente con `sender_pid` (kernel, ADR 0020) e associa ogni
+fd a quel PID: read/write/close con un PID diverso sono rifiutati come
+fd inesistente. I mount in sola lettura rifiutano open in scrittura e
+create; la scrittura su un fd aperto in sola lettura è rifiutata. Le
+reply sono un singolo messaggio header+payload inviato sulla reply
+capability trasferita dal client (`hdr->cap_handle`, verificata con
+`cap_query` per tipo/diritto SEND, poi chiusa). Read restituisce i byte
+del file nel payload della reply; write copia i byte nel file tmpfs
+(`tmpfs_grow_data` + memcpy, gap azzerato).
+
+**Non ancora implementato:** l'autorizzazione tramite capability
+directory (root capability concessa dal kernel) descritta sotto come
+modello obiettivo; nessun controllo di attraversamento directory per
+capability esiste oggi nel server. La cleanup dei fd di un processo
+terminato senza close non è implementata (nessun contratto di notifica
+di terminazione, ADR 0020): le voci restano allocate finché il server
+non viene riavviato — slot limitati, nessun riuso da parte di un PID
+diverso perché i PID non vengono mai riutilizzati.
+
 L'accesso iniziale al namespace è autorizzato tramite capability directory.
 Il root capability viene concesso dal kernel all'avvio. Un processo non
 può aprire arbitrariamente ogni percorso soltanto perché conosce il nome
@@ -72,17 +92,19 @@ creazione, lettura, scrittura, directory, lookup e mount.
 
 ## Integrazione con initrd
 
-L'initrd (uSTAR, read-only) rimane distinto dal VFS. Viene montato come
-root filesystem di sola lettura all'avvio. Il VFS può montare tmpfs su
-punti di mount separati (es. `/tmp`).
-
-L'initrd non viene trasformato implicitamente in un filesystem scrivibile.
+L'initrd (uSTAR, read-only) rimane distinto dal VFS. Nel server attuale
+`/` è montato read-only (tipo initrd) ma il contenuto dell'initrd **non**
+è esposto come nodi VFS: il namespace iniziale contiene solo la directory
+`/tmp` (tmpfs scrivibile). L'initrd non viene trasformato implicitamente
+in un filesystem scrivibile.
 
 ## Stati e cleanup
 
 I nodi VFS vengono rilasciati ricorsivamente (directory rilasciano prima
 i figli). I file descriptor vengono invalidati alla close. In caso di
-crash del client VFS, i file descriptor associati diventano invalidi.
+crash del client VFS i suoi fd **non** vengono automaticamente
+invalidati (manca un contratto di notifica di terminazione): restano
+allocati e inutilizzabili da altri PID fino al riavvio del server.
 
 ## Limitazioni
 

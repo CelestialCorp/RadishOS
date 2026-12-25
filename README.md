@@ -12,6 +12,7 @@ RadishOS è un progetto sperimentale di sistema operativo per x86-64.
 | M3 — Memoria | COMPLETATA nel perimetro documentato |
 | M4 — Processi e scheduler | COMPLETATA nel perimetro documentato |
 | M5 — User space, IPC, capability, initrd e VirtIO Block | Implementata; verifica finale dopo audit in corso |
+| M6 — Servizi (Device Manager, VFS/tmpfs, Supervisor, shell) | **NON COMPLETATA** — remediation in corso; stato e difetti in `docs/roadmap/m6-remediation-report.md` |
 
 Il branch di sviluppo autorizzato è `feature/m1-kernel-canary`. Il codice M5 è stato integrato e pubblicato; la chiusura formale resta subordinata alla verifica finale delle nuove correzioni, ai relativi test CI e alla registrazione delle evidenze. La PR #1 resta Draft e non mergiata; `main` non viene modificato direttamente.
 

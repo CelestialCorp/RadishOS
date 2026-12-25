@@ -1,6 +1,8 @@
 # M6 — Servizi e sistemi (device manager, VFS, tmpfs, supervisor, shell)
 
-**Stato:** in implementazione. Branch: `feature/m1-kernel-canary`.
+**Stato:** in remediation — M6 **NON COMPLETATA** allo stato attuale
+(2026-12-25): vedi `docs/roadmap/m6-remediation-report.md` per matrice,
+difetti F-00..F-16 e decisioni aperte. Branch: `feature/m1-kernel-canary`.
 
 ## Obiettivo
 
@@ -68,7 +70,8 @@ Per M6 non si dichiara isolamento DMA hardware (nessuna IOMMU configurata né ve
 ### ABI e syscall
 
 - Nuova syscall `RADISH_SYSCALL_DEVICE_ENUMERATE` (numero 15); `RADISH_SYSCALL_COUNT` da 15 a 16.
-- Estensione `RADISH_RIGHT_MASK` da 0xful a 0x7ful (nuovi diritti device MMIO/IRQ/DMA).
+- `RADISH_RIGHT_MASK` **resta `0xful`** (ADR 0019 §3, codice invariato): i diritti device MMIO/IRQ/DMA sono kernel-internal (`RADISH_DEV_RIGHT_*`), non capability rights derivabili.
+- Numero 16 `RADISH_SYSCALL_PROCESS_SPAWN` allocato in seguito, con contratto **non definito** e handler `ERR_UNSUPPORTED` (questione aperta ADR 0020); `RADISH_SYSCALL_COUNT` è 17.
 - Versione ABI resta 1; nessuna compatibilità POSIX generale.
 
 ## Test
