@@ -14,8 +14,13 @@ Il percorso di boot di RadishOS è unico e coerente:
    IPC, capability, syscall, VirtIO Block)
 3. Il kernel avvia il primo processo `init` da initrd (M5)
 4. Il kernel avvia il **devmgr** da initrd (M6)
-5. Il kernel avvia il **Supervisor** da initrd (M6)
-6. Il Supervisor registra e avvia i servizi noti
+5. Il kernel avvia il **VFS** da initrd (M6)
+6. Il kernel avvia il **Supervisor** da initrd (M6)
+7. Il Supervisor registra i servizi noti; l'avvio effettivo resta
+   impedito finché il contratto `PROCESS_SPAWN` non è approvato
+
+La shell è inclusa nell'initrd ma non viene avviata da un percorso
+funzionante: il contratto ABI per input interattivo e spawn non esiste.
 
 Non esistono due percorsi di avvio concorrenti. L'avvio M5 non viene
 rotto dall'introduzione del Supervisor M6.

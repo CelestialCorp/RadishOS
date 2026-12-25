@@ -37,6 +37,10 @@ bool initrd_boot_first_init(void);
  * returns immediately without waiting for exit. */
 bool initrd_boot_devmgr_init(void);
 
+/* Load and start the VFS service (boot/vfs) from the validated archive.
+ * VFS is a long-running server and is started without waiting for exit. */
+bool initrd_boot_vfs_init(void);
+
 /* Load and start the Supervisor (boot/supervisor) from the validated
  * archive. The Supervisor is a long-running server: the function starts
  * it and returns immediately without waiting for exit. */

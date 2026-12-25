@@ -27,6 +27,7 @@
 /* Maximum number of IOAPIC instances and MADT entries tracked. */
 #define ACPI_MAX_IOAPICS 8u
 #define ACPI_MAX_MADT_ENTRIES 64u
+#define ACPI_MAX_ISO_OVERRIDES 16u
 
 /* RSDP 2.0+ descriptor (XSDT-aware). */
 typedef struct acpi_rsdp {
@@ -101,6 +102,14 @@ typedef struct acpi_ioapic {
     bool present;
 } acpi_ioapic_t;
 
+typedef struct acpi_iso_override {
+    uint8_t bus;
+    uint8_t source;
+    uint32_t gsi;
+    uint16_t flags;
+    bool present;
+} acpi_iso_override_t;
+
 /* Discovered ACPI information. */
 typedef struct acpi_info {
     bool valid;
@@ -110,6 +119,8 @@ typedef struct acpi_info {
     uint32_t madt_entries;
     acpi_ioapic_t ioapics[ACPI_MAX_IOAPICS];
     uint32_t ioapic_count;
+    acpi_iso_override_t iso_overrides[ACPI_MAX_ISO_OVERRIDES];
+    uint32_t iso_override_count;
     uint32_t local_apic_address;
 } acpi_info_t;
 
@@ -134,5 +145,11 @@ uint32_t acpi_ioapic_mmio_address(uint32_t index);
 
 /* Numero di I/O APIC scoperte. */
 uint32_t acpi_ioapic_count(void);
+
+/* Resolve a MADT Interrupt Source Override for a legacy ISA source.
+ * Bus 0 is the legacy PCI/ISA interrupt domain used by QEMU. Returns
+ * false when no override is present. */
+bool acpi_iso_override_lookup(uint8_t bus, uint8_t source,
+                              acpi_iso_override_t *out_override);
 
 #endif /* RADISHOS_X86_64_FIRMWARE_ACPI_H */

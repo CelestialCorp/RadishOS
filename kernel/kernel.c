@@ -275,6 +275,11 @@ void kernel_main(void)
     else
         serial_write("RADISHOS:M6:DEVMGR:FAIL\n");
 
+    if (initrd_is_ready() && initrd_boot_vfs_init())
+        serial_write("RADISHOS:M6:VFS:PASS\n");
+    else
+        serial_write("RADISHOS:M6:VFS:FAIL\n");
+
     if (initrd_is_ready() && initrd_boot_supervisor_init())
         serial_write("RADISHOS:M6:SUPERVISOR:PASS\n");
     else
@@ -299,6 +304,12 @@ void kernel_main(void)
         serial_write("RADISHOS:M6:DEVMGR:PASS\n");
     else
         serial_write("RADISHOS:M6:DEVMGR:FAIL\n");
+
+    /* M6: boot the VFS before the services that depend on it. */
+    if (initrd_is_ready() && initrd_boot_vfs_init())
+        serial_write("RADISHOS:M6:VFS:PASS\n");
+    else
+        serial_write("RADISHOS:M6:VFS:FAIL\n");
 
     /* M6: boot the Supervisor from the initrd after devmgr. */
     if (initrd_is_ready() && initrd_boot_supervisor_init())

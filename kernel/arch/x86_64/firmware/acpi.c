@@ -203,8 +203,22 @@ static bool acpi_parse_madt_entry(const uint8_t *entry, uint32_t remaining,
     case ACPI_MADT_TYPE_INTERRUPT_SOURCE_OVERRIDE: {
         if (header->length < sizeof(acpi_madt_iso_t)) return false;
         const acpi_madt_iso_t *iso = (const acpi_madt_iso_t *)entry;
-        (void)iso;
-        log_info("ACPI: ISO bus=0x source=0x gsi=0x\n");
+        if (info->iso_override_count < ACPI_MAX_ISO_OVERRIDES) {
+            acpi_iso_override_t *slot =
+                &info->iso_overrides[info->iso_override_count++];
+            slot->bus = iso->bus;
+            slot->source = iso->source;
+            slot->gsi = iso->global_system_interrupt;
+            slot->flags = iso->flags;
+            slot->present = true;
+        }
+        log_info("ACPI: ISO bus=0x");
+        kprint_hex(iso->bus);
+        log_info(" source=0x");
+        kprint_hex(iso->source);
+        log_info(" gsi=0x");
+        kprint_hex(iso->global_system_interrupt);
+        serial_write("\n");
         break;
     }
     default:
@@ -220,6 +234,7 @@ static bool acpi_parse_madt(void *madt_address, acpi_info_t *info)
     if (!acpi_table_validate(madt_address, KERNEL_PAGE_SIZE)) return false;
 
     const acpi_madt_t *madt = (const acpi_madt_t *)madt_address;
+    if (madt->header.length < sizeof(acpi_madt_t)) return false;
     info->local_apic_address = madt->local_apic_address;
 
     const uint8_t *entries = (const uint8_t *)madt +
@@ -267,6 +282,10 @@ bool acpi_init(void)
     acpi_info.madt_found = false;
     acpi_info.madt_entries = 0;
     acpi_info.ioapic_count = 0;
+    acpi_info.iso_override_count = 0;
+    for (uint32_t i = 0; i < ACPI_MAX_ISO_OVERRIDES; ++i) {
+        acpi_info.iso_overrides[i].present = false;
+    }
     acpi_info.local_apic_address = 0;
     acpi_sdt_address = 0;
     acpi_sdt_length = 0u;
@@ -370,4 +389,18 @@ uint32_t acpi_ioapic_mmio_address(uint32_t index)
 uint32_t acpi_ioapic_count(void)
 {
     return acpi_info.ioapic_count;
+}
+
+bool acpi_iso_override_lookup(uint8_t bus, uint8_t source,
+                              acpi_iso_override_t *out_override)
+{
+    if (!acpi_info.valid || out_override == 0) return false;
+    for (uint32_t i = 0; i < acpi_info.iso_override_count; ++i) {
+        const acpi_iso_override_t *iso = &acpi_info.iso_overrides[i];
+        if (iso->present && iso->bus == bus && iso->source == source) {
+            __builtin_memcpy(out_override, iso, sizeof(*out_override));
+            return true;
+        }
+    }
+    return false;
 }

@@ -18,6 +18,7 @@ static bool ioapic_enabled;
 static volatile uint32_t *ioapic_mmio;
 static uint32_t ioapic_id;
 static uint32_t ioapic_max_redirection;
+static uint32_t ioapic_gsi_base;
 
 static ioapic_irq_t ioapic_irqs[IOAPIC_MAX_IRQS];
 static uint32_t ioapic_irq_count;
@@ -83,6 +84,7 @@ bool ioapic_init(void)
     ioapic_mmio = 0;
     ioapic_id = 0;
     ioapic_max_redirection = 0;
+    ioapic_gsi_base = 0u;
     ioapic_irq_count = 0;
 
     const acpi_info_t *acpi = acpi_info_get();
@@ -94,7 +96,7 @@ bool ioapic_init(void)
     /* Usa la prima I/O APIC trovata (M6 single-IOAPIC). */
     uint32_t mmio_address = acpi->ioapics[0].mmio_address;
     uint32_t gsi_base = acpi->ioapics[0].gsi_base;
-    (void)gsi_base;
+    ioapic_gsi_base = gsi_base;
 
     log_info("IOAPIC: MMIO fisico=0x");
     kprint_hex(mmio_address);
@@ -132,7 +134,7 @@ bool ioapic_init(void)
         ioapic_write_reg(IOAPIC_REDIRECT_BASE + 2 * i, low);
         ioapic_write_reg(IOAPIC_REDIRECT_BASE + 2 * i + 1, 0u);
 
-        ioapic_irqs[i].gsi = i;
+        ioapic_irqs[i].gsi = gsi_base + i;
         ioapic_irqs[i].vector = 0;
         ioapic_irqs[i].state = IOAPIC_IRQ_DISABLED;
         ioapic_irqs[i].enabled = false;
@@ -152,14 +154,24 @@ bool ioapic_present(void) { return ioapic_enabled; }
 
 /* ---- configurazione linee IRQ -------------------------------------- */
 
+static bool ioapic_gsi_to_index(uint32_t gsi, uint32_t *out_index)
+{
+    if (out_index == 0 || gsi < ioapic_gsi_base) return false;
+    uint32_t index = gsi - ioapic_gsi_base;
+    if (!ioapic_enabled || index >= IOAPIC_MAX_IRQS ||
+        index >= ioapic_irq_count)
+        return false;
+    *out_index = index;
+    return true;
+}
+
 bool ioapic_configure_irq(uint32_t irq, uint32_t vector, uint8_t apic_id,
                           bool masked)
 {
-    if (!ioapic_enabled || irq >= IOAPIC_MAX_IRQS ||
-        irq >= ioapic_irq_count || vector > 0xffu)
+    uint32_t index = 0u;
+    if (!ioapic_gsi_to_index(irq, &index) || vector > 0xffu)
         return false;
 
-    uint32_t index = irq;
     uint32_t low = 0u;
     low |= (uint32_t)(vector & IOAPIC_RTEL_VECTOR_MASK);
     low |= (uint32_t)(IOAPIC_DELIVERY_FIXED << IOAPIC_RTEL_DELIVERY_MODE_SHIFT);
@@ -184,9 +196,9 @@ bool ioapic_configure_irq(uint32_t irq, uint32_t vector, uint8_t apic_id,
 
 bool ioapic_mask_irq(uint32_t irq)
 {
-    if (!ioapic_enabled || irq >= IOAPIC_MAX_IRQS || irq >= ioapic_irq_count)
+    uint32_t index = 0u;
+    if (!ioapic_gsi_to_index(irq, &index))
         return false;
-    uint32_t index = irq;
     uint32_t low = ioapic_read_reg(IOAPIC_REDIRECT_BASE + 2 * index);
     low |= (1u << IOAPIC_RTEL_MASK_SHIFT);
     ioapic_write_reg(IOAPIC_REDIRECT_BASE + 2 * index, low);
@@ -197,9 +209,9 @@ bool ioapic_mask_irq(uint32_t irq)
 
 bool ioapic_unmask_irq(uint32_t irq)
 {
-    if (!ioapic_enabled || irq >= IOAPIC_MAX_IRQS || irq >= ioapic_irq_count)
+    uint32_t index = 0u;
+    if (!ioapic_gsi_to_index(irq, &index))
         return false;
-    uint32_t index = irq;
     uint32_t low = ioapic_read_reg(IOAPIC_REDIRECT_BASE + 2 * index);
     low &= ~(1u << IOAPIC_RTEL_MASK_SHIFT);
     ioapic_write_reg(IOAPIC_REDIRECT_BASE + 2 * index, low);
@@ -221,10 +233,10 @@ void ioapic_eoi(uint32_t irq)
 
 bool ioapic_irq_state(uint32_t irq, ioapic_irq_state_t *out_state)
 {
-    if (!ioapic_enabled || irq >= IOAPIC_MAX_IRQS || irq >= ioapic_irq_count ||
-        out_state == 0)
+    uint32_t index = 0u;
+    if (!ioapic_gsi_to_index(irq, &index) || out_state == 0)
         return false;
-    *out_state = ioapic_irqs[irq].state;
+    *out_state = ioapic_irqs[index].state;
     return true;
 }
 

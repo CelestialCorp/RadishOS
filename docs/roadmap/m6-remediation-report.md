@@ -269,3 +269,23 @@ ad ADR 0019, shell funzionante, integrazione VFS nel boot, probe/bind driver.
 Per il §13 del mandato, né la prima né la seconda classificazione sono
 utilizzabili finché i test obbligatori di quei requisiti non esistono o non
 sono eseguiti. Le decisioni F.1–F.6 sbloccano la chiusura.
+
+## I. Continuazione di implementatione e verifica (2026-12-25)
+
+Lo stato precedente è stato verificato su `bc1a185` ed è stato esteso nel
+presente worktree con le correzioni seguenti, senza cambiare il perimetro degli
+ADR approvati:
+
+- il server VFS viene caricato dall'initrd e avviato dal kernel in entrambi i
+  percorsi BIOS/QEMU test e boot normale;
+- il test initrd kernel ora verifica l'avvio del server VFS;
+- ACPI conserva e espone gli Interrupt Source Override MADT (source bus/GSI);
+- I/O APIC risolve le linee tramite GSI e `gsi_base` invece di usare la sola
+  posizione locale come GSI;
+- la shell resta esplicitamente non implementata perché non esiste un
+  console-read ABI approvato, e il Supervisor resta senza spawn reale perché
+  il contratto `PROCESS_SPAWN` non è approvato.
+
+Queste modifiche non rendono completo M6: spawn, shell interattiva, probe/bind
+persistente, canale driver e bootstrap completamente governato da init restano
+requisiti mancanti o bloccati da decisioni architetturali aperte.

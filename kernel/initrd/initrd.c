@@ -163,6 +163,46 @@ bool initrd_boot_devmgr_init(void)
     return true;
 }
 
+bool initrd_boot_vfs_init(void)
+{
+    uint64_t image_size = 0;
+    const uint8_t *image = initrd_lookup_file("boot/vfs", &image_size);
+    if (image == 0 || image_size == 0u) {
+        log_error("RADISHOS:M6:VFS:NO_IMAGE");
+        return false;
+    }
+    process_t *vfs = process_create_user();
+    if (vfs == 0) return false;
+    uint64_t entry = 0;
+    if (!process_load_elf(vfs, image, (size_t)image_size, &entry)) {
+        log_error("RADISHOS:M6:VFS:ELF_REJECT");
+        (void)process_destroy(vfs);
+        return false;
+    }
+    uint64_t stack = process_map_anonymous(
+        vfs, RADISH_USER_STACK_TOP - RADISH_USER_STACK_SIZE,
+        (uint32_t)(RADISH_USER_STACK_SIZE / KERNEL_PAGE_SIZE),
+        RADISH_MEM_READ | RADISH_MEM_WRITE);
+    if (stack != RADISH_USER_STACK_TOP - RADISH_USER_STACK_SIZE ||
+        !process_set_image(vfs, entry, RADISH_USER_STACK_TOP)) {
+        log_error("RADISHOS:M6:VFS:IMAGE_SETUP_FAIL");
+        (void)process_destroy(vfs);
+        return false;
+    }
+    if (!scheduler_is_started()) {
+        log_error("RADISHOS:M6:VFS:SCHEDULER_NOT_READY");
+        (void)process_destroy(vfs);
+        return false;
+    }
+    if (!process_start(vfs)) {
+        log_error("RADISHOS:M6:VFS:START_FAIL");
+        (void)process_destroy(vfs);
+        return false;
+    }
+    serial_write("RADISHOS:M6:VFS:STARTED\n");
+    return true;
+}
+
 /* Avviare il Supervisor dal modulo initrd (percorso bootstrap M6).
  * Come devmgr, il Supervisor è un server long-running: non si attende
  * l'uscita. */

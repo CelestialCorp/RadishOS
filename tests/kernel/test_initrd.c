@@ -228,6 +228,10 @@ static void test_module_and_init(void)
     if (!initrd_boot_first_init()) kernel_test_fail(0xe9u);
     log_info("M5 first init process passed");
     serial_write("RADISHOS:M5:INIT:PASS\n");
+
+    if (!initrd_boot_vfs_init()) kernel_test_fail(0xeau);
+    log_info("M6 VFS process bootstrap passed");
+    serial_write("RADISHOS:M6:VFS:PASS\n");
 }
 
 void kernel_initrd_test_run(void)
