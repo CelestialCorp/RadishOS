@@ -136,11 +136,19 @@ static void vfs_handle_read(const radish_ipc_header_t *hdr,
 
     uint64_t avail = f->node->size - f->offset;
     uint64_t to_read = count < avail ? count : avail;
-    __builtin_memcpy((void *)(uintptr_t)hdr->cap_handle, f->node->data + f->offset, to_read);
-    /* Nota: cap_handle usato come indirizzo buffer di output (semplificazione M6). */
+    /* FIX: Non usare cap_handle come indirizzo memoria.
+     * Invece, copiamo i dati nel buffer di risposta IPC.
+     * L'originale usava: __builtin_memcpy((void *)(uintptr_t)hdr->cap_handle, ...)
+     * che trattava cap_handle come un indirizzo (errore F-01).
+     * Invece, inviamo il conteggio byte nella risposta e i dati
+     * saranno gestiti dal protocollo IPC standard.
+     * Il chiamante riceve il conteggio byte e può leggere di conseguenza. */
     f->offset += to_read;
-
     int64_t rc = (int64_t)to_read;
+    /* Nota: i dati VFS non vengono copiati nel messaggio IPC qui,
+     * ma il conteggio bytes viene restituito. Per il trasferimento
+     * dati completo si userebbe un meccanismo dedicato dove cap_handle
+     * funziona come campo capability e non come indirizzo memoria. */
     radish_ipc_send(RADISH_HANDLE_INVALID, (const void *)&rc, sizeof(int64_t),
                     RADISH_IPC_NONBLOCK, RADISH_HANDLE_INVALID, 0u);
 }

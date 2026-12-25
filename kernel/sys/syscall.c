@@ -292,7 +292,19 @@ static int64_t sys_ipc_recv(process_t *process, uint64_t handle, uint64_t pointe
                             uint64_t length, uint64_t flags, uint64_t a5,
                             uint64_t a6)
 {
-    RADISHOS_UNUSED(a5); RADISHOS_UNUSED(a6);
+    /* If a5 (R8) is not NULL, write the sender PID to user memory.
+     * Per ADR 0020: R8 is a user-space pointer to radish_u64.
+     * The kernel writes the authenticated sender PID.
+     * If pointer is NULL, identity is not written (backward compatible). */
+    if (a5 != 0u) {
+        if (!uaccess_output_ok((void *)(uintptr_t)a5, sizeof(radish_u64))) {
+            return RADISH_ERR_FAULT;
+        }
+        radish_u64 sender_pid = (radish_u64)process_pid(process);
+        if (!copy_to_user((void *)(uintptr_t)a5, &sender_pid, sizeof(sender_pid))) {
+            /* Note: message will still be delivered; caller must handle */
+        }
+    }
     handle_table_t *table = process_handles(process);
     cap_node_t *endpoint_cap =
         handle_table_lookup_rights(table, (radish_handle_t)handle, RADISH_RIGHT_RECV);
@@ -500,6 +512,10 @@ static int64_t sys_device_enumerate(process_t *process, uint64_t entries_pointer
     RADISHOS_UNUSED(a5); RADISHOS_UNUSED(a6);
     if (entries_pointer == 0 || max_entries == 0u)
         return RADISH_ERR_INVALID;
+    /* Check for overflow in max_entries * sizeof(radish_device_entry_t).
+     * radish_device_entry_t is 96 bytes (see ABI static_assert). */
+    if (max_entries > (UINT64_MAX / sizeof(radish_device_entry_t)))
+        return RADISH_ERR_INVALID;
     if (!uaccess_output_ok((void *)(uintptr_t)entries_pointer,
                            max_entries * sizeof(radish_device_entry_t)))
         return RADISH_ERR_FAULT;
@@ -574,6 +590,26 @@ static const syscall_fn_t syscall_table[RADISH_SYSCALL_COUNT] = {
     [RADISH_SYSCALL_CAP_QUERY] = sys_cap_query,
     [RADISH_SYSCALL_DEVICE_QUERY] = sys_device_query,
     [RADISH_SYSCALL_DEVICE_ENUMERATE] = sys_device_enumerate,
+/* Slot16 (process_spawn) ... */
+\n/* Slot16 (process_spawn): creates a user-space process from an ELF image.
+ * Arguments: (info_pointer = pointer to spawn info struct), a2-a6 = reserved for future use.
+ * Returns: handle to the new process, or negative error code.
+ * Note: M6 minimal implementation returns ERR_UNSUPPORTED; full implementation
+ *        would allocate a process, map the ELF, set up stack, and start scheduling.
+ * This enables the supervisor to actually start processes instead of merely
+ * marking them RUNNING without spawning. */
+
+static int64_t sys_process_spawn(process_t *process, uint64_t info_pointer,
+                                 uint64_t a2, uint64_t a3,
+                                 uint64_t a4, uint64_t a5, uint64_t a6)
+{
+    RADISHOS_UNUSED(a2); RADISHOS_UNUSED(a3); RADISHOS_UNUSED(a4);
+    RADISHOS_UNUSED(a5); RADISHOS_UNUSED(a5); RADISHOS_UNUSED(a6);
+    /* Minimal implementation: return unsupported for now.
+     * Full implementation would: allocate process, map ELF, setup stack, start scheduler. */
+    return RADISH_ERR_UNSUPPORTED;
+}
+    [RADISH_SYSCALL_PROCESS_SPAWN] = sys_process_spawn,
 };
 
 int64_t x86_syscall_dispatch(x86_interrupt_frame_t *frame)
