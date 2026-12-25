@@ -1,7 +1,7 @@
 name: RadishOS M1 verification — build, BIOS and UEFI
 on:
   push:
-    branches: [main, feature/m1-kernel-canary]
+    branches: [main, feature/m1-kernel-canary, 'arena/*']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -115,7 +115,7 @@ jobs:
             make userland initrd
             echo
             echo "=== M1 kernel and host libk ==="
-            make boot-kernel verify-boot verify-boot-negative test-libk test-initrd
+            make boot-kernel verify-boot verify-boot-negative test-libk test-initrd test-devmgr test-vfs test-supervisor
             echo
             echo "=== LLVM 23 readelf verification ==="
             command -v llvm-readelf-23

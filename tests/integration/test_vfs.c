@@ -10,6 +10,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include <abi/errors.h>
+
 #include "vfs.h"
 #include "mount.h"
 #include "node.h"
@@ -90,6 +92,83 @@ int main(void)
     mnt = vfs_find_mount("/tmp/hello.txt", rel, sizeof(rel));
     CHECK(mnt != 0, "vfs_find_mount finds tmp mount");
     CHECK(mnt->root_node == dir, "mount root node is dir");
+
+    /* --- fd operations: data path, ownership, permissions --- */
+    {
+        CHECK(vfs_create(root, "data.bin", VFS_NODE_FILE) == RADISH_OK,
+              "vfs_create data file");
+        vfs_node_t *data_node = vfs_node_find_child(root, "data.bin");
+        CHECK(data_node != 0, "created file is findable");
+        CHECK(vfs_create(root, "data.bin", VFS_NODE_FILE) == RADISH_ERR_EXISTS,
+              "duplicate create rejected");
+
+        const char msg[] = "radish-data";
+        const uint64_t owner_a = 1111u;
+        const uint64_t owner_b = 2222u;
+
+        int64_t fd = vfs_open(data_node, VFS_OPEN_READ | VFS_OPEN_WRITE,
+                              owner_a);
+        CHECK(fd >= 1, "vfs_open read-write fd");
+
+        /* Write must really store the bytes (tmpfs), not just move
+         * offset/size counters. */
+        CHECK(vfs_write((uint32_t)fd, owner_a, msg, 11u) == 11,
+              "vfs_write stores bytes");
+        CHECK(data_node->size == 11u, "file size after write");
+
+        /* Another PID must not read, write or close this fd. */
+        char buf[32];
+        memset(buf, 0, sizeof(buf));
+        CHECK(vfs_read((uint32_t)fd, owner_b, buf, sizeof(buf)) ==
+                  RADISH_ERR_BAD_HANDLE,
+              "foreign pid read denied");
+        CHECK(vfs_write((uint32_t)fd, owner_b, msg, 1u) ==
+                  RADISH_ERR_BAD_HANDLE,
+              "foreign pid write denied");
+        CHECK(vfs_close((uint32_t)fd, owner_b) == RADISH_ERR_BAD_HANDLE,
+              "foreign pid close denied");
+
+        /* Offset is at EOF after the write: owner read returns 0. */
+        CHECK(vfs_read((uint32_t)fd, owner_a, buf, sizeof(buf)) == 0,
+              "read at EOF returns 0");
+
+        CHECK(vfs_close((uint32_t)fd, owner_a) == RADISH_OK, "owner close");
+        CHECK(vfs_read((uint32_t)fd, owner_a, buf, 1u) ==
+                  RADISH_ERR_BAD_HANDLE,
+              "closed fd rejected");
+
+        /* Reopen read-only by the same owner and read the data back. */
+        int64_t fd2 = vfs_open(data_node, VFS_OPEN_READ, owner_a);
+        CHECK(fd2 >= 1, "vfs_open read-only fd");
+        memset(buf, 0, sizeof(buf));
+        CHECK(vfs_read((uint32_t)fd2, owner_a, buf, sizeof(buf)) == 11,
+              "read back byte count");
+        CHECK(memcmp(buf, msg, 11u) == 0, "read back stored bytes");
+        CHECK(vfs_write((uint32_t)fd2, owner_a, msg, 1u) ==
+                  RADISH_ERR_DENIED,
+              "write on read-only fd denied");
+        CHECK(vfs_close((uint32_t)fd2, owner_a) == RADISH_OK,
+              "read-only fd close");
+
+        /* Argument validation. */
+        CHECK(vfs_open(data_node, 0u, owner_a) == RADISH_ERR_INVALID,
+              "open with no flags rejected");
+        CHECK(vfs_open(data_node, VFS_OPEN_READ, 0u) == RADISH_ERR_INVALID,
+              "open with pid 0 rejected");
+        CHECK(vfs_open(0, VFS_OPEN_READ, owner_a) == RADISH_ERR_INVALID,
+              "open of null node rejected");
+        CHECK(vfs_read(9999u, owner_a, buf, 1u) == RADISH_ERR_BAD_HANDLE,
+              "read of unknown fd rejected");
+    }
+
+    /* --- over-long path component must not truncate-match --- */
+    {
+        char long_comp[80];
+        memset(long_comp, 'a', sizeof(long_comp) - 1u);
+        long_comp[sizeof(long_comp) - 1u] = '\0';
+        CHECK(vfs_node_resolve(root, long_comp) == 0,
+              "over-long component does not resolve");
+    }
 
     /* --- cleanup --- */
     vfs_node_remove_child(root, dir);

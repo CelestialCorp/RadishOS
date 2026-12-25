@@ -85,7 +85,11 @@ int main(void)
 
     /* --- counting --- */
     CHECK(svc_count_in_state(SVC_STATE_RUNNING) == 2u, "count RUNNING = 2");
-    CHECK(svc_count_in_state(SVC_STATE_NEW) == 0u, "count NEW = 0");
+    /* The capacity fill above registered SUPERVISOR_MAX_SERVICES-2
+     * filler services that are still NEW (this assertion previously
+     * expected 0, which the setup itself makes impossible). */
+    CHECK(svc_count_in_state(SVC_STATE_NEW) == SUPERVISOR_MAX_SERVICES - 2u,
+          "count NEW = capacity fillers");
 
     /* --- restart policy --- */
     CHECK(!restart_should_retry(svc_a), "no restart policy: no retry");
@@ -105,6 +109,22 @@ int main(void)
     svc_b->max_restart_attempts = 3u;
     CHECK(restart_service(&g_services[1]) == false, "restart_service marks FAILED (no spawn in M6)");
     CHECK(g_services[1].state == SVC_STATE_FAILED, "state stays FAILED after restart attempt");
+
+    /* --- spawn honesty: nothing can be started yet, and the
+     * supervisor must not pretend otherwise (no fake RUNNING). --- */
+    g_service_count = 0u;
+    uint32_t id_x = supervisor_register_service("svc-x", "boot/svc-x",
+                                                SVC_RESTART_ON_FAILURE,
+                                                3u, 0u, 0u);
+    CHECK(id_x == 0u, "register svc-x for start attempt");
+    CHECK(!supervisor_start_service(id_x),
+          "start without spawn contract fails");
+    CHECK(g_services[0].state == SVC_STATE_FAILED,
+          "unstartable service is FAILED, not RUNNING");
+    CHECK(!g_services[0].started, "failed start leaves started false");
+    CHECK(g_services[0].pid == 0u, "failed start leaves pid unset");
+    CHECK(svc_count_in_state(SVC_STATE_RUNNING) == 0u,
+          "no service is (falsely) RUNNING");
 
     /* --- cleanup --- */
     g_service_count = 0u;

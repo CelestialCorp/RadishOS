@@ -38,13 +38,13 @@ test-initrd: $(BUILD_DIR)/test-initrd-fs
 $(BUILD_DIR)/test-devmgr: tests/integration/test_devmgr.c userland/servers/devmgr/device.c userland/servers/devmgr/driver.c | $(BUILD_DIR)
 	$(CLANG) -std=c17 -Wall -Wextra -Werror -Iuserland/servers/devmgr -Iuserland/libc -Iinclude tests/integration/test_devmgr.c userland/servers/devmgr/device.c userland/servers/devmgr/driver.c -o $@
 
-$(BUILD_DIR)/test-vfs: tests/integration/test_vfs.c userland/servers/vfs/vfs.c userland/servers/vfs/mount.c userland/servers/vfs/node.c userland/servers/filesystems/tmpfs/tmpfs.c | $(BUILD_DIR)
+$(BUILD_DIR)/test-vfs: tests/integration/test_vfs.c userland/servers/vfs/vfs.c userland/servers/vfs/mount.c userland/servers/vfs/node.c userland/servers/filesystems/tmpfs/tmpfs.c tests/host/userland_host_stubs.c | $(BUILD_DIR)
 	$(CLANG) -std=c17 -Wall -Wextra -Werror -Dmain=vfs_server_main -Iuserland/servers/vfs -Iuserland/servers -Iuserland/libc -Iinclude -c userland/servers/vfs/vfs.c -o $(BUILD_DIR)/test-vfs-vfs.o
-	$(CLANG) -std=c17 -Wall -Wextra -Werror -Iuserland/servers/vfs -Iuserland/servers -Iuserland/libc -Iinclude tests/integration/test_vfs.c userland/servers/vfs/mount.c userland/servers/vfs/node.c userland/servers/filesystems/tmpfs/tmpfs.c userland/libc/syscall.c userland/libc/stdio.c userland/libc/string.c userland/libc/memory.c userland/libc/stdlib.c $(BUILD_DIR)/test-vfs-vfs.o -e main -o $@
+	$(CLANG) -std=c17 -Wall -Wextra -Werror -Iuserland/servers/vfs -Iuserland/servers -Iuserland/libc -Iinclude tests/integration/test_vfs.c userland/servers/vfs/mount.c userland/servers/vfs/node.c userland/servers/filesystems/tmpfs/tmpfs.c tests/host/userland_host_stubs.c $(BUILD_DIR)/test-vfs-vfs.o -o $@
 
-$(BUILD_DIR)/test-supervisor: tests/integration/test_supervisor.c userland/servers/supervisor/supervisor.c userland/servers/supervisor/service.c userland/servers/supervisor/restart.c | $(BUILD_DIR)
+$(BUILD_DIR)/test-supervisor: tests/integration/test_supervisor.c userland/servers/supervisor/supervisor.c userland/servers/supervisor/service.c userland/servers/supervisor/restart.c tests/host/userland_host_stubs.c | $(BUILD_DIR)
 	$(CLANG) -std=c17 -Wall -Wextra -Werror -Dmain=supervisor_server_main -Iuserland/servers/supervisor -Iuserland/libc -Iinclude -c userland/servers/supervisor/supervisor.c -o $(BUILD_DIR)/test-supervisor-supervisor.o
-	$(CLANG) -std=c17 -Wall -Wextra -Werror -Iuserland/servers/supervisor -Iuserland/libc -Iinclude tests/integration/test_supervisor.c userland/servers/supervisor/service.c userland/servers/supervisor/restart.c userland/libc/syscall.c userland/libc/stdio.c userland/libc/string.c userland/libc/memory.c userland/libc/stdlib.c $(BUILD_DIR)/test-supervisor-supervisor.o -e main -o $@
+	$(CLANG) -std=c17 -Wall -Wextra -Werror -Iuserland/servers/supervisor -Iuserland/libc -Iinclude tests/integration/test_supervisor.c userland/servers/supervisor/service.c userland/servers/supervisor/restart.c tests/host/userland_host_stubs.c $(BUILD_DIR)/test-supervisor-supervisor.o -o $@
 
 test-devmgr: $(BUILD_DIR)/test-devmgr
 	$(BUILD_DIR)/test-devmgr

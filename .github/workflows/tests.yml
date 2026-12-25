@@ -1,7 +1,7 @@
 name: RadishOS M2–M4 CPU, scheduler and interrupt regression tests
 on:
   push:
-    branches: [main, feature/m1-kernel-canary]
+    branches: [main, feature/m1-kernel-canary, 'arena/*']
   pull_request:
     branches: [main]
   workflow_dispatch:
