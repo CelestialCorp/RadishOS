@@ -66,6 +66,7 @@ jobs:
           SOURCE_DATE_EPOCH: "0"
         run: |
           set -euo pipefail
+          trap 'rc=$?; if [ "$rc" -ne 0 ]; then msg="$(tail -c 2500 build/m2-test-evidence.txt 2>/dev/null | tr "\n" "|")"; echo "::error::M2STEP-FAIL rc=$rc tail: $msg"; fi' EXIT
           make clean
           mkdir -p build
           make qemu-test 2>&1 | tee build/m2-test-evidence.txt

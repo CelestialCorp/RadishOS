@@ -73,6 +73,7 @@ jobs:
           SOURCE_DATE_EPOCH: "0"
         run: |
           set -euo pipefail
+          trap 'rc=$?; if [ "$rc" -ne 0 ]; then msg="$(tail -c 2500 build/ci-evidence.txt 2>/dev/null | tr "\n" "|")"; echo "::error::BUILDSTEP-FAIL rc=$rc tail: $msg"; fi' EXIT
           mkdir -p build
           make clean
           mkdir -p build
