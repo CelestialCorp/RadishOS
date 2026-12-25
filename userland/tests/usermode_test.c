@@ -86,15 +86,13 @@ int main(void)
     if (result != RADISH_IPC_HEADER_SIZE) failures |= FAIL_BIT(13);
 
     radish_ipc_header_t inbound;
-    result = radish_ipc_recv(endpoint_handle, &inbound, sizeof(inbound),
-                             RADISH_IPC_NONBLOCK);
+    result = radish_ipc_recv(endpoint_handle, &inbound, sizeof(inbound), RADISH_IPC_NONBLOCK, 0);
     if (result != RADISH_IPC_HEADER_SIZE || inbound.version != RADISH_IPC_VERSION ||
         inbound.type != 7u || inbound.request_id != 0xabcdef01u ||
         inbound.cap_handle != RADISH_HANDLE_INVALID)
         failures |= FAIL_BIT(14);
 
-    result = radish_ipc_recv(endpoint_handle, &inbound, sizeof(inbound),
-                             RADISH_IPC_NONBLOCK);
+    result = radish_ipc_recv(endpoint_handle, &inbound, sizeof(inbound), RADISH_IPC_NONBLOCK, 0);
     if (result != RADISH_ERR_AGAIN) failures |= FAIL_BIT(15);
 
     /* Length/header mismatch and unknown flags are rejected. */
@@ -132,8 +130,7 @@ int main(void)
     if (result != RADISH_ERR_INVALID) failures |= FAIL_BIT(21);
 
     /* SEND-only capability cannot receive. */
-    result = radish_ipc_recv(send_only, &inbound, sizeof(inbound),
-                             RADISH_IPC_NONBLOCK);
+    result = radish_ipc_recv(send_only, &inbound, sizeof(inbound), RADISH_IPC_NONBLOCK, 0);
     if (result != RADISH_ERR_DENIED) failures |= FAIL_BIT(22);
 
     /* ...but it can send (the earlier message was consumed). */

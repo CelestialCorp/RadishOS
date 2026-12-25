@@ -14,7 +14,7 @@
 static long poll_recv(radish_handle_t channel, void *buffer, unsigned long size)
 {
     for (int attempt = 0; attempt < POLL_MAX; ++attempt) {
-        long result = radish_ipc_recv(channel, buffer, size, RADISH_IPC_NONBLOCK);
+        long result = radish_ipc_recv(channel, buffer, size, RADISH_IPC_NONBLOCK, 0);
         if (result != RADISH_ERR_AGAIN) return result;
         (void)radish_yield();
     }

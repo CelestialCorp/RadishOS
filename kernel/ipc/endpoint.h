@@ -18,6 +18,7 @@
 typedef struct endpoint_message {
     radish_ipc_header_t header;
     cap_node_t *capability; /* transferred capability, null = none */
+    radish_u64 sender_pid; /* PID del processo mittente (kernel-internal) */
     uint8_t payload[RADISH_IPC_PAYLOAD_MAX];
 } endpoint_message_t;
 

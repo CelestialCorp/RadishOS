@@ -168,7 +168,7 @@ void supervisor_main(void)
     for (;;) {
         uint8_t buf[RADISH_IPC_HEADER_SIZE + RADISH_IPC_PAYLOAD_MAX];
         radish_ipc_header_t *hdr = (radish_ipc_header_t *)buf;
-        long total = radish_ipc_recv(ep, buf, sizeof(buf), 0u);
+        long total = radish_ipc_recv(ep, buf, sizeof(buf), 0u, 0);
         if (total < 0) {
             /* Controllare i servizi in stato FAILED per il restart. */
             for (uint32_t i = 0; i < g_service_count; ++i) {

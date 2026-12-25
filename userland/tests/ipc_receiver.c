@@ -15,7 +15,7 @@ int main(void)
     (void)radish_log(RADISH_LOG_INFO, "ipc_receiver: enter", 19);
 
     uint8_t buffer[RADISH_IPC_HEADER_SIZE + RADISH_IPC_PAYLOAD_MAX];
-    long result = radish_ipc_recv(requests, buffer, sizeof(buffer), 0);
+    long result = radish_ipc_recv(requests, buffer, sizeof(buffer), 0, 0);
     if (result != (long)(RADISH_IPC_HEADER_SIZE + 4u)) {
         failures |= FAIL_BIT(0);
         (void)radish_log(RADISH_LOG_ERROR, "ipc_receiver: recv failed", 25);

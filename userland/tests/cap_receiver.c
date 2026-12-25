@@ -35,7 +35,7 @@ int main(void)
     uint8_t buffer[RADISH_IPC_HEADER_SIZE + RADISH_IPC_PAYLOAD_MAX];
     long result = RADISH_ERR_AGAIN;
     for (int attempt = 0; attempt < POLL_MAX; ++attempt) {
-        result = radish_ipc_recv(requests, buffer, sizeof(buffer),
+        result = radish_ipc_recv(requests, buffer, sizeof(buffer), 0,
                                  RADISH_IPC_NONBLOCK);
         if (result != RADISH_ERR_AGAIN) break;
         (void)radish_yield();
@@ -59,7 +59,7 @@ int main(void)
             failures |= FAIL_BIT(3);
         /* Receiving with it must be denied (missing RECV right). */
         uint8_t probe[RADISH_IPC_HEADER_SIZE + RADISH_IPC_PAYLOAD_MAX];
-        result = radish_ipc_recv(transferred, probe, sizeof(probe),
+        result = radish_ipc_recv(transferred, probe, sizeof(probe), 0,
                                  RADISH_IPC_NONBLOCK);
         if (result != RADISH_ERR_DENIED) failures |= FAIL_BIT(4);
         /* Sending with it must work. */

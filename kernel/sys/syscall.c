@@ -251,6 +251,7 @@ static int64_t sys_ipc_send(process_t *process, uint64_t handle, uint64_t pointe
                         message.header.length))
         return RADISH_ERR_FAULT;
     message.capability = 0;
+    message.sender_pid = process_pid(process);
     irq_flags_t irq = irq_save();
     for (;;) {
         if (!cap_node_rights_check(endpoint_cap, RADISH_RIGHT_SEND)) {
@@ -375,6 +376,16 @@ static int64_t sys_ipc_recv(process_t *process, uint64_t handle, uint64_t pointe
             return RADISH_ERR_NOMEM;
         }
         delivered.capability = 0;
+    /* Retrieve sender PID from dequeued message (ADR 0020) */
+    if (a5 != 0u) {
+        if (!uaccess_output_ok((void *)(uintptr_t)a5, sizeof(radish_u64))) {
+            irq_restore(irq);
+            return RADISH_ERR_FAULT;
+        }
+        radish_u64 snd_pid = delivered.sender_pid;
+        if (!copy_to_user((void *)(uintptr_t)a5, &snd_pid, sizeof(snd_pid))) {
+            /* Note: message will still be delivered; caller must handle */
+        }
     }
     uint8_t *out = (uint8_t *)(uintptr_t)pointer;
     const uint8_t *source = (const uint8_t *)&delivered.header;

@@ -70,10 +70,10 @@ long radish_ipc_send(radish_handle_t handle, const void *message,
 }
 
 long radish_ipc_recv(radish_handle_t handle, void *buffer, unsigned long length,
-                     unsigned long flags)
+                     unsigned long flags, unsigned long sender_pid_ptr)
 {
     return radish_syscall(RADISH_SYSCALL_IPC_RECV, (long)handle,
-                          (long)(uintptr_t)buffer, (long)length, (long)flags, 0,
+                          (long)(uintptr_t)buffer, (long)length, (long)flags, (long)sender_pid_ptr,
                           0);
 }
 

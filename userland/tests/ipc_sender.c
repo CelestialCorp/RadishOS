@@ -41,7 +41,7 @@ int main(void)
 
     /* Blocking receive on the reply channel. */
     uint8_t buffer[RADISH_IPC_HEADER_SIZE + RADISH_IPC_PAYLOAD_MAX];
-    result = radish_ipc_recv(replies, buffer, sizeof(buffer), 0);
+    result = radish_ipc_recv(replies, buffer, sizeof(buffer), 0, 0);
     if (result != (long)(RADISH_IPC_HEADER_SIZE + 4u)) {
         failures |= FAIL_BIT(1);
         /* Encode the raw result as a decimal digit for diagnosis. */

@@ -37,7 +37,7 @@ long radish_ipc_send(radish_handle_t handle, const void *message,
                      unsigned long length, unsigned long flags,
                      radish_handle_t cap_handle, unsigned long cap_rights);
 long radish_ipc_recv(radish_handle_t handle, void *buffer, unsigned long length,
-                     unsigned long flags);
+                     unsigned long flags, unsigned long sender_pid_ptr);
 long radish_handle_close(radish_handle_t handle);
 long radish_cap_derive(radish_handle_t handle, unsigned long rights,
                        radish_handle_t *out_handle);
