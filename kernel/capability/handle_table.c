@@ -233,4 +233,3 @@ bool handle_table_revoke(handle_table_t *table, radish_handle_t handle)
     irq_restore(irq);
     return true;
 }
-
