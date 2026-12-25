@@ -289,3 +289,15 @@ ADR approvati:
 Queste modifiche non rendono completo M6: spawn, shell interattiva, probe/bind
 persistente, canale driver e bootstrap completamente governato da init restano
 requisiti mancanti o bloccati da decisioni architetturali aperte.
+
+## J. Stato Git e CI post-push (2026-12-25)
+
+- Commit locale/remoto verificato: `cff1b80`
+  è stato aggiornato come riferimento pubblicato sul branch
+  `feature/m1-kernel-canary`; il worktree è pulito.
+- GitHub Actions sul commit finale ha avviato due run:
+  - `51850384356`: `RadishOS M1 verification — build, BIOS and UEFI`;
+  - `51850384503`: `RadishOS M2–M4 CPU, scheduler and interrupt regression tests`.
+- Entrambe risultano `status=completed`, `conclusion=action_required`;
+  nessuna log evidence di esecuzione tecnica è disponibile, quindi lo stato
+  finale CI è NON PASS/IN ATTESA DI AUTORIZZAZIONE e non è certificato verde.
