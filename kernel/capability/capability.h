@@ -26,6 +26,8 @@ typedef struct cap_node {
  * validated, object-type-specific rights mask. The object receives
  * one additional reference owned by the new capability node. */
 cap_node_t *cap_node_create_root(kernel_object_t *object, uint32_t rights);
+/* Acquire another reference to a live capability node. */
+bool cap_node_ref(cap_node_t *node);
 /* Create a derived capability: rights must be a non-empty, strict
  * subset of source rights and valid for the source object type.
  * Returns null on invalid mask, revoked source or allocation failure. */

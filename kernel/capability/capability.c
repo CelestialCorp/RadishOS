@@ -82,6 +82,18 @@ cap_node_t *cap_node_derive(cap_node_t *source, uint32_t rights)
     return node;
 }
 
+bool cap_node_ref(cap_node_t *node)
+{
+    irq_flags_t irq = irq_save();
+    if (node == 0 || node->revoked || node->refs == 0u || node->refs == UINT32_MAX) {
+        irq_restore(irq);
+        return false;
+    }
+    ++node->refs;
+    irq_restore(irq);
+    return true;
+}
+
 static uint32_t revoke_subtree(cap_node_t *node)
 {
     uint32_t count = 0;

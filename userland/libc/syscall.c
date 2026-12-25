@@ -1,5 +1,7 @@
 #include "radish.h"
 
+#undef radish_ipc_recv
+
 long radish_syscall(long number, long a1, long a2, long a3, long a4, long a5,
                     long a6)
 {
@@ -70,11 +72,29 @@ long radish_ipc_send(radish_handle_t handle, const void *message,
 }
 
 long radish_ipc_recv(radish_handle_t handle, void *buffer, unsigned long length,
-                     unsigned long flags, unsigned long sender_pid_ptr)
+                     unsigned long flags)
 {
     return radish_syscall(RADISH_SYSCALL_IPC_RECV, (long)handle,
-                          (long)(uintptr_t)buffer, (long)length, (long)flags, (long)sender_pid_ptr,
+                          (long)(uintptr_t)buffer, (long)length, (long)flags, 0,
                           0);
+}
+
+long radish_ipc_recv_from(radish_handle_t handle, void *buffer,
+                          unsigned long length, unsigned long flags,
+                          radish_u64 *sender_pid_out)
+{
+    return radish_syscall(RADISH_SYSCALL_IPC_RECV, (long)handle,
+                          (long)(uintptr_t)buffer, (long)length, (long)flags,
+                          (long)(uintptr_t)sender_pid_out, 0);
+}
+
+long radish_ipc_recv_with_pid_compat(radish_handle_t handle, void *buffer,
+                                     unsigned long length, unsigned long flags,
+                                     unsigned long sender_pid_ptr)
+{
+    return radish_syscall(RADISH_SYSCALL_IPC_RECV, (long)handle,
+                          (long)(uintptr_t)buffer, (long)length, (long)flags,
+                          (long)sender_pid_ptr, 0);
 }
 
 long radish_handle_close(radish_handle_t handle)

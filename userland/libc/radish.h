@@ -37,7 +37,18 @@ long radish_ipc_send(radish_handle_t handle, const void *message,
                      unsigned long length, unsigned long flags,
                      radish_handle_t cap_handle, unsigned long cap_rights);
 long radish_ipc_recv(radish_handle_t handle, void *buffer, unsigned long length,
-                     unsigned long flags, unsigned long sender_pid_ptr);
+                     unsigned long flags);
+long radish_ipc_recv_from(radish_handle_t handle, void *buffer,
+                          unsigned long length, unsigned long flags,
+                          radish_u64 *sender_pid_out);
+long radish_ipc_recv_with_pid_compat(radish_handle_t handle, void *buffer,
+                                     unsigned long length, unsigned long flags,
+                                     unsigned long sender_pid_ptr);
+/* Preserve older five-argument calls while the four-argument API stays default. */
+#define RADISH_IPC_RECV_SELECT(_1, _2, _3, _4, _5, NAME, ...) NAME
+#define radish_ipc_recv(...)                                                    \
+    RADISH_IPC_RECV_SELECT(__VA_ARGS__, radish_ipc_recv_with_pid_compat,       \
+                           radish_ipc_recv, 0)(__VA_ARGS__)
 long radish_handle_close(radish_handle_t handle);
 long radish_cap_derive(radish_handle_t handle, unsigned long rights,
                        radish_handle_t *out_handle);

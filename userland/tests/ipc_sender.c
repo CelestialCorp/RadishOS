@@ -18,18 +18,18 @@ int main(void)
     radish_ipc_header_t ping;
     ping.version = RADISH_IPC_VERSION;
     ping.type = 1u;
-    ping.length = 4u;
+    ping.length = sizeof(radish_u64);
     ping.request_id = 0x50494e47ull; /* "PING" */
     ping.cap_handle = RADISH_HANDLE_INVALID;
     ping.flags = 0;
     /* Header and payload must be contiguous in the send buffer. */
-    uint8_t ping_message[RADISH_IPC_HEADER_SIZE + 4u];
+    uint8_t ping_message[RADISH_IPC_HEADER_SIZE + sizeof(radish_u64)];
+    radish_u64 sender_pid = (radish_u64)radish_process_id();
     for (uint32_t i = 0; i < RADISH_IPC_HEADER_SIZE; ++i)
         ping_message[i] = ((const uint8_t *)(const void *)&ping)[i];
-    ping_message[RADISH_IPC_HEADER_SIZE + 0u] = 'p';
-    ping_message[RADISH_IPC_HEADER_SIZE + 1u] = 'i';
-    ping_message[RADISH_IPC_HEADER_SIZE + 2u] = 'n';
-    ping_message[RADISH_IPC_HEADER_SIZE + 3u] = 'g';
+    for (uint32_t i = 0; i < sizeof(sender_pid); ++i)
+        ping_message[RADISH_IPC_HEADER_SIZE + i] =
+            ((const uint8_t *)(const void *)&sender_pid)[i];
     long result = radish_ipc_send(requests, ping_message, sizeof(ping_message), 0,
                                   RADISH_HANDLE_INVALID, 0);
     if (result != (long)(RADISH_IPC_HEADER_SIZE + 4u)) {
@@ -41,7 +41,7 @@ int main(void)
 
     /* Blocking receive on the reply channel. */
     uint8_t buffer[RADISH_IPC_HEADER_SIZE + RADISH_IPC_PAYLOAD_MAX];
-    result = radish_ipc_recv(replies, buffer, sizeof(buffer), 0, 0);
+    result = radish_ipc_recv(replies, buffer, sizeof(buffer), 0);
     if (result != (long)(RADISH_IPC_HEADER_SIZE + 4u)) {
         failures |= FAIL_BIT(1);
         /* Encode the raw result as a decimal digit for diagnosis. */

@@ -28,6 +28,7 @@ typedef struct endpoint {
     uint32_t head;
     uint32_t count;
     bool closed;
+    bool receive_reserved;
     wait_queue_t senders;
     wait_queue_t receivers;
 } endpoint_t;
@@ -38,12 +39,16 @@ endpoint_t *endpoint_create(void);
 void endpoint_close(endpoint_t *endpoint);
 /* Validate a send buffer header (size consistency, version, flags). */
 bool endpoint_header_valid(const radish_ipc_header_t *header, size_t total);
-/* Pure queue primitives (caller masks interrupts): enqueue copies the
- * message including an optional capability reference (taken over on
- * success); dequeue transfers the queued capability reference to the
- * caller. Both fail closed on a closed endpoint. */
+/* Queue primitives serialize their updates with masked interrupts.
+ * Enqueue takes a queued capability reference on success; dequeue
+ * transfers it to the caller. */
 bool endpoint_enqueue(endpoint_t *endpoint, const endpoint_message_t *message);
 bool endpoint_dequeue(endpoint_t *endpoint, endpoint_message_t *out);
+/* Reserve the FIFO head while a receiver copies it to user memory. */
+bool endpoint_receive_reserve(endpoint_t *endpoint, endpoint_message_t *out);
+/* Commit or roll back a previously reserved receive. */
+bool endpoint_receive_commit(endpoint_t *endpoint, endpoint_message_t *out);
+void endpoint_receive_abort(endpoint_t *endpoint);
 uint32_t endpoint_count(const endpoint_t *endpoint);
 bool endpoint_is_closed(const endpoint_t *endpoint);
 

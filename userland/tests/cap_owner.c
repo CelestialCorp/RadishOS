@@ -70,7 +70,7 @@ int main(void)
     transfer.version = RADISH_IPC_VERSION;
     transfer.type = 9u;
     transfer.length = 0u;
-    transfer.request_id = 0x43415058ull; /* "CAPX" */
+    transfer.request_id = (radish_u64)radish_process_id();
     transfer.cap_handle = RADISH_HANDLE_INVALID;
     transfer.flags = 0;
     /* IPC transfer must also strictly reduce the source rights. */
@@ -87,7 +87,8 @@ int main(void)
     if (result != (long)(RADISH_IPC_HEADER_SIZE + 1u)) failures |= FAIL_BIT(3);
     else {
         radish_ipc_header_t *ack = (radish_ipc_header_t *)(void *)buffer;
-        if (ack->type != 10u || ack->request_id != 0x43415058ull ||
+        if (ack->type != 10u ||
+            ack->request_id != (radish_u64)radish_process_id() ||
             buffer[RADISH_IPC_HEADER_SIZE] != 'K')
             failures |= FAIL_BIT(4);
     }

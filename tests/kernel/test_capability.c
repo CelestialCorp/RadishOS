@@ -22,6 +22,8 @@
 #include "test_capability.h"
 #include "usermode_images.h"
 
+extern void syscall_test_fail_ipc_copy_after(uint32_t successful_copies);
+
 /* M5d acceptance: derived capabilities carry reduced rights only,
  * revocation invalidates the whole descendant subtree (including a
  * subtree that crossed a process boundary over IPC), and a closing
@@ -195,6 +197,7 @@ static void test_cross_process_revocation(void)
                                       RADISH_RIGHT_DELEGATE))
         kernel_test_fail(0xd2u);
 
+    syscall_test_fail_ipc_copy_after(1u);
     if (!process_start(owner)) kernel_test_fail(0xc9u);
     if (!process_start(receiver)) kernel_test_fail(0xcau);
 
@@ -220,6 +223,8 @@ static void test_cross_process_revocation(void)
     log_info("M5 cross-process capability transfer/revocation passed");
     serial_write("RADISHOS:M5:CAP_XPROC:PASS\n");
     serial_write("RADISHOS:M5:REVOKE_XPROC:PASS\n");
+    serial_write("RADISHOS:M6:IPC_CAP_PID:PASS\n");
+    serial_write("RADISHOS:M6:IPC_HANDLE_ROLLBACK:PASS\n");
 }
 
 void kernel_capability_test_run(void)

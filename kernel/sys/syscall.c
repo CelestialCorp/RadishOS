@@ -31,6 +31,33 @@
 
 #define RADISH_LOG_MESSAGE_MAX 199u
 
+#if defined(RADISHOS_QEMU_TEST)
+static uint32_t ipc_copy_fail_after = UINT32_MAX;
+
+void syscall_test_fail_ipc_copy_after(uint32_t successful_copies)
+{
+    ipc_copy_fail_after = successful_copies;
+}
+
+static bool ipc_copy_to_user(void *destination, const void *source, size_t length)
+{
+    if (ipc_copy_fail_after != UINT32_MAX) {
+        if (ipc_copy_fail_after == 0u) {
+            ipc_copy_fail_after = UINT32_MAX;
+            return false;
+        }
+    }
+    bool copied = copy_to_user(destination, source, length);
+    if (copied && ipc_copy_fail_after != UINT32_MAX) --ipc_copy_fail_after;
+    return copied;
+}
+#else
+static bool ipc_copy_to_user(void *destination, const void *source, size_t length)
+{
+    return copy_to_user(destination, source, length);
+}
+#endif
+
 typedef int64_t (*syscall_fn_t)(process_t *process, uint64_t a1, uint64_t a2,
                                 uint64_t a3, uint64_t a4, uint64_t a5, uint64_t a6);
 
@@ -293,19 +320,7 @@ static int64_t sys_ipc_recv(process_t *process, uint64_t handle, uint64_t pointe
                             uint64_t length, uint64_t flags, uint64_t a5,
                             uint64_t a6)
 {
-    /* If a5 (R8) is not NULL, write the sender PID to user memory.
-     * Per ADR 0020: R8 is a user-space pointer to radish_u64.
-     * The kernel writes the authenticated sender PID.
-     * If pointer is NULL, identity is not written (backward compatible). */
-    if (a5 != 0u) {
-        if (!uaccess_output_ok((void *)(uintptr_t)a5, sizeof(radish_u64))) {
-            return RADISH_ERR_FAULT;
-        }
-        radish_u64 sender_pid = (radish_u64)process_pid(process);
-        if (!copy_to_user((void *)(uintptr_t)a5, &sender_pid, sizeof(sender_pid))) {
-            /* Note: message will still be delivered; caller must handle */
-        }
-    }
+    RADISHOS_UNUSED(a6);
     handle_table_t *table = process_handles(process);
     cap_node_t *endpoint_cap =
         handle_table_lookup_rights(table, (radish_handle_t)handle, RADISH_RIGHT_RECV);
@@ -315,89 +330,130 @@ static int64_t sys_ipc_recv(process_t *process, uint64_t handle, uint64_t pointe
                    : RADISH_ERR_DENIED;
     }
     if (endpoint_cap->type != RADISH_OBJECT_ENDPOINT) return RADISH_ERR_TYPE;
+    if (!cap_node_ref(endpoint_cap)) return RADISH_ERR_DENIED;
+
     endpoint_t *endpoint = (endpoint_t *)endpoint_cap->object;
-    if (length < RADISH_IPC_HEADER_SIZE) return RADISH_ERR_TOO_BIG;
-    if ((flags & ~RADISH_IPC_NONBLOCK) != 0u) return RADISH_ERR_INVALID;
+    int64_t result = RADISH_ERR_FAULT;
+    bool reserved = false;
+    radish_handle_t transferred = RADISH_HANDLE_INVALID;
+    endpoint_message_t delivered;
+    endpoint_message_t committed_message;
+    if (length < RADISH_IPC_HEADER_SIZE) {
+        result = RADISH_ERR_TOO_BIG;
+        goto out;
+    }
+    if ((flags & ~RADISH_IPC_NONBLOCK) != 0u) {
+        result = RADISH_ERR_INVALID;
+        goto out;
+    }
+
     irq_flags_t irq = irq_save();
-    endpoint_message_t *message = 0;
     uint32_t total = 0;
     for (;;) {
         if (!cap_node_rights_check(endpoint_cap, RADISH_RIGHT_RECV)) {
-            irq_restore(irq);
-            return RADISH_ERR_DENIED;
-        }
-        if (endpoint->closed) {
-            irq_restore(irq);
-            return RADISH_ERR_CLOSED;
-        }
-        if (endpoint->count != 0u) {
-            message = &endpoint->queue[endpoint->head];
-            total = RADISH_IPC_HEADER_SIZE + message->header.length;
-            if (length < total) {
-                irq_restore(irq);
-                return RADISH_ERR_TOO_BIG;
-            }
-            if (message->capability != 0 && !handle_table_has_slot(table)) {
-                irq_restore(irq);
-                return RADISH_ERR_NOMEM;
-            }
-            if (!uaccess_output_ok((void *)(uintptr_t)pointer, total)) {
-                irq_restore(irq);
-                return RADISH_ERR_FAULT;
-            }
+            result = RADISH_ERR_DENIED;
             break;
         }
+        if (endpoint->closed) {
+            result = RADISH_ERR_CLOSED;
+            break;
+        }
+        if (endpoint->count != 0u && !endpoint->receive_reserved) {
+            endpoint_message_t *message = &endpoint->queue[endpoint->head];
+            total = RADISH_IPC_HEADER_SIZE + message->header.length;
+            if (length < total) {
+                result = RADISH_ERR_TOO_BIG;
+                break;
+            }
+            if (!uaccess_output_ok((void *)(uintptr_t)pointer, total) ||
+                (a5 != 0u &&
+                 !uaccess_output_ok((void *)(uintptr_t)a5, sizeof(radish_u64)))) {
+                result = RADISH_ERR_FAULT;
+                break;
+            }
+            if (a5 != 0u) {
+                uint64_t message_start = pointer;
+                uint64_t message_end = message_start + total;
+                uint64_t pid_start = a5;
+                uint64_t pid_end = pid_start + sizeof(radish_u64);
+                if (message_start < pid_end && pid_start < message_end) {
+                    result = RADISH_ERR_INVALID;
+                    break;
+                }
+            }
+            if (endpoint_receive_reserve(endpoint, &delivered)) {
+                reserved = true;
+                break;
+            }
+        }
         if ((flags & RADISH_IPC_NONBLOCK) != 0u) {
-            irq_restore(irq);
-            return RADISH_ERR_AGAIN;
+            result = RADISH_ERR_AGAIN;
+            break;
         }
         wait_queue_block_current_locked(&endpoint->receivers);
     }
-    /* Dequeue and deliver atomically under masked interrupts. */
-    endpoint_message_t delivered;
-    if (!endpoint_dequeue(endpoint, &delivered)) {
-        irq_restore(irq);
-        return RADISH_ERR_CLOSED;
-    }
-    radish_handle_t transferred = RADISH_HANDLE_INVALID;
+    irq_restore(irq);
+    if (!reserved) goto out;
+
     if (delivered.capability != 0) {
-        /* A parent may revoke a delegated capability while its message
-         * is queued. Never publish a revoked node as a new handle. */
-        if (delivered.capability->revoked) {
-            cap_node_unref(delivered.capability);
-            irq_restore(irq);
-            return RADISH_ERR_DENIED;
+        if (!cap_node_ref(delivered.capability)) {
+            result = RADISH_ERR_DENIED;
+            goto rollback;
         }
         transferred = handle_table_insert(table, delivered.capability);
         if (transferred == RADISH_HANDLE_INVALID) {
-            /* Put the message back: the receiver's table is full. */
-            (void)endpoint_enqueue(endpoint, &delivered);
-            irq_restore(irq);
-            return RADISH_ERR_NOMEM;
-        }
-        delivered.capability = 0;
-    /* Retrieve sender PID from dequeued message (ADR 0020) */
-    if (a5 != 0u) {
-        if (!uaccess_output_ok((void *)(uintptr_t)a5, sizeof(radish_u64))) {
-            irq_restore(irq);
-            return RADISH_ERR_FAULT;
-        }
-        radish_u64 snd_pid = delivered.sender_pid;
-        if (!copy_to_user((void *)(uintptr_t)a5, &snd_pid, sizeof(snd_pid))) {
-            /* Note: message will still be delivered; caller must handle */
+            cap_node_unref(delivered.capability);
+            result = RADISH_ERR_NOMEM;
+            goto rollback;
         }
     }
-    uint8_t *out = (uint8_t *)(uintptr_t)pointer;
-    const uint8_t *source = (const uint8_t *)&delivered.header;
-    for (uint32_t i = 0; i < RADISH_IPC_HEADER_SIZE; ++i) out[i] = source[i];
+    radish_ipc_header_t output_header = delivered.header;
+    output_header.cap_handle = (radish_u32)transferred;
+    uint8_t output[RADISH_IPC_HEADER_SIZE + RADISH_IPC_PAYLOAD_MAX];
+    const uint8_t *header_bytes = (const uint8_t *)&output_header;
+    for (uint32_t i = 0; i < RADISH_IPC_HEADER_SIZE; ++i)
+        output[i] = header_bytes[i];
     for (uint32_t i = 0; i < delivered.header.length; ++i)
-        out[RADISH_IPC_HEADER_SIZE + i] = delivered.payload[i];
-    /* Record the transferred handle in the delivered header. */
-    uint32_t handle_value = (uint32_t)transferred;
-    for (uint32_t i = 0; i < 4u; ++i)
-        out[16u + i] = (uint8_t)(handle_value >> (8u * i));
+        output[RADISH_IPC_HEADER_SIZE + i] = delivered.payload[i];
+    if (!ipc_copy_to_user((void *)(uintptr_t)pointer, output, total)) {
+        result = RADISH_ERR_FAULT;
+        goto rollback;
+    }
+    if (a5 != 0u &&
+        !ipc_copy_to_user((void *)(uintptr_t)a5, &delivered.sender_pid,
+                          sizeof(delivered.sender_pid))) {
+        result = RADISH_ERR_FAULT;
+        goto rollback;
+    }
+
+    irq = irq_save();
+    bool can_commit = !endpoint->closed &&
+                      cap_node_rights_check(endpoint_cap, RADISH_RIGHT_RECV) &&
+                      (delivered.capability == 0 || !delivered.capability->revoked);
+    bool committed = can_commit &&
+                     endpoint_receive_commit(endpoint, &committed_message);
     irq_restore(irq);
-    return (int64_t)total;
+    if (!committed) {
+        result = can_commit ? RADISH_ERR_CLOSED : RADISH_ERR_DENIED;
+        goto rollback;
+    }
+    if (committed_message.capability != 0)
+        cap_node_unref(committed_message.capability);
+    transferred = RADISH_HANDLE_INVALID;
+    reserved = false;
+    result = (int64_t)total;
+    goto out;
+
+rollback:
+    if (transferred != RADISH_HANDLE_INVALID)
+        (void)handle_table_close(table, transferred);
+    if (reserved) {
+        endpoint_receive_abort(endpoint);
+        reserved = false;
+    }
+out:
+    cap_node_unref(endpoint_cap);
+    return result;
 }
 
 static int64_t sys_cap_derive(process_t *process, uint64_t handle,

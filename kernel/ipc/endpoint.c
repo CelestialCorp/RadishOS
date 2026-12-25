@@ -6,16 +6,18 @@ static void endpoint_close_locked(endpoint_t *endpoint)
 {
     if (endpoint->closed) return;
     endpoint->closed = true;
-    /* Drop any capabilities still riding queued messages. */
-    for (uint32_t i = 0; i < RADISH_IPC_QUEUE_DEPTH; ++i) {
-        endpoint_message_t *message =
-            &endpoint->queue[(endpoint->head + i) % RADISH_IPC_QUEUE_DEPTH];
-        if (message->capability != 0) {
-            cap_node_unref(message->capability);
-            message->capability = 0;
+    if (!endpoint->receive_reserved) {
+        /* Drop any capabilities still riding queued messages. */
+        for (uint32_t i = 0; i < RADISH_IPC_QUEUE_DEPTH; ++i) {
+            endpoint_message_t *message =
+                &endpoint->queue[(endpoint->head + i) % RADISH_IPC_QUEUE_DEPTH];
+            if (message->capability != 0) {
+                cap_node_unref(message->capability);
+                message->capability = 0;
+            }
         }
+        endpoint->count = 0;
     }
-    endpoint->count = 0;
     (void)wait_queue_wake_all(&endpoint->senders);
     (void)wait_queue_wake_all(&endpoint->receivers);
 }
@@ -47,6 +49,7 @@ endpoint_t *endpoint_create(void)
     endpoint->head = 0;
     endpoint->count = 0;
     endpoint->closed = false;
+    endpoint->receive_reserved = false;
     return endpoint;
 }
 
@@ -81,7 +84,7 @@ bool endpoint_dequeue(endpoint_t *endpoint, endpoint_message_t *out)
     if (endpoint == 0 || out == 0) return false;
     irq_flags_t flags = irq_save();
     bool ok = false;
-    if (!endpoint->closed && endpoint->count != 0u) {
+    if (!endpoint->closed && !endpoint->receive_reserved && endpoint->count != 0u) {
         *out = endpoint->queue[endpoint->head];
         endpoint->queue[endpoint->head].capability = 0;
         endpoint->head = (endpoint->head + 1u) % RADISH_IPC_QUEUE_DEPTH;
@@ -91,6 +94,61 @@ bool endpoint_dequeue(endpoint_t *endpoint, endpoint_message_t *out)
     }
     irq_restore(flags);
     return ok;
+}
+
+bool endpoint_receive_reserve(endpoint_t *endpoint, endpoint_message_t *out)
+{
+    if (endpoint == 0 || out == 0) return false;
+    irq_flags_t flags = irq_save();
+    bool ok = false;
+    if (!endpoint->closed && !endpoint->receive_reserved && endpoint->count != 0u) {
+        endpoint->receive_reserved = true;
+        *out = endpoint->queue[endpoint->head];
+        ok = true;
+    }
+    irq_restore(flags);
+    return ok;
+}
+
+bool endpoint_receive_commit(endpoint_t *endpoint, endpoint_message_t *out)
+{
+    if (endpoint == 0 || out == 0) return false;
+    irq_flags_t flags = irq_save();
+    bool ok = false;
+    if (!endpoint->closed && endpoint->receive_reserved && endpoint->count != 0u) {
+        *out = endpoint->queue[endpoint->head];
+        endpoint->queue[endpoint->head].capability = 0;
+        endpoint->head = (endpoint->head + 1u) % RADISH_IPC_QUEUE_DEPTH;
+        --endpoint->count;
+        endpoint->receive_reserved = false;
+        (void)wait_queue_wake_one_locked(&endpoint->senders);
+        (void)wait_queue_wake_one_locked(&endpoint->receivers);
+        ok = true;
+    }
+    irq_restore(flags);
+    return ok;
+}
+
+void endpoint_receive_abort(endpoint_t *endpoint)
+{
+    if (endpoint == 0) return;
+    irq_flags_t flags = irq_save();
+    if (endpoint->receive_reserved) {
+        endpoint->receive_reserved = false;
+        if (endpoint->closed) {
+            for (uint32_t i = 0; i < RADISH_IPC_QUEUE_DEPTH; ++i) {
+                endpoint_message_t *message =
+                    &endpoint->queue[(endpoint->head + i) % RADISH_IPC_QUEUE_DEPTH];
+                if (message->capability != 0) {
+                    cap_node_unref(message->capability);
+                    message->capability = 0;
+                }
+            }
+            endpoint->count = 0;
+        }
+        (void)wait_queue_wake_one_locked(&endpoint->receivers);
+    }
+    irq_restore(flags);
 }
 
 uint32_t endpoint_count(const endpoint_t *endpoint)

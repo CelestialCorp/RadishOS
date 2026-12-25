@@ -33,10 +33,41 @@ int main(void)
 
     /* Bounded poll for the transfer message. */
     uint8_t buffer[RADISH_IPC_HEADER_SIZE + RADISH_IPC_PAYLOAD_MAX];
+    radish_u64 sender_pid = 0;
     long result = RADISH_ERR_AGAIN;
     for (int attempt = 0; attempt < POLL_MAX; ++attempt) {
-        result = radish_ipc_recv(requests, buffer, sizeof(buffer), 0,
-                                 RADISH_IPC_NONBLOCK);
+        result = radish_ipc_recv_from(
+            requests, buffer, sizeof(buffer), RADISH_IPC_NONBLOCK,
+            (radish_u64 *)(uintptr_t)UINT64_C(0x0000800000000000));
+        if (result != RADISH_ERR_AGAIN) break;
+        (void)radish_yield();
+    }
+    if (result != RADISH_ERR_FAULT) failures |= FAIL_BIT(9);
+
+    result = RADISH_ERR_AGAIN;
+    for (int attempt = 0; attempt < POLL_MAX; ++attempt) {
+        result = radish_ipc_recv_from(requests, buffer, sizeof(buffer),
+                                      RADISH_IPC_NONBLOCK, &sender_pid);
+        if (result != RADISH_ERR_AGAIN) break;
+        (void)radish_yield();
+    }
+    if (result != RADISH_ERR_FAULT) failures |= FAIL_BIT(10);
+    else {
+        radish_ipc_header_t *partial = (radish_ipc_header_t *)(void *)buffer;
+        if (partial->cap_handle == RADISH_HANDLE_INVALID)
+            failures |= FAIL_BIT(11);
+        else {
+            radish_cap_info_t stale_info;
+            if (radish_cap_query(partial->cap_handle, &stale_info) !=
+                RADISH_ERR_BAD_HANDLE)
+                failures |= FAIL_BIT(12);
+        }
+    }
+
+    result = RADISH_ERR_AGAIN;
+    for (int attempt = 0; attempt < POLL_MAX; ++attempt) {
+        result = radish_ipc_recv_from(requests, buffer, sizeof(buffer),
+                                      RADISH_IPC_NONBLOCK, &sender_pid);
         if (result != RADISH_ERR_AGAIN) break;
         (void)radish_yield();
     }
@@ -44,7 +75,8 @@ int main(void)
     if (result != (long)RADISH_IPC_HEADER_SIZE) failures |= FAIL_BIT(0);
     else {
         radish_ipc_header_t *message = (radish_ipc_header_t *)(void *)buffer;
-        if (message->type != 9u || message->request_id != 0x43415058ull)
+        if (message->type != 9u || message->request_id != sender_pid ||
+            sender_pid == (radish_u64)radish_process_id())
             failures |= FAIL_BIT(1);
         transferred = message->cap_handle;
         if (transferred == RADISH_HANDLE_INVALID) failures |= FAIL_BIT(2);
@@ -80,7 +112,7 @@ int main(void)
     ack.version = RADISH_IPC_VERSION;
     ack.type = 10u;
     ack.length = 1u;
-    ack.request_id = 0x43415058ull;
+    ack.request_id = sender_pid;
     ack.cap_handle = RADISH_HANDLE_INVALID;
     ack.flags = 0;
     uint8_t message[RADISH_IPC_HEADER_SIZE + 1u];

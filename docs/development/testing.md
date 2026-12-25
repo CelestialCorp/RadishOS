@@ -27,6 +27,12 @@ make qemu-test compila e verifica i kernel M2 e avvia i seguenti casi:
 - Local APIC: mapping xAPIC UC, PIT channel-2 calibration, timer periodico, almeno tre tick e EOI.
 - BIOS e UEFI/OVMF: tutti i marker M2 positivi devono comparire in entrambi i log.
 
+## IPC receive remediation
+
+- I test di coda/ricezione riservata sono kernel unit test, ma vengono eseguiti nel kernel QEMU; non sono host tests.
+- I test di identità mittente, errori dei puntatori, buffer insufficiente, conservazione del messaggio e capability transfer sono QEMU integration test con processi Ring 3.
+- Il test host non simula syscall IPC o `copy_to_user`; non va conteggiato come prova per questi comportamenti.
+
 Il workflow dedicato [.github/workflows/tests.yml](../../.github/workflows/tests.yml) ripete i test M2 su push e pull request e carica gli artefatti.
 
 ## Debug GDB
