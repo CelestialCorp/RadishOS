@@ -234,27 +234,3 @@ bool handle_table_revoke(handle_table_t *table, radish_handle_t handle)
     return true;
 }
 
-bool handle_table_replace(handle_table_t *table, radish_handle_t handle,
-                          cap_node_t *cap)
-{
-    irq_flags_t irq = irq_save();
-    if (table == 0 || cap == 0 || cap->revoked || handle == RADISH_HANDLE_INVALID) {
-        irq_restore(irq);
-        return false;
-    }
-    uint32_t index = slot_index(handle);
-    if (index == 0u || index >= HANDLE_TABLE_SLOTS) {
-        irq_restore(irq);
-        return false;
-    }
-    handle_slot_t *slot = &table->slots[index];
-    if (slot->cap == 0 || !generation_match(slot, handle)) {
-        irq_restore(irq);
-        return false;
-    }
-    cap_node_t *old = slot->cap;
-    slot->cap = cap;
-    cap_node_unref(old);
-    irq_restore(irq);
-    return true;
-}

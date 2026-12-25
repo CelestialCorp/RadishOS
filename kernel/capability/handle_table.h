@@ -63,9 +63,5 @@ bool handle_table_close(handle_table_t *table, radish_handle_t handle);
 /* Revoke the capability behind a handle: marks the subtree revoked
  * and invalidates this slot immediately. */
 bool handle_table_revoke(handle_table_t *table, radish_handle_t handle);
-/* Replace the slot's capability with `cap` (used by transfer);
- * transfers the reference. */
-bool handle_table_replace(handle_table_t *table, radish_handle_t handle,
-                          cap_node_t *cap);
 
 #endif /* RADISHOS_KERNEL_CAPABILITY_HANDLE_TABLE_H */

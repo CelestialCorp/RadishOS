@@ -108,3 +108,164 @@ Non affrontabili senza decisioni architettoniche (vedi §F): contratto
 `PROCESS_SPAWN`, bootstrap init→supervisor vs boot diretto dal kernel,
 notifica terminazione processi ai server, input interattivo per la shell,
 approvazione formale di ADR 0020.
+
+---
+
+# Report finale (mandato §13)
+
+## A. Stato Git
+
+| Voce | Valore |
+| --- | --- |
+| Branch di lavoro | `arena/c83f8e99-radishos` (vedi nota in §A iniziale) |
+| SHA iniziale | `2ae73185b78dc96428e34b5b05a1ab2c853df145` |
+| Commit creati | `7fb154c` fix(sys) build+enumerate · `49391a0` fix(vfs) · `78b6305` fix(devmgr) · `8c3e308` fix(supervisor/shell) · `16ee42f` fix(acpi) · `18d5e95` test+CI · `ae0e14b` docs · `53dc9e1` ci annotations · `a160ac8` fix(ioapic) · questo commit finale (dead-code + report) |
+| Stato remoto | branch pubblicato; CI verificata (vedi §D) |
+| Worktree | pulito a fine sessione (salvo artefatti ignorati) |
+| `main` | **invariata**: `1c8646da7f559ab05e3242e40ad41b978b8d1e3d` (nessuna modifica, nessun merge) |
+
+Nota: `feature/m1-kernel-canary` resta a `2ae7318` finché questo lavoro non
+viene integrato via PR/merge da parte dell'utente; la sessione non ha mai
+committato direttamente su quel branch (vincolo di piattaforma, §A).
+
+## B. Matrice M6 finale
+
+| Blocco | Stato | Evidenza |
+| --- | --- | --- |
+| IPC identità mittente + ricezione transazionale | **TESTED** | QEMU kernel test passano in CI (`IPC_IDENTITY/ROLLBACK/COPY_FAILURE:PASS`); due sender distinti, PID autenticati, fault injection seconda copia |
+| Capability reserve/commit/abort | **TESTED** | QEMU `test_capability` + `cap_receiver` passano in CI |
+| `DEVICE_ENUMERATE` sicura (no deref user, BAR64) | IMPLEMENTED | Esercitata in QEMU al boot di devmgr; nessun test dedicato con assert su contenuto BAR/GSI |
+| `PROCESS_SPAWN` | **NOT IMPLEMENTED** | Handler `ERR_UNSUPPORTED` dichiarato; contratto = decisione §F.1 |
+| VFS server (init/mount, ownership FD, reply ADR-0020, dati tmpfs) | PARTIAL | Logica interna host-tested (round-trip dati, ownership, permessi); server mai avviato nel boot né esercitato end-to-end con un client |
+| tmpfs write/read dati reali | IMPLEMENTED (host-tested) | Test host byte-equality; limite 1 MiB, pool lineare mai liberato singolarmente |
+| Device Manager (reply singola, registrazione) | PARTIAL | Registry host-tested; server avviato in QEMU; probe/bind e canale driver persistente **DEFERRED** |
+| Supervisor (lifecycle) | PARTIAL | Macchina a stati host-tested; spawn/monitoraggio terminazioni impossibili senza contratto spawn; nessun RUNNING finto |
+| Bootstrap kernel→init→supervisor→servizi | **FAIL/deviazione** | Reale: kernel avvia init+devmgr+supervisor diretti; VFS/shell mai avviati. Decisione §F.2 |
+| ACPI + I/O APIC | PARTIAL | Init/MADT/IOAPIC esercitati in QEMU; `acpi_find_table` implementata ma senza chiamanti; routing IRQ dispositivi assente |
+| Shell | **NOT IMPLEMENTED** | Dichiara il limite ed esce 1; serve ABI input (§F.4) |
+| CI/test host M6 | **TESTED** | Nuovi target in CI, verdi (vedi §D) |
+
+## C. Modifiche per file
+
+- `kernel/sys/syscall.c` — F-00 (funzione spawn fuori dalla tabella,
+  build ripristinata), F-01 (`DEVICE_ENUMERATE` su buffer kernel +
+  `copy_to_user`, 6 BAR con decode 64-bit, classi PCI corrette, range
+  check limitato alla tabella PCI), F-02 (derive/query/device_query
+  copiano fuori da `irq_save`).
+- `kernel/proc/task.c` — F-13: niente riuso PID dopo wrap.
+- `kernel/capability/handle_table.{c,h}` — rimossa `handle_table_replace`
+  (codice morto: zero chiamanti, verificato con grep).
+- `kernel/arch/x86_64/firmware/acpi.c` — F-11: `acpi_find_table` reale.
+- `kernel/arch/x86_64/interrupt/ioapic.c` — rimossi globali
+  set-but-unused che rompevano `-Werror` (fallimento CI preesistente).
+- `userland/servers/vfs/{vfs.c,vfs.h,node.c}`,
+  `userland/servers/filesystems/tmpfs/tmpfs.c` — F-03..F-07 (vedi commit
+  `49391a0`).
+- `userland/servers/devmgr/{devmgr.c,devmgr.h}` — F-10 (vedi `78b6305`).
+- `userland/servers/supervisor/{supervisor.c,restart.c}` — F-08 (vedi
+  `8c3e308`).
+- `userland/shell/shell.c` — F-12: rimossa la simulazione.
+- `tests/host/userland_host_stubs.c` (nuovo), `tests/integration/test_vfs.c`,
+  `tests/integration/test_supervisor.c`, `make/test.mk` — F-14 + copertura.
+- `.github/workflows/{build,tests}.yml` — F-15: host test M6 in CI, trigger
+  `arena/*`, annotazione di fallimento con coda dell'evidenza.
+- Doc: `README.md`, `drivers/README.md`, `userland/shell/README.md`,
+  ADR 0019/0020, roadmap M6, `filesystem-design.md`,
+  `service-lifecycle.md`, `ipc-model.md`, questo report.
+
+## D. Test eseguiti
+
+Ambiente locale: **nessun Clang/QEMU nel sandbox** (download asset GitHub
+bloccato dal proxy; verificato). Evidenza completa quindi rimota (CI
+ufficiale) + host gcc in locale per i test puri.
+
+| Test | Dove | Comando | Esito |
+| --- | --- | --- | --- |
+| libk string/memory/format | locale gcc 12 | compilazione+esecuzione dirette in `/tmp/radish-host` | PASS (exit 0) |
+| test-devmgr (host) | locale + CI | `make test-devmgr` (CI) | PASS |
+| test-vfs (host, 49 check) | locale + CI | `make test-vfs` (CI) | PASS (locale exit 0; prima segfault 139 = F-14) |
+| test-supervisor (host, 36 check) | locale + CI | `make test-supervisor` (CI) | PASS (locale exit 0) |
+| Build completa + verify-boot (llvm-readelf) + negative + reproducible | CI run `51833404073` @ `a160ac8` | workflow `build.yml` | **SUCCESS** (4m51s) |
+| QEMU BIOS/UEFI: boot, kernel test M2–M5 (IPC/capability/initrd/DMA/sched), ISO negative | CI run `51833404073` (`make qemu-test`) + run `51833404059` (`tests.yml`) | GitHub Actions | **SUCCESS** entrambe |
+| Syntax-check gcc di tutti i sorgenti kernel/userland (80+ file) | locale | `gcc -fsyntax-only` | PASS (0 failure) |
+| `make check-format` | locale | `bash tools/check-format.sh` | PASS |
+
+Run CI falliti intermedi (diagnostici, tutti su commit precedenti):
+`51832986105`/`51832986113` (F-00 già corretto ma ioapic -Werror),
+`51833264281`/`51833264276` (stesso errore ioapic, isolato via annotazione).
+Il commit finale viene ri-verificato in CI dopo il push (trigger `arena/*`).
+
+Distinzione onesta: i test QEMU kernel sono **eseguiti** (non solo compilati)
+dalla CI; in locale sono stati solo compilati/syntax-checkati. Hardware
+fisico: **mai** verificato (solo QEMU, come sempre nel progetto).
+
+## E. Difetti residui
+
+| ID | Gravità | Descrizione | Stato |
+| --- | --- | --- | --- |
+| R-01 | alta | `PROCESS_SPAWN` non implementato: Supervisor non può avviare servizi | aperto — decisione §F.1 |
+| R-02 | alta | Bootstrap difforme da ADR 0019 §9; VFS/shell mai avviati | aperto — decisione §F.2 |
+| R-03 | media | Cleanup FD VFS alla morte del client assente (slot leak limitati) | aperto — decisione §F.3 |
+| R-04 | media | Shell senza input: NOT IMPLEMENTED | aperto — decisione §F.4 |
+| R-05 | media | DevMgr probe/bind e canale driver persistente assenti | aperto — decisione §F.5 |
+| R-06 | bassa | ADR 0020 Proposed ma implementata | aperto — approvazione formale §F.6 |
+| R-07 | bassa | `acpi_find_table` senza chiamanti; tabelle >1 pagina non validate; ISO MADT scartati; GSI in enumerate sempre 0 ("unknown") | aperto, non bloccante per il boot attuale |
+| R-08 | bassa | Helper interni senza chiamanti (`ioapic_configure/mask/unmask_irq`, `tmpfs_free_node`, `vfs_mount_list`): API intesa per framework futuro, non esercitata | documentati, non rimossi |
+| R-09 | bassa | Supervisor: nessun backoff temporale sui restart (pacing solo da `yield`); `ALWAYS` non limitato (comportamento da test esistente) | aperto |
+| R-10 | bassa | tmpfs: pool lineare 1 MiB mai liberato per-file; crescita alloca un blocco nuovo (vecchio perso nel pool) | limite documentato M6 |
+
+Nessun difetto residuo di sicurezza noto nei percorsi corretti in questa
+sessione (ownership FD, reply capability, uaccess enumerate, PID).
+
+## F. Decisioni richieste (bloccanti per chiudere M6)
+
+1. **Contratto `PROCESS_SPAWN`**: sorgente immagine (path initrd vs buffer),
+   argomenti, capability iniziali, atomicità/successo parziale, handle di
+   ritorno, semantica exit code per il Supervisor. Alternative: (a) spawn da
+   path initrd con grant espliciti (minima superficie, coerente col boot
+   kernel attuale); (b) spawn da buffer user (generale, più validazione).
+   Non implementabile senza ABI approvata.
+2. **Bootstrap**: (a) allineare il codice ad ADR 0019 §9 (init→supervisor,
+   richiede F.1); (b) emendare ADR 0019 §9 per accettare il boot diretto
+   kernel→servizi (init resta solo sanity M5). Impatta `kernel.c`, initrd e
+   la specifica service-lifecycle.
+3. **Notifica terminazione processi → server user-space** (cleanup FD VFS,
+   revoca risorse): endpoint di notifica kernel? polling? Serve contratto
+   separato (già segnalato in ADR 0020).
+4. **Input console**: meccanismo kernel-mediated per leggere input (nuova
+   syscall o endpoint tipo console) — prerequisito shell reale.
+5. **Canale driver persistente DevMgr**: come un driver ottiene un endpoint
+   SEND a lungo termine distinto dalla reply one-shot (messaggio di
+   registrazione canale dedicato?).
+6. **Approvazione ADR 0020** (identità + reply): accettare formalmente
+   quanto già implementato, con eventuale revisione dei §"Questioni non
+   risolte" usando le decisioni F.1/F.3.
+
+## G. Limitazioni
+
+- **Intenzionali da specifica**: nessuna IOMMU/isolamento DMA, niente
+  hotplug/MSI/MSI-X/SMP/networking/GUI (roadmap M6).
+- **Differite esplicitamente**: probe/bind DevMgr, canale driver persistente,
+  cleanup su terminazione client, backoff restart.
+- **Non implementate**: `PROCESS_SPAWN`, shell interattiva, avvio VFS/shell
+  nel boot, notifica IRQ ai driver via IPC.
+- **Implementate ma non verificate end-to-end**: server VFS completo (mai
+  avviato in QEMU finora), protocollo reply VFS/DevMgr con client reale
+  (nessun client in repo), `acpi_find_table`.
+- **Ambientali di questa sessione**: niente Clang/QEMU in locale (sandbox);
+  evidenza QEMU solo via CI remota. Nessuna verifica su hardware fisico.
+
+## H. Verdetto
+
+**M6 NON COMPLETATA.**
+
+Motivazione: sono stati corretti il build-breaker del kernel (F-00), il
+fallimento CI preesistente in ioapic, e i difetti confermati F-01..F-16 nei
+percorsi IPC/VFS/DevMgr/Supervisor/test/CI/documentazione, con CI verde
+(build+host+QEMU) sul commit `a160ac8`. Restano però requisiti obbligatori
+della roadmap M6 non soddisfatti o non verificati end-to-end: avvio reale
+dei servizi tramite Supervisor (contratto spawn assente), bootstrap conforme
+ad ADR 0019, shell funzionante, integrazione VFS nel boot, probe/bind driver.
+Per il §13 del mandato, né la prima né la seconda classificazione sono
+utilizzabili finché i test obbligatori di quei requisiti non esistono o non
+sono eseguiti. Le decisioni F.1–F.6 sbloccano la chiusura.
