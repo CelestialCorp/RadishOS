@@ -26,16 +26,37 @@ typedef struct vfs_node {
     void *fs_private;       /* filesystem-specific data (tmpfs, initrd) */
 } vfs_node_t;
 
-/* File descriptor: capability-like reference to an open file. */
+/* File descriptor: server-side reference to an open file. FD ids are
+ * only meaningful together with the authenticated owner PID recorded
+ * here (kernel-provided via IPC_RECV R8, ADR 0020): another process
+ * presenting the same numeric fd is rejected as if it did not exist. */
 typedef struct vfs_fd {
-    uint32_t id;            /* fd number within the process */
+    uint32_t id;            /* fd number (1-based; 0 is invalid) */
+    radish_u64 owner_pid;   /* authenticated PID of the opening process */
     vfs_node_t *node;       /* referenced node (not owned) */
     uint64_t offset;        /* read/write offset */
-    uint32_t flags;         /* open flags (read/write) */
+    uint32_t flags;         /* open flags (VFS_OPEN_* below) */
+    bool writable;          /* flags contained VFS_OPEN_WRITE at open */
     bool valid;
 } vfs_fd_t;
 
-/* Maximum open file descriptors per process (simplified: global table). */
+/* Open flags (server protocol, not a kernel ABI). */
+#define VFS_OPEN_READ 0x1u
+#define VFS_OPEN_WRITE 0x2u
+#define VFS_OPEN_FLAGS_MASK (VFS_OPEN_READ | VFS_OPEN_WRITE)
+
+/* IPC message types handled by the VFS server loop. Requests and the
+ * single reply share the same type field; the reply is sent with one
+ * radish_ipc_send of header+payload through the SEND-only reply
+ * capability transferred in hdr->cap_handle (ADR 0020). */
+#define VFS_MSG_OPEN 1u
+#define VFS_MSG_READ 2u
+#define VFS_MSG_WRITE 3u
+#define VFS_MSG_CLOSE 4u
+#define VFS_MSG_CREATE 5u
+
+/* Maximum open file descriptors (server-wide storage; ownership is
+ * per-process via owner_pid). */
 #define VFS_MAX_FDS 64u
 #define VFS_MAX_PATH 256u
 #define VFS_MAX_NODES 256u
@@ -59,18 +80,21 @@ bool vfs_init(void);
  * nodo trovato. Restituisce RADISH_OK o un codice errore. */
 int64_t vfs_lookup(const char *path, vfs_node_t **out_node);
 
-/* Aprire un nodo e allocare un file descriptor. Restituisce l'id fd o
- * un codice errore negativo. */
-int64_t vfs_open(vfs_node_t *node, uint32_t flags);
+/* Aprire un nodo e allocare un file descriptor per `owner_pid`.
+ * Restituisce l'id fd (>= 1) o un codice errore negativo. */
+int64_t vfs_open(vfs_node_t *node, uint32_t flags, radish_u64 owner_pid);
 
-/* Leggere da un fd. Restituisce i byte letti o un codice errore. */
-int64_t vfs_read(uint32_t fd, void *buf, uint64_t count);
+/* Leggere da un fd di `owner_pid`, copiando i dati in `buf`.
+ * Restituisce i byte letti (0 a EOF) o un codice errore negativo. */
+int64_t vfs_read(uint32_t fd, radish_u64 owner_pid, void *buf, uint64_t count);
 
-/* Scrivere su un fd. Restituisce i byte scritti o un codice errore. */
-int64_t vfs_write(uint32_t fd, const void *buf, uint64_t count);
+/* Scrivere su un fd scrivibile di `owner_pid`, copiando i dati da
+ * `buf` nel file. Restituisce i byte scritti o un errore negativo. */
+int64_t vfs_write(uint32_t fd, radish_u64 owner_pid,
+                  const void *buf, uint64_t count);
 
-/* Chiudere un fd. Restituisce RADISH_OK o un codice errore. */
-int64_t vfs_close(uint32_t fd);
+/* Chiudere un fd di `owner_pid`. Restituisce RADISH_OK o un errore. */
+int64_t vfs_close(uint32_t fd, radish_u64 owner_pid);
 
 /* Creare un nodo (file o directory) sotto un parent. */
 int64_t vfs_create(vfs_node_t *parent, const char *name, uint32_t type);

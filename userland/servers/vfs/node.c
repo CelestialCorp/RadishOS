@@ -102,12 +102,15 @@ vfs_node_t *vfs_node_resolve(vfs_node_t *dir, const char *path)
         /* Salta gli slash iniziali. */
         while (*p == '/') p++;
         if (*p == 0) break;
-        /* Estrai il prossimo componente. */
+        /* Estrai il prossimo componente. A component that does not fit
+         * is rejected outright: silently truncating it could resolve
+         * to a different node than the caller named. */
         char comp[64];
         size_t n = 0;
         while (*p != 0 && *p != '/' && n < sizeof(comp) - 1u) {
             comp[n++] = *p++;
         }
+        if (*p != 0 && *p != '/') return 0;
         comp[n] = 0;
         if (strcmp(comp, "..") == 0) {
             if (cur->parent != 0) cur = cur->parent;

@@ -7,7 +7,7 @@ uint64_t g_tmpfs_used_bytes = 0u;
 
 static uint8_t *tmpfs_alloc_bytes(uint64_t size)
 {
-    if (size == 0u) return 0;
+    if (size == 0u || size > TMPFS_MAX_BYTES) return 0;
     if (g_tmpfs_used_bytes + size > TMPFS_MAX_BYTES) return 0;
     /* Per semplicità M6: usiamo un allocatore lineare statico.
      * I blocchi non vengono mai liberati singolarmente; l'intero
