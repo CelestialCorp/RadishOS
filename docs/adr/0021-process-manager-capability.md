@@ -1,9 +1,9 @@
 # ADR 0021 - Capability PROCESS_MANAGER per la creazione di processi
 
-- **Stato:** Proposed
+- **Stato:** Accepted
 - **Milestone:** M6, blocco 1
 - **Data:** 2026-12-25
-- **Autorità:** proposta tecnica dell'agente implementatore; richiede approvazione del fondatore
+- **Autorità:** decisione approvata per il modello capability PROCESS_MANAGER; il bootstrap e la syscall restano fuori perimetro
 
 ## Contesto
 
@@ -26,6 +26,7 @@ Questo ADR prepara esclusivamente il modello capability. Non implementa ancora `
 8. Revoca e lifetime restano quelli definiti da ADR 0004: revoca ricorsiva del sottoalbero, handle stale invalidi e nessun revival.
 9. PROCESS_MANAGER non è creabile da una syscall user-space generica. La sua creazione appartiene al kernel e a futuri percorsi bootstrap o di servizio espliciti.
 10. Nessuna concessione del nuovo tipo a init o al Supervisor è effettuata in questo blocco.
+11. Bootstrap, concessione capability e implementazione della syscall `PROCESS_SPAWN` sono esplicitamente differiti al blocco successivo. La revisione conclusiva prepara solo il modello capability.
 
 ## Conseguenze
 
