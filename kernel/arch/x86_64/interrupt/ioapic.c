@@ -16,8 +16,6 @@
 
 static bool ioapic_enabled;
 static volatile uint32_t *ioapic_mmio;
-static uint64_t ioapic_mmio_phys;
-static uint64_t ioapic_mmio_size;
 static uint32_t ioapic_id;
 static uint32_t ioapic_max_redirection;
 
@@ -74,8 +72,6 @@ static bool ioapic_map_mmio(uint32_t physical_address, uint32_t length)
     }
 
     ioapic_mmio = (volatile uint32_t *)(uintptr_t)mmio_window_base;
-    ioapic_mmio_phys = physical_address;
-    ioapic_mmio_size = length;
     return true;
 }
 
@@ -85,8 +81,6 @@ bool ioapic_init(void)
 {
     ioapic_enabled = false;
     ioapic_mmio = 0;
-    ioapic_mmio_phys = 0;
-    ioapic_mmio_size = 0;
     ioapic_id = 0;
     ioapic_max_redirection = 0;
     ioapic_irq_count = 0;
