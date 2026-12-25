@@ -107,3 +107,11 @@ long radish_device_query(radish_handle_t handle, radish_device_info_t *info)
     return radish_syscall(RADISH_SYSCALL_DEVICE_QUERY, (long)handle,
                           (long)(uintptr_t)info, 0, 0, 0, 0);
 }
+
+long radish_device_enumerate(radish_device_entry_t *entries,
+                             unsigned long max_entries)
+{
+    return radish_syscall(RADISH_SYSCALL_DEVICE_ENUMERATE,
+                          (long)(uintptr_t)entries, (long)max_entries,
+                          0, 0, 0, 0);
+}

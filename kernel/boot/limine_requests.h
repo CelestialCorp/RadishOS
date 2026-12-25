@@ -98,6 +98,17 @@ struct limine_module_request {
     struct limine_module_response *response;
 };
 
+/* RSDP (Limine base revision 6). */
+struct limine_rsdp_response {
+    uint64_t revision;
+    void *address;
+};
+struct limine_rsdp_request {
+    uint64_t id[4];
+    uint64_t revision;
+    struct limine_rsdp_response *response;
+};
+
 extern volatile uint64_t limine_base_revision[3];
 extern volatile struct limine_bootloader_info_request limine_bootloader_info_request;
 extern volatile struct limine_hhdm_request limine_hhdm_request;
@@ -105,5 +116,6 @@ extern volatile struct limine_paging_mode_request limine_paging_mode_request;
 extern volatile struct limine_memmap_request limine_memmap_request;
 extern volatile struct limine_framebuffer_request limine_framebuffer_request;
 extern volatile struct limine_module_request limine_module_request;
+extern volatile struct limine_rsdp_request limine_rsdp_request;
 
 #endif

@@ -32,6 +32,7 @@ Questo indice distingue le decisioni approvate dai temi ancora aperti. Un report
 | 0016 | [0016-project-license.md](0016-project-license.md) | Accepted | BSD-2-Clause e copyright CelestialCorp. |
 | 0017 | [0017-cpu-baseline.md](0017-cpu-baseline.md) | Accepted | Baseline x86-64-v1, paging a quattro livelli, NX facoltativo e QEMU qemu64. |
 | 0018 | [0018-memory-management.md](0018-memory-management.md) | Accepted | Contratto iniziale M3 per PMM, paging, VMM e address space. |
+| 0019 | [0019-m6-services-architecture.md](0019-m6-services-architecture.md) | Accepted (perimetro M6) | Device manager, VFS, tmpfs, supervisor, shell; estensione capability e ABI. |
 
 ## Decisioni M5 approvate dal fondatore il 2026-12-23
 

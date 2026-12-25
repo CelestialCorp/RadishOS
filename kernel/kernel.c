@@ -14,6 +14,8 @@
 #include "arch/x86_64/cpu/interrupts.h"
 #include "arch/x86_64/cpu/exceptions.h"
 #include "arch/x86_64/cpu/syscall.h"
+#include "arch/x86_64/firmware/acpi.h"
+#include "arch/x86_64/interrupt/ioapic.h"
 #include "arch/x86_64/interrupt/pic.h"
 #include "arch/x86_64/interrupt/timer.h"
 #include "arch/x86_64/memory/hhdm.h"
@@ -44,7 +46,12 @@ extern volatile uint64_t limine_base_revision[3];
 #if !defined(RADISHOS_QEMU_TEST)
 static __attribute__((noreturn)) void halt_forever(void)
 {
-    for (;;) { __asm__ volatile ("hlt"); }
+    /* Idle loop with interrupts enabled so user-space servers
+     * (devmgr, supervisor, VFS, shell) can be scheduled and run.
+     * hlt with interrupts enabled is woken by timer interrupts. */
+    for (;;) {
+        __asm__ volatile ("sti; hlt");
+    }
 }
 #endif
 
@@ -120,6 +127,26 @@ void kernel_main(void)
     serial_write("RADISHOS:M3:PAGING:READY\n");
     serial_write("RADISHOS:M3:VMM:READY\n");
     serial_write("RADISHOS:M3:HEAP:READY\n");
+
+    /* M6 Foundation: ACPI discovery e parsing MADT. Richiede HHDM e
+     * memory map già inizializzati (fatto sopra). L'assenza di tabelle
+     * ACPI è uno stato valido (QEMU senza tabelle complete). */
+    if (!acpi_init()) {
+        log_warn("ACPI: inizializzazione incompleta (tabelle mancanti)");
+    } else {
+        serial_write("RADISHOS:M6:ACPI:READY\n");
+    }
+
+    /* M6 Foundation: I/O APIC. Richiede ACPI già inizializzato. */
+    if (acpi_info_get() != 0 && acpi_info_get()->ioapic_count > 0u) {
+        if (!ioapic_init()) {
+            log_warn("IOAPIC: inizializzazione fallita");
+        } else {
+            serial_write("RADISHOS:M6:IOAPIC:READY\n");
+        }
+    } else {
+        log_warn("IOAPIC: nessuna istanza ACPI, salto");
+    }
 
     const boot_info_t *info = boot_info_get();
     if (info == 0) {
@@ -241,6 +268,18 @@ void kernel_main(void)
     kernel_capability_test_run();
     kernel_initrd_test_run();
     kernel_dma_test_run();
+
+    /* M6: boot devmgr and Supervisor from the initrd after init. */
+    if (initrd_is_ready() && initrd_boot_devmgr_init())
+        serial_write("RADISHOS:M6:DEVMGR:PASS\n");
+    else
+        serial_write("RADISHOS:M6:DEVMGR:FAIL\n");
+
+    if (initrd_is_ready() && initrd_boot_supervisor_init())
+        serial_write("RADISHOS:M6:SUPERVISOR:PASS\n");
+    else
+        serial_write("RADISHOS:M6:SUPERVISOR:FAIL\n");
+
     kernel_test_pass();
 #else
     if (!x86_timer_init()) kernel_panic("local APIC timer unavailable");
@@ -254,6 +293,19 @@ void kernel_main(void)
         serial_write("RADISHOS:M5:INIT:PASS\n");
     else
         serial_write("RADISHOS:M5:INIT:FAIL\n");
+
+    /* M6: boot the devmgr service from the initrd after init. */
+    if (initrd_is_ready() && initrd_boot_devmgr_init())
+        serial_write("RADISHOS:M6:DEVMGR:PASS\n");
+    else
+        serial_write("RADISHOS:M6:DEVMGR:FAIL\n");
+
+    /* M6: boot the Supervisor from the initrd after devmgr. */
+    if (initrd_is_ready() && initrd_boot_supervisor_init())
+        serial_write("RADISHOS:M6:SUPERVISOR:PASS\n");
+    else
+        serial_write("RADISHOS:M6:SUPERVISOR:FAIL\n");
+
     halt_forever();
 #endif
 }

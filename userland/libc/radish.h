@@ -44,6 +44,8 @@ long radish_cap_derive(radish_handle_t handle, unsigned long rights,
 long radish_cap_revoke(radish_handle_t handle);
 long radish_cap_query(radish_handle_t handle, radish_cap_info_t *info);
 long radish_device_query(radish_handle_t handle, radish_device_info_t *info);
+long radish_device_enumerate(radish_device_entry_t *entries,
+                             unsigned long max_entries);
 
 /* --- string (string.c) --- */
 size_t strlen(const char *text);

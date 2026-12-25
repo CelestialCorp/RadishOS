@@ -19,6 +19,8 @@
  * block disk of the QEMU bootstrap path (ADR 0006). */
 #define RADISH_DEVICE_NONE 0u
 #define RADISH_DEVICE_VIRTIO_BLOCK 1u
+#define RADISH_DEVICE_PCI_BRIDGE 2u
+#define RADISH_DEVICE_ATA 3u
 
 /* init exits with this code on successful bootstrap. */
 #define RADISH_INIT_EXIT_SUCCESS 0u

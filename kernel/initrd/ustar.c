@@ -122,23 +122,22 @@ bool initrd_parse(initrd_fs_t *out, const void *data, uint64_t size)
     out->blob_size = size;
     out->count = 0;
 
-    /* Terminator: the first all-zero block starts a tail that is
-     * entirely zero and at least two blocks long (record padding
-     * after the terminator is allowed and must be zero). */
+    /* Terminator: find 2 consecutive all-zero blocks. A single zero
+     * block can legitimately appear inside file data (e.g. ELF
+     * padding), so we require two adjacent zero blocks to mark the
+     * end of the archive. Record padding after the terminator must
+     * also be zero. */
     uint64_t block_count = size / RADISH_INITRD_BLOCK_SIZE;
-    uint64_t first_zero = block_count;
-    for (uint64_t block = 0; block < block_count; ++block) {
-        if (block_is_zero(blob + block * RADISH_INITRD_BLOCK_SIZE)) {
-            first_zero = block;
+    uint64_t terminator_start = block_count;
+    for (uint64_t block = 0; block + 1u < block_count; ++block) {
+        if (block_is_zero(blob + block * RADISH_INITRD_BLOCK_SIZE) &&
+            block_is_zero(blob + (block + 1u) * RADISH_INITRD_BLOCK_SIZE)) {
+            terminator_start = block;
             break;
         }
     }
-    if (first_zero == block_count) return false;            /* no terminator */
-    if (first_zero + 2u > block_count) return false;        /* one block only */
-    for (uint64_t block = first_zero; block < block_count; ++block)
-        if (!block_is_zero(blob + block * RADISH_INITRD_BLOCK_SIZE))
-            return false; /* garbage after a zero gap */
-    uint64_t data_end = first_zero * RADISH_INITRD_BLOCK_SIZE;
+    if (terminator_start == block_count) return false; /* no terminator */
+    uint64_t data_end = terminator_start * RADISH_INITRD_BLOCK_SIZE;
 
     uint64_t position = 0;
     while (position < data_end) {

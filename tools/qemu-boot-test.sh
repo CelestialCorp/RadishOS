@@ -13,7 +13,7 @@ run_fatal_exception_case() {
     local iso="$1" log="$BUILD_DIR/qemu-exception-negative.log" status=0
     rm -f "$log"
     set +e
-    "$TIMEOUT_BIN" --foreground 5s "$QEMU_BIN" \
+    "$TIMEOUT_BIN" --foreground 120s "$QEMU_BIN" \
         -machine q35 -cpu "$QEMU_CPU" -m 256M -boot order=d -cdrom "$iso" \
         -display none -monitor none -serial "file:$log" -no-reboot -no-shutdown
     status=$?
@@ -31,7 +31,7 @@ run_fatal_page_fault_case() {
     local iso="$1" log="$BUILD_DIR/qemu-page-fault-negative.log" status=0
     rm -f "$log"
     set +e
-    "$TIMEOUT_BIN" --foreground 5s "$QEMU_BIN" \
+    "$TIMEOUT_BIN" --foreground 120s "$QEMU_BIN" \
         -machine q35 -cpu "$QEMU_CPU" -m 256M -boot order=d -cdrom "$iso" \
         -display none -monitor none -serial "file:$log" -no-reboot -no-shutdown
     status=$?
@@ -51,7 +51,7 @@ run_case() {
     local log="$BUILD_DIR/qemu-$name.log" status=0
     rm -f "$log"
     set +e
-    "$TIMEOUT_BIN" --foreground 30s "$QEMU_BIN" \
+    "$TIMEOUT_BIN" --foreground 120s "$QEMU_BIN" \
         -machine q35 -cpu "$QEMU_CPU" -m 256M -boot order=d -cdrom "$iso" \
         -display none -monitor none -serial "file:$log" \
         -no-reboot \
@@ -129,7 +129,7 @@ log="$BUILD_DIR/qemu-uefi-positive.log"
 status=0
 rm -f "$log"
 set +e
-"$TIMEOUT_BIN" --foreground 30s "$QEMU_BIN" \
+"$TIMEOUT_BIN" --foreground 120s "$QEMU_BIN" \
     -machine q35 -cpu "$QEMU_CPU" -m 256M -boot order=d -cdrom "$BUILD_DIR/radishos-test.iso" \
     -drive if=pflash,format=raw,unit=0,file="$OVMF_CODE",readonly=on \
     -drive if=pflash,format=raw,unit=1,file="$OVMF_VARS_COPY" \

@@ -35,4 +35,24 @@ test-initrd: $(BUILD_DIR)/test-initrd-fs
 	$(BUILD_DIR)/test-initrd-fs $(INITRD_TAR)
 	python3 tests/integration/test_mkinitrd.py
 
-test: check-format verify verify-negative test-libk test-initrd test-toolchain
+$(BUILD_DIR)/test-devmgr: tests/integration/test_devmgr.c userland/servers/devmgr/device.c userland/servers/devmgr/driver.c | $(BUILD_DIR)
+	$(CLANG) -std=c17 -Wall -Wextra -Werror -Iuserland/servers/devmgr -Iuserland/libc -Iinclude tests/integration/test_devmgr.c userland/servers/devmgr/device.c userland/servers/devmgr/driver.c -o $@
+
+$(BUILD_DIR)/test-vfs: tests/integration/test_vfs.c userland/servers/vfs/vfs.c userland/servers/vfs/mount.c userland/servers/vfs/node.c userland/servers/filesystems/tmpfs/tmpfs.c | $(BUILD_DIR)
+	$(CLANG) -std=c17 -Wall -Wextra -Werror -Dmain=vfs_server_main -Iuserland/servers/vfs -Iuserland/servers -Iuserland/libc -Iinclude -c userland/servers/vfs/vfs.c -o $(BUILD_DIR)/test-vfs-vfs.o
+	$(CLANG) -std=c17 -Wall -Wextra -Werror -Iuserland/servers/vfs -Iuserland/servers -Iuserland/libc -Iinclude tests/integration/test_vfs.c userland/servers/vfs/mount.c userland/servers/vfs/node.c userland/servers/filesystems/tmpfs/tmpfs.c userland/libc/syscall.c userland/libc/stdio.c userland/libc/string.c userland/libc/memory.c userland/libc/stdlib.c $(BUILD_DIR)/test-vfs-vfs.o -e main -o $@
+
+$(BUILD_DIR)/test-supervisor: tests/integration/test_supervisor.c userland/servers/supervisor/supervisor.c userland/servers/supervisor/service.c userland/servers/supervisor/restart.c | $(BUILD_DIR)
+	$(CLANG) -std=c17 -Wall -Wextra -Werror -Dmain=supervisor_server_main -Iuserland/servers/supervisor -Iuserland/libc -Iinclude -c userland/servers/supervisor/supervisor.c -o $(BUILD_DIR)/test-supervisor-supervisor.o
+	$(CLANG) -std=c17 -Wall -Wextra -Werror -Iuserland/servers/supervisor -Iuserland/libc -Iinclude tests/integration/test_supervisor.c userland/servers/supervisor/service.c userland/servers/supervisor/restart.c userland/libc/syscall.c userland/libc/stdio.c userland/libc/string.c userland/libc/memory.c userland/libc/stdlib.c $(BUILD_DIR)/test-supervisor-supervisor.o -e main -o $@
+
+test-devmgr: $(BUILD_DIR)/test-devmgr
+	$(BUILD_DIR)/test-devmgr
+
+test-vfs: $(BUILD_DIR)/test-vfs
+	$(BUILD_DIR)/test-vfs
+
+test-supervisor: $(BUILD_DIR)/test-supervisor
+	$(BUILD_DIR)/test-supervisor
+
+test: check-format verify verify-negative test-libk test-initrd test-toolchain test-devmgr test-vfs test-supervisor

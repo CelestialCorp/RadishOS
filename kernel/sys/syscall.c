@@ -14,8 +14,11 @@
 #include <abi/errors.h>
 
 #include "drivers/device.h"
+#include "drivers/pci/pci.h"
 #include <abi/ipc.h>
 #include <abi/syscall.h>
+#include "arch/x86_64/firmware/acpi.h"
+#include <shared/protocol.h>
 
 /* RadishOS native ABI v1 syscall dispatcher (ADR 0011).
  *
@@ -485,6 +488,75 @@ static int64_t sys_device_query(process_t *process, uint64_t handle,
     return copied ? RADISH_OK : RADISH_ERR_FAULT;
 }
 
+/* Slot15 (device_enumerate): restituisce al chiamante una lista di
+ * dispositivi scoperti (PCI + ACPI) con indirizzi BAR, GSI e tipo.
+ * Non richiede capability: l'enumerazione e' informativa, l'accesso
+ * alle risorse resta mediato da capability device. */
+static int64_t sys_device_enumerate(process_t *process, uint64_t entries_pointer,
+                                    uint64_t max_entries, uint64_t a3,
+                                    uint64_t a4, uint64_t a5, uint64_t a6)
+{
+    RADISHOS_UNUSED(process); RADISHOS_UNUSED(a3); RADISHOS_UNUSED(a4);
+    RADISHOS_UNUSED(a5); RADISHOS_UNUSED(a6);
+    if (entries_pointer == 0 || max_entries == 0u)
+        return RADISH_ERR_INVALID;
+    if (!uaccess_output_ok((void *)(uintptr_t)entries_pointer,
+                           max_entries * sizeof(radish_device_entry_t)))
+        return RADISH_ERR_FAULT;
+
+    radish_device_entry_t *entries =
+        (radish_device_entry_t *)(uintptr_t)entries_pointer;
+    uint32_t written = 0;
+
+    /* Enumerare i dispositivi PCI già scoperti da pci_init(). */
+    size_t pci_count = pci_device_count();
+    for (size_t i = 0; i < pci_count && written < max_entries; ++i) {
+        const pci_device_t *pdev = pci_device_get(i);
+        if (pdev == 0) continue;
+        radish_device_entry_t *e = &entries[written];
+        __builtin_memset(e, 0, sizeof(*e));
+        e->type = RADISH_DEVICE_NONE;
+        e->pci_bus = pdev->bus;
+        e->pci_device = pdev->device;
+        e->pci_function = pdev->function;
+        e->pci_vendor_id = pdev->vendor_id;
+        e->pci_device_id = pdev->device_id;
+        e->pci_class_code = pdev->class_code;
+        e->pci_subclass = pdev->subclass;
+
+        /* Classifica il tipo dispositivo. */
+        if (pdev->vendor_id == 0x1af4u && pdev->device_id == 0x1042u)
+            e->type = RADISH_DEVICE_VIRTIO_BLOCK;
+        else if ((pdev->class_code & 0xf0u) == 0x00u ||
+                 (pdev->class_code & 0xf0u) == 0x10u)
+            e->type = RADISH_DEVICE_PCI_BRIDGE;
+
+        /* Leggi i primi 2 BAR (32-bit). */
+        for (uint32_t b = 0; b < 2u; ++b) {
+            uint8_t offset = (uint8_t)(0x10u + 4u * b);
+            uint32_t low = pci_config_read32(pdev->bus, pdev->device,
+                                             pdev->function, offset);
+            if ((low & 1u) == 0u && low != 0u && low != 0xffffffffu)
+                e->bar[b] = (uint64_t)(low & 0xfffffff0u);
+        }
+
+        /* GSI: per i dispositivi PCI su QEMU q35, il GSI è tipicamente
+         * pari all'IRQ pin; qui lo lasciamo a 0 (non noto da ACPI MADT
+         * senza parsing completo delle ISO). L'IOAPIC fornisce il
+         * routing quando inizializzato. */
+        e->gsi = 0u;
+
+        ++written;
+    }
+
+    /* Copia in user-space con validazione pagina per pagina. */
+    if (!copy_to_user((void *)(uintptr_t)entries_pointer, entries,
+                      written * sizeof(radish_device_entry_t)))
+        return RADISH_ERR_FAULT;
+
+    return (int64_t)written;
+}
+
 static const syscall_fn_t syscall_table[RADISH_SYSCALL_COUNT] = {
     [RADISH_SYSCALL_ABI_VERSION] = sys_abi_version,
     [RADISH_SYSCALL_LOG] = sys_log,
@@ -501,6 +573,7 @@ static const syscall_fn_t syscall_table[RADISH_SYSCALL_COUNT] = {
     [RADISH_SYSCALL_CAP_REVOKE] = sys_cap_revoke,
     [RADISH_SYSCALL_CAP_QUERY] = sys_cap_query,
     [RADISH_SYSCALL_DEVICE_QUERY] = sys_device_query,
+    [RADISH_SYSCALL_DEVICE_ENUMERATE] = sys_device_enumerate,
 };
 
 int64_t x86_syscall_dispatch(x86_interrupt_frame_t *frame)

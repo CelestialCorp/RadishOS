@@ -32,4 +32,14 @@ const uint8_t *initrd_lookup_file(const char *path, uint64_t *size);
  * RADISH_INIT_EXIT_SUCCESS. */
 bool initrd_boot_first_init(void);
 
+/* Load and start the devmgr service (boot/devmgr) from the validated
+ * archive. devmgr is a long-running server: the function starts it and
+ * returns immediately without waiting for exit. */
+bool initrd_boot_devmgr_init(void);
+
+/* Load and start the Supervisor (boot/supervisor) from the validated
+ * archive. The Supervisor is a long-running server: the function starts
+ * it and returns immediately without waiting for exit. */
+bool initrd_boot_supervisor_init(void);
+
 #endif /* RADISHOS_KERNEL_INITRD_INITRD_H */

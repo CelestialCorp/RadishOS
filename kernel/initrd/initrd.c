@@ -3,6 +3,7 @@
 #include "boot/limine_requests.h"
 #include "debug/log.h"
 #include "debug/format.h"
+#include "debug/serial.h"
 #include "proc/elf.h"
 #include "proc/process.h"
 #include "proc/scheduler.h"
@@ -29,13 +30,14 @@ bool initrd_init(void)
         log_error("RADISHOS:M5:INITRD:REJECT_EMPTY");
         return false;
     }
+
     if (module->size < RADISH_INITRD_BLOCK_SIZE * 2u ||
         module->size > RADISH_INITRD_MAX_SIZE ||
         (module->size % RADISH_INITRD_BLOCK_SIZE) != 0u) {
         log_error("RADISHOS:M5:INITRD:REJECT_SIZE");
         return false;
     }
-    if (!initrd_parse(&initrd_fs, module->address, module->size)) {
+    if (!initrd_parse(&initrd_fs, (const void *)(uintptr_t)module->address, module->size)) {
         log_error("RADISHOS:M5:INITRD:REJECT_PARSE");
         return false;
     }
@@ -117,4 +119,89 @@ bool initrd_boot_first_init(void)
         log_error("RADISHOS:M5:INIT:EXIT_FAIL");
     (void)process_destroy(init);
     return ok;
+}
+
+bool initrd_boot_devmgr_init(void)
+{
+    uint64_t image_size = 0;
+    const uint8_t *image = initrd_lookup_file("boot/devmgr", &image_size);
+    if (image == 0 || image_size == 0u) {
+        log_error("RADISHOS:M6:DEVMGR:NO_IMAGE");
+        return false;
+    }
+    process_t *devmgr = process_create_user();
+    if (devmgr == 0) return false;
+    uint64_t entry = 0;
+    if (!process_load_elf(devmgr, image, (size_t)image_size, &entry)) {
+        log_error("RADISHOS:M6:DEVMGR:ELF_REJECT");
+        (void)process_destroy(devmgr);
+        return false;
+    }
+    uint64_t stack = process_map_anonymous(
+        devmgr, RADISH_USER_STACK_TOP - RADISH_USER_STACK_SIZE,
+        (uint32_t)(RADISH_USER_STACK_SIZE / KERNEL_PAGE_SIZE),
+        RADISH_MEM_READ | RADISH_MEM_WRITE);
+    if (stack != RADISH_USER_STACK_TOP - RADISH_USER_STACK_SIZE ||
+        !process_set_image(devmgr, entry, RADISH_USER_STACK_TOP)) {
+        log_error("RADISHOS:M6:DEVMGR:IMAGE_SETUP_FAIL");
+        (void)process_destroy(devmgr);
+        return false;
+    }
+    if (!scheduler_is_started()) {
+        log_error("RADISHOS:M6:DEVMGR:SCHEDULER_NOT_READY");
+        (void)process_destroy(devmgr);
+        return false;
+    }
+    if (!process_start(devmgr)) {
+        log_error("RADISHOS:M6:DEVMGR:START_FAIL");
+        (void)process_destroy(devmgr);
+        return false;
+    }
+    /* devmgr è un server long-running: non attendere l'uscita.
+     * Il processo resta schedulato e il kernel continua. */
+    serial_write("RADISHOS:M6:DEVMGR:STARTED\n");
+    return true;
+}
+
+/* Avviare il Supervisor dal modulo initrd (percorso bootstrap M6).
+ * Come devmgr, il Supervisor è un server long-running: non si attende
+ * l'uscita. */
+bool initrd_boot_supervisor_init(void)
+{
+    uint64_t image_size = 0;
+    const uint8_t *image = initrd_lookup_file("boot/supervisor", &image_size);
+    if (image == 0 || image_size == 0u) {
+        log_error("RADISHOS:M6:SUPERVISOR:NO_IMAGE");
+        return false;
+    }
+    process_t *supervisor = process_create_user();
+    if (supervisor == 0) return false;
+    uint64_t entry = 0;
+    if (!process_load_elf(supervisor, image, (size_t)image_size, &entry)) {
+        log_error("RADISHOS:M6:SUPERVISOR:ELF_REJECT");
+        (void)process_destroy(supervisor);
+        return false;
+    }
+    uint64_t stack = process_map_anonymous(
+        supervisor, RADISH_USER_STACK_TOP - RADISH_USER_STACK_SIZE,
+        (uint32_t)(RADISH_USER_STACK_SIZE / KERNEL_PAGE_SIZE),
+        RADISH_MEM_READ | RADISH_MEM_WRITE);
+    if (stack != RADISH_USER_STACK_TOP - RADISH_USER_STACK_SIZE ||
+        !process_set_image(supervisor, entry, RADISH_USER_STACK_TOP)) {
+        log_error("RADISHOS:M6:SUPERVISOR:IMAGE_SETUP_FAIL");
+        (void)process_destroy(supervisor);
+        return false;
+    }
+    if (!scheduler_is_started()) {
+        log_error("RADISHOS:M6:SUPERVISOR:SCHEDULER_NOT_READY");
+        (void)process_destroy(supervisor);
+        return false;
+    }
+    if (!process_start(supervisor)) {
+        log_error("RADISHOS:M6:SUPERVISOR:START_FAIL");
+        (void)process_destroy(supervisor);
+        return false;
+    }
+    serial_write("RADISHOS:M6:SUPERVISOR:STARTED\n");
+    return true;
 }

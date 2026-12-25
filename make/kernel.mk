@@ -45,7 +45,9 @@ BOOT_C_SOURCES := kernel/boot/limine_requests.c kernel/boot/boot_info.c \
                   kernel/mm/uaccess.c kernel/proc/process.c kernel/proc/elf.c \
                   kernel/capability/object.c kernel/capability/capability.c \
                   kernel/capability/handle_table.c kernel/ipc/endpoint.c \
-                  kernel/sys/syscall.c kernel/arch/x86_64/cpu/syscall.c \
+                  kernel/sys/syscall.c                  kernel/arch/x86_64/cpu/syscall.c \
+                  kernel/arch/x86_64/firmware/acpi.c \
+                  kernel/arch/x86_64/interrupt/ioapic.c \
                   kernel/initrd/ustar.c kernel/initrd/initrd.c
 BOOT_C_OBJECTS := $(patsubst %.c,$(BUILD_DIR)/m1/%.o,$(BOOT_C_SOURCES))
 BOOT_ASM_OBJECTS := $(BUILD_DIR)/m1/kernel/boot/entry.o $(BUILD_DIR)/m1/kernel/arch/x86_64/cpu/interrupt-stubs.o $(BUILD_DIR)/m1/kernel/arch/x86_64/cpu/context-switch.o $(BUILD_DIR)/m1/kernel/arch/x86_64/cpu/syscall-entry.o

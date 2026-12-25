@@ -20,12 +20,23 @@
 /* Rights bits. Usage per object type:
  *   ENDPOINT: SEND, RECV, DELEGATE
  *   DEVICE:   QUERY, DELEGATE
- * Unknown bits (outside RADISH_RIGHT_MASK) are rejected. */
+ * Unknown bits (outside RADISH_RIGHT_MASK) are rejected.
+ *
+ * MMIO/IRQ/DMA device rights are not capability rights: they are
+ * validated by the kernel through dedicated syscall paths when a
+ * device manager requests them on behalf of a driver. They are not
+ * derivable via cap_derive and do not extend RADISH_RIGHT_MASK, so
+ * existing M5 capability tests remain valid. */
 #define RADISH_RIGHT_SEND 0x1u
 #define RADISH_RIGHT_RECV 0x2u
 #define RADISH_RIGHT_QUERY 0x4u
 #define RADISH_RIGHT_DELEGATE 0x8u
 #define RADISH_RIGHT_MASK 0xful
+
+/* Device privilege bits (kernel-internal, not capability rights). */
+#define RADISH_DEV_RIGHT_MMIO 0x10u
+#define RADISH_DEV_RIGHT_IRQ 0x20u
+#define RADISH_DEV_RIGHT_DMA 0x40u
 
 /* cap_query state flags */
 #define RADISH_CAP_STATE_VALID 0x1u

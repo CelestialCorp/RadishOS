@@ -50,6 +50,12 @@ volatile struct limine_module_request limine_module_request = {
       0x3e7e279702be32af, 0xca1c4f3bd1280cee }, 0, 0
 };
 
+__attribute__((used, section(".limine_requests"), aligned(8)))
+volatile struct limine_rsdp_request limine_rsdp_request = {
+    { 0xc7b1dd30df4c8b88ull, 0x0a82e883a194f07bull,
+      0xc5e77b6b397e7b43ull, 0x27637845accdcf3cull }, 0, 0
+};
+
 __attribute__((used, section(".limine_requests_end"), aligned(8)))
 static volatile uint64_t requests_end[] = {
     0xadc0e0531bb10d03, 0x9572709f31764c62

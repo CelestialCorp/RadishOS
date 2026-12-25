@@ -31,7 +31,8 @@
 #define RADISH_SYSCALL_CAP_REVOKE 12u
 #define RADISH_SYSCALL_CAP_QUERY 13u
 #define RADISH_SYSCALL_DEVICE_QUERY 14u
-#define RADISH_SYSCALL_COUNT 15u
+#define RADISH_SYSCALL_DEVICE_ENUMERATE 15u
+#define RADISH_SYSCALL_COUNT 16u
 
 /* radish_syscall_log levels */
 #define RADISH_LOG_DEBUG 0u
@@ -77,8 +78,33 @@ typedef struct radish_device_info {
     radish_u64 block_count; /* total blocks, 0 if not a block device */
 } radish_device_info_t;
 
+/* Entry di enumerazione device restituita da DEVICE_ENUMERATE.
+ * Il campo type usa i valori RADISH_DEVICE_* di shared/protocol.h. */
+typedef struct radish_device_entry {
+    radish_u32 type;           /* RADISH_DEVICE_* */
+    radish_u32 flags;          /* riservato, zero */
+    radish_u64 block_size;     /* per block device */
+    radish_u64 block_count;    /* per block device */
+    /* Identificazione PCI (quando applicabile). */
+    radish_u8  pci_bus;
+    radish_u8  pci_device;
+    radish_u8  pci_function;
+    radish_u8  pci_pad;
+    radish_u16 pci_vendor_id;
+    radish_u16 pci_device_id;
+    radish_u8  pci_class_code;
+    radish_u8  pci_subclass;
+    radish_u8  pad0[2];
+    /* Indirizzi BAR (fisici), fino a 6. */
+    radish_u64 bar[6];
+    /* GSI/IRQ associato (quando noto). */
+    radish_u32 gsi;
+    radish_u32 pad1;
+} radish_device_entry_t;
+
 RADISH_ABI_STATIC_ASSERT(sizeof(radish_abi_info_t) == 16, abi_info);
 RADISH_ABI_STATIC_ASSERT(sizeof(radish_mem_region_t) == 24, mem_region);
 RADISH_ABI_STATIC_ASSERT(sizeof(radish_device_info_t) == 24, device_info);
+RADISH_ABI_STATIC_ASSERT(sizeof(radish_device_entry_t) == 96, device_entry);
 
 #endif /* RADISHOS_ABI_SYSCALL_H */

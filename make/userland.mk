@@ -8,7 +8,7 @@ USER_BUILD := $(BUILD_DIR)/userland
 USER_CFLAGS := --target=x86_64-unknown-none-elf -march=x86-64 -std=c17 -O2 \
                -Wall -Wextra -Werror -ffreestanding -fno-builtin \
                -fno-stack-protector -fno-pic -fno-pie -MMD -MP \
-               -Iinclude -I$(USERLAND_DIR)/libc
+               -Iinclude -I$(USERLAND_DIR)/libc -I$(USERLAND_DIR)/servers
 USER_LDFLAGS := -nostdlib -static -z max-page-size=0x1000 -z noexecstack
 
 USER_LIBC_SOURCES := $(USERLAND_DIR)/libc/crt0.S \
@@ -24,7 +24,18 @@ USER_TEST_SOURCES := $(USERLAND_DIR)/tests/usermode_test.c \
                      $(USERLAND_DIR)/tests/ipc_sender.c \
                      $(USERLAND_DIR)/tests/ipc_receiver.c \
                      $(USERLAND_DIR)/tests/cap_owner.c \
-                     $(USERLAND_DIR)/tests/cap_receiver.c
+                     $(USERLAND_DIR)/tests/cap_receiver.c \
+                     $(USERLAND_DIR)/servers/devmgr/devmgr.c \
+                     $(USERLAND_DIR)/servers/devmgr/device.c \
+                     $(USERLAND_DIR)/servers/devmgr/driver.c \
+                     $(USERLAND_DIR)/servers/vfs/vfs.c \
+                     $(USERLAND_DIR)/servers/vfs/mount.c \
+                     $(USERLAND_DIR)/servers/vfs/node.c \
+                     $(USERLAND_DIR)/servers/filesystems/tmpfs/tmpfs.c \
+                     $(USERLAND_DIR)/servers/supervisor/supervisor.c \
+                     $(USERLAND_DIR)/servers/supervisor/service.c \
+                     $(USERLAND_DIR)/servers/supervisor/restart.c \
+                     $(USERLAND_DIR)/shell/shell.c
 
 USER_LIBC_OBJECTS := $(patsubst %,$(USER_BUILD)/%.o,$(USER_LIBC_SOURCES))
 USER_TEST_OBJECTS := $(patsubst %,$(USER_BUILD)/%.o,$(USER_TEST_SOURCES))
@@ -32,7 +43,11 @@ USER_TEST_OBJECTS := $(patsubst %,$(USER_BUILD)/%.o,$(USER_TEST_SOURCES))
 USERLAND_ELFS := $(USER_BUILD)/usermode_test.elf $(USER_BUILD)/fault_kernel.elf \
                  $(USER_BUILD)/fault_null.elf $(USER_BUILD)/fault_write.elf \
                  $(USER_BUILD)/ipc_sender.elf $(USER_BUILD)/ipc_receiver.elf \
-                 $(USER_BUILD)/cap_owner.elf $(USER_BUILD)/cap_receiver.elf
+                 $(USER_BUILD)/cap_owner.elf $(USER_BUILD)/cap_receiver.elf \
+                 $(USER_BUILD)/devmgr.elf \
+                 $(USER_BUILD)/vfs.elf \
+                 $(USER_BUILD)/supervisor.elf \
+                 $(USER_BUILD)/shell.elf
 
 $(USER_BUILD)/%.S.o: %.S | $(BUILD_DIR)
 	@mkdir -p $(dir $@)
@@ -66,6 +81,18 @@ $(USER_BUILD)/cap_owner.elf: $(USER_BUILD)/userland/tests/cap_owner.c.o $(filter
 $(USER_BUILD)/cap_receiver.elf: $(USER_BUILD)/userland/tests/cap_receiver.c.o $(filter-out $(USER_BUILD)/userland/tests/%,$(USER_LIBC_OBJECTS))
 	$(LLD) $(USER_LDFLAGS) -o $@ $^
 
+$(USER_BUILD)/devmgr.elf: $(USER_BUILD)/userland/servers/devmgr/devmgr.c.o $(USER_BUILD)/userland/servers/devmgr/device.c.o $(USER_BUILD)/userland/servers/devmgr/driver.c.o $(filter-out $(USER_BUILD)/userland/tests/%,$(USER_LIBC_OBJECTS))
+	$(LLD) $(USER_LDFLAGS) -o $@ $^
+
+$(USER_BUILD)/vfs.elf: $(USER_BUILD)/userland/servers/vfs/vfs.c.o $(USER_BUILD)/userland/servers/vfs/mount.c.o $(USER_BUILD)/userland/servers/vfs/node.c.o $(USER_BUILD)/userland/servers/filesystems/tmpfs/tmpfs.c.o $(filter-out $(USER_BUILD)/userland/tests/%,$(USER_LIBC_OBJECTS))
+	$(LLD) $(USER_LDFLAGS) -o $@ $^
+
+$(USER_BUILD)/supervisor.elf: $(USER_BUILD)/userland/servers/supervisor/supervisor.c.o $(USER_BUILD)/userland/servers/supervisor/service.c.o $(USER_BUILD)/userland/servers/supervisor/restart.c.o $(filter-out $(USER_BUILD)/userland/tests/%,$(USER_LIBC_OBJECTS))
+	$(LLD) $(USER_LDFLAGS) -o $@ $^
+
+$(USER_BUILD)/shell.elf: $(USER_BUILD)/userland/shell/shell.c.o $(filter-out $(USER_BUILD)/userland/tests/%,$(USER_LIBC_OBJECTS))
+	$(LLD) $(USER_LDFLAGS) -o $@ $^
+
 $(USER_BUILD)/init.elf: $(USER_BUILD)/userland/init/init.c.o $(filter-out $(USER_BUILD)/userland/tests/%,$(USER_LIBC_OBJECTS))
 	$(LLD) $(USER_LDFLAGS) -o $@ $^
 
@@ -73,8 +100,8 @@ $(USER_BUILD)/init.elf: $(USER_BUILD)/userland/init/init.c.o $(filter-out $(USER
 # both the QEMU test images and the CI boot ISO.
 INITRD_TAR := $(BUILD_DIR)/initrd.tar
 
-$(INITRD_TAR): $(USER_BUILD)/init.elf tools/mkinitrd.py | $(BUILD_DIR)
-	python3 tools/mkinitrd.py $@ boot/init=$(USER_BUILD)/init.elf
+$(INITRD_TAR): $(USER_BUILD)/init.elf $(USER_BUILD)/devmgr.elf $(USER_BUILD)/vfs.elf $(USER_BUILD)/supervisor.elf $(USER_BUILD)/shell.elf tools/mkinitrd.py | $(BUILD_DIR)
+	python3 tools/mkinitrd.py $@ boot/init=$(USER_BUILD)/init.elf boot/devmgr=$(USER_BUILD)/devmgr.elf boot/vfs=$(USER_BUILD)/vfs.elf boot/supervisor=$(USER_BUILD)/supervisor.elf boot/shell=$(USER_BUILD)/shell.elf
 
 .PHONY: userland initrd
 userland: $(USERLAND_ELFS) $(USER_BUILD)/init.elf
