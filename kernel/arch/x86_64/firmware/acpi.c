@@ -12,6 +12,11 @@
 #include <kernel/limits.h>
 
 static acpi_info_t acpi_info;
+/* System Description Table located during acpi_init (HHDM pointer and
+ * its validated header length), retained so acpi_find_table can scan
+ * it later without repeating RSDP discovery. */
+static void *acpi_sdt_address;
+static uint32_t acpi_sdt_length;
 
 /* ---- low-level helpers ------------------------------------------------ */
 
@@ -243,13 +248,15 @@ static bool acpi_parse_madt(void *madt_address, acpi_info_t *info)
 bool acpi_find_table(const char *signature, void **out_address)
 {
     if (signature == 0 || out_address == 0) return false;
-    if (!acpi_info.valid || !acpi_info.rsdp_found) return false;
-    /* M6 usa solo MADT, già localizzato durante acpi_init(). Questa
-     * funzione resta disponibile per tabelle future (FADT, ecc.) ma
-     * al momento restituisce false per firme non MADT. */
-    (void)signature;
-    (void)out_address;
-    return false;
+    *out_address = 0;
+    if (!acpi_info.valid || acpi_sdt_address == 0 || acpi_sdt_length == 0u)
+        return false;
+    /* Scan the SDT retained by acpi_init. Every candidate table is
+     * checksum/length validated by acpi_find_in_sdt before its
+     * signature is trusted. Tables larger than one page are not
+     * validated (the scan passes KERNEL_PAGE_SIZE as the bound). */
+    return acpi_find_in_sdt(acpi_sdt_address, acpi_sdt_length, signature,
+                            out_address);
 }
 
 bool acpi_init(void)
@@ -261,6 +268,8 @@ bool acpi_init(void)
     acpi_info.madt_entries = 0;
     acpi_info.ioapic_count = 0;
     acpi_info.local_apic_address = 0;
+    acpi_sdt_address = 0;
+    acpi_sdt_length = 0u;
 
     struct limine_rsdp_response *rsdp_response =
         limine_rsdp_request.response;
@@ -323,6 +332,8 @@ bool acpi_init(void)
         return false;
     }
     sdt_length = ((const acpi_table_header_t *)sdt_address)->length;
+    acpi_sdt_address = sdt_address;
+    acpi_sdt_length = sdt_length;
 
     /* Locate and parse MADT. */
     void *madt_address = 0;
