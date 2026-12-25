@@ -19,6 +19,7 @@ void handle_table_init(handle_table_t *table)
         table->slots[i].cap = 0;
         table->slots[i].generation = 0;
         table->slots[i].retired = false;
+        table->slots[i].reserved = false;
     }
 }
 
@@ -31,7 +32,7 @@ radish_handle_t handle_table_insert(handle_table_t *table, cap_node_t *cap)
     }
     for (uint32_t i = 1u; i < HANDLE_TABLE_SLOTS; ++i) {
         handle_slot_t *slot = &table->slots[i];
-        if (slot->cap != 0 || slot->retired) continue;
+        if (slot->cap != 0 || slot->retired || slot->reserved) continue;
         if (slot->generation == 0u) slot->generation = 1u;
         slot->cap = cap;
         radish_handle_t handle =
@@ -41,6 +42,69 @@ radish_handle_t handle_table_insert(handle_table_t *table, cap_node_t *cap)
     }
     irq_restore(irq);
     return RADISH_HANDLE_INVALID;
+}
+
+static void bump_generation(handle_slot_t *slot);
+
+bool handle_table_reserve(handle_table_t *table, radish_handle_t *out_handle)
+{
+    irq_flags_t irq = irq_save();
+    bool ok = false;
+    if (table != 0 && out_handle != 0) {
+        for (uint32_t i = 1u; i < HANDLE_TABLE_SLOTS; ++i) {
+            handle_slot_t *slot = &table->slots[i];
+            if (slot->cap != 0 || slot->retired || slot->reserved) continue;
+            bump_generation(slot);
+            if (slot->retired) continue;
+            slot->reserved = true;
+            slot->cap = 0;
+            *out_handle =
+                (radish_handle_t)((slot->generation << HANDLE_GENERATION_SHIFT) | i);
+            ok = true;
+            break;
+        }
+    }
+    irq_restore(irq);
+    return ok;
+}
+
+bool handle_table_commit_reservation(handle_table_t *table, radish_handle_t reserved,
+                                     cap_node_t *cap)
+{
+    irq_flags_t irq = irq_save();
+    bool ok = false;
+    if (table != 0 && cap != 0 && !cap->revoked && reserved != RADISH_HANDLE_INVALID) {
+        uint32_t index = slot_index(reserved);
+        if (index != 0u && index < HANDLE_TABLE_SLOTS) {
+            handle_slot_t *slot = &table->slots[index];
+            if (slot->cap == 0 && slot->reserved && !slot->retired &&
+                generation_match(slot, reserved)) {
+                slot->cap = cap;
+                slot->reserved = false;
+                ok = true;
+            }
+        }
+    }
+    irq_restore(irq);
+    return ok;
+}
+
+void handle_table_abort_reservation(handle_table_t *table, radish_handle_t reserved)
+{
+    irq_flags_t irq = irq_save();
+    if (table != 0 && reserved != RADISH_HANDLE_INVALID) {
+        uint32_t index = slot_index(reserved);
+        if (index != 0u && index < HANDLE_TABLE_SLOTS) {
+            handle_slot_t *slot = &table->slots[index];
+            if (slot->cap == 0 && slot->reserved && !slot->retired &&
+                generation_match(slot, reserved)) {
+                slot->reserved = false;
+                slot->cap = 0;
+                bump_generation(slot);
+            }
+        }
+    }
+    irq_restore(irq);
 }
 
 cap_node_t *handle_table_lookup(handle_table_t *table, radish_handle_t handle)
@@ -57,7 +121,7 @@ cap_node_t *handle_table_lookup(handle_table_t *table, radish_handle_t handle)
     }
     handle_slot_t *slot = &table->slots[index];
     cap_node_t *cap = slot->cap;
-    if (cap == 0 || slot->retired || !generation_match(slot, handle) || cap->revoked) cap = 0;
+    if (cap == 0 || slot->retired || slot->reserved || !generation_match(slot, handle) || cap->revoked) cap = 0;
     irq_restore(irq);
     return cap;
 }
@@ -76,7 +140,7 @@ cap_node_t *handle_table_lookup_raw(handle_table_t *table, radish_handle_t handl
     }
     handle_slot_t *slot = &table->slots[index];
     cap_node_t *cap = slot->cap;
-    if (cap == 0 || slot->retired || !generation_match(slot, handle)) cap = 0;
+    if (cap == 0 || slot->retired || slot->reserved || !generation_match(slot, handle)) cap = 0;
     irq_restore(irq);
     return cap;
 }
@@ -90,7 +154,8 @@ bool handle_table_has_slot(const handle_table_t *table)
     }
     bool available = false;
     for (uint32_t i = 1u; i < HANDLE_TABLE_SLOTS; ++i) {
-        if (table->slots[i].cap == 0 && !table->slots[i].retired) {
+        if (table->slots[i].cap == 0 && !table->slots[i].retired &&
+            !table->slots[i].reserved) {
             available = true;
             break;
         }

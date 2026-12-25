@@ -151,6 +151,28 @@ void endpoint_receive_abort(endpoint_t *endpoint)
     irq_restore(flags);
 }
 
+bool endpoint_receive_revert(endpoint_t *endpoint, uint32_t head,
+                             const endpoint_message_t *message)
+{
+    if (endpoint == 0 || message == 0 || head >= RADISH_IPC_QUEUE_DEPTH) return false;
+    irq_flags_t flags = irq_save();
+    bool ok = false;
+    /* Caller contract: immediately after a successful queue commit whose
+     * accompanying slot commit failed, with IRQs disabled. The queue is
+     * not full after a commit (count was decremented) and no sender can
+     * have overwritten the head slot in the same critical section. */
+    if (!endpoint->closed && endpoint->count < RADISH_IPC_QUEUE_DEPTH) {
+        endpoint->queue[head] = *message;
+        endpoint->head = head;
+        endpoint->count++;
+        (void)wait_queue_wake_one_locked(&endpoint->senders);
+        (void)wait_queue_wake_one_locked(&endpoint->receivers);
+        ok = true;
+    }
+    irq_restore(flags);
+    return ok;
+}
+
 uint32_t endpoint_count(const endpoint_t *endpoint)
 {
     return endpoint != 0 ? endpoint->count : 0u;

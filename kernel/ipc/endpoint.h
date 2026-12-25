@@ -49,6 +49,12 @@ bool endpoint_receive_reserve(endpoint_t *endpoint, endpoint_message_t *out);
 /* Commit or roll back a previously reserved receive. */
 bool endpoint_receive_commit(endpoint_t *endpoint, endpoint_message_t *out);
 void endpoint_receive_abort(endpoint_t *endpoint);
+/* Restore a message dequeued by endpoint_receive_commit when the
+ * accompanying publication failed. Must be called immediately after
+ * that failure in the same IRQ-critical section: it puts the message
+ * back at `head` and wakes waiters. */
+bool endpoint_receive_revert(endpoint_t *endpoint, uint32_t head,
+                             const endpoint_message_t *message);
 uint32_t endpoint_count(const endpoint_t *endpoint);
 bool endpoint_is_closed(const endpoint_t *endpoint);
 

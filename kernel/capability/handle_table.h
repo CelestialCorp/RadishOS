@@ -20,6 +20,7 @@ typedef struct handle_slot {
     cap_node_t *cap; /* null when free */
     uint32_t generation;
     bool retired; /* generation exhausted; never reuse this slot */
+    bool reserved; /* held for an unpublished transfer; not resolvable */
 } handle_slot_t;
 
 typedef struct handle_table {
@@ -28,9 +29,26 @@ typedef struct handle_table {
 
 void handle_table_init(handle_table_t *table);
 /* Insert `cap` (transfers one reference) and return its handle, or
- * RADISH_HANDLE_INVALID when full. */
+ * RADISH_HANDLE_INVALID when full. Reserved slots (see
+ * handle_table_reserve) are skipped and never returned by insert. */
 radish_handle_t handle_table_insert(handle_table_t *table, cap_node_t *cap);
-/* Resolve a handle: null when unknown, stale or revoked. */
+/* Reserve a free slot for a capability that is not published yet.
+ * The slot has cap == NULL and reserved == true, so normal lookup,
+ * close and revoke reject it; the returned handle value stays
+ * unresolvable until handle_table_commit_reservation. The reservation
+ * bumps the slot generation, so an aborted reservation can never be
+ * reused under the same handle value. Returns false when full. */
+bool handle_table_reserve(handle_table_t *table, radish_handle_t *out_handle);
+/* Publish a reserved slot with `cap`, transferring the caller's
+ * reference to cap. Returns false if the reservation is gone or the
+ * cap is revoked; on false the caller must abort the reservation and
+ * drop its reference. On true the slot owns the reference. */
+bool handle_table_commit_reservation(handle_table_t *table, radish_handle_t reserved,
+                                     cap_node_t *cap);
+/* Release a reservation without publishing: invalidates the handle
+ * value and leaves the slot free with a new generation. */
+void handle_table_abort_reservation(handle_table_t *table, radish_handle_t reserved);
+/* Resolve a handle: null when unknown, stale, reserved or revoked. */
 cap_node_t *handle_table_lookup(handle_table_t *table, radish_handle_t handle);
 /* Resolve ignoring the revoked flag (cap_query reporting only). */
 cap_node_t *handle_table_lookup_raw(handle_table_t *table, radish_handle_t handle);

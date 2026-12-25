@@ -32,7 +32,7 @@ int main(void)
             ((const uint8_t *)(const void *)&sender_pid)[i];
     long result = radish_ipc_send(requests, ping_message, sizeof(ping_message), 0,
                                   RADISH_HANDLE_INVALID, 0);
-    if (result != (long)(RADISH_IPC_HEADER_SIZE + 4u)) {
+    if (result != (long)(RADISH_IPC_HEADER_SIZE + sizeof(radish_u64))) {
         failures |= FAIL_BIT(0);
         /* Do not block waiting for a reply that can never come. */
         (void)radish_log(RADISH_LOG_ERROR, "ipc_sender: send failed", 23);

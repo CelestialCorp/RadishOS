@@ -334,10 +334,15 @@ static int64_t sys_ipc_recv(process_t *process, uint64_t handle, uint64_t pointe
 
     endpoint_t *endpoint = (endpoint_t *)endpoint_cap->object;
     int64_t result = RADISH_ERR_FAULT;
-    bool reserved = false;
+    bool queue_reserved = false;
+    bool handle_reserved = false;
+    bool r1_held = false;
+    radish_handle_t reserved_handle = RADISH_HANDLE_INVALID;
     radish_handle_t transferred = RADISH_HANDLE_INVALID;
     endpoint_message_t delivered;
     endpoint_message_t committed_message;
+    uint32_t commit_head = 0u;
+
     if (length < RADISH_IPC_HEADER_SIZE) {
         result = RADISH_ERR_TOO_BIG;
         goto out;
@@ -382,7 +387,25 @@ static int64_t sys_ipc_recv(process_t *process, uint64_t handle, uint64_t pointe
                 }
             }
             if (endpoint_receive_reserve(endpoint, &delivered)) {
-                reserved = true;
+                queue_reserved = true;
+                commit_head = endpoint->head;
+                if (delivered.capability != 0) {
+                    /* Hold a private reference across the copy window and
+                     * reserve a slot that normal lookup cannot resolve. */
+                    if (!cap_node_ref(delivered.capability)) {
+                        result = RADISH_ERR_NOMEM;
+                        break;
+                    }
+                    r1_held = true;
+                    if (!handle_table_reserve(table, &reserved_handle)) {
+                        cap_node_unref(delivered.capability);
+                        r1_held = false;
+                        result = RADISH_ERR_NOMEM;
+                        break;
+                    }
+                    handle_reserved = true;
+                    transferred = reserved_handle;
+                }
                 break;
             }
         }
@@ -393,20 +416,11 @@ static int64_t sys_ipc_recv(process_t *process, uint64_t handle, uint64_t pointe
         wait_queue_block_current_locked(&endpoint->receivers);
     }
     irq_restore(irq);
-    if (!reserved) goto out;
+    if (!queue_reserved) goto out;
 
-    if (delivered.capability != 0) {
-        if (!cap_node_ref(delivered.capability)) {
-            result = RADISH_ERR_DENIED;
-            goto rollback;
-        }
-        transferred = handle_table_insert(table, delivered.capability);
-        if (transferred == RADISH_HANDLE_INVALID) {
-            cap_node_unref(delivered.capability);
-            result = RADISH_ERR_NOMEM;
-            goto rollback;
-        }
-    }
+    /* Copy phase: the handle slot is reserved but unpublished. The user
+     * can observe the handle value in the buffer, but no lookup, close or
+     * revoke can resolve it before the commit below. */
     radish_ipc_header_t output_header = delivered.header;
     output_header.cap_handle = (radish_u32)transferred;
     uint8_t output[RADISH_IPC_HEADER_SIZE + RADISH_IPC_PAYLOAD_MAX];
@@ -426,30 +440,84 @@ static int64_t sys_ipc_recv(process_t *process, uint64_t handle, uint64_t pointe
         goto rollback;
     }
 
+    /* Commit phase: dequeue the message and publish the slot in one
+     * IRQ-critical section. If the queue commit succeeds but the slot
+     * commit fails, restore the message and abort the reservation so the
+     * syscall never returns with a partially committed state. */
     irq = irq_save();
     bool can_commit = !endpoint->closed &&
                       cap_node_rights_check(endpoint_cap, RADISH_RIGHT_RECV) &&
                       (delivered.capability == 0 || !delivered.capability->revoked);
-    bool committed = can_commit &&
-                     endpoint_receive_commit(endpoint, &committed_message);
-    irq_restore(irq);
-    if (!committed) {
-        result = can_commit ? RADISH_ERR_CLOSED : RADISH_ERR_DENIED;
-        goto rollback;
+    bool queue_committed = false;
+    bool slot_committed = false;
+    bool slot_failed = false;
+    bool queue_restored = false;
+    if (can_commit) {
+        queue_committed = endpoint_receive_commit(endpoint, &committed_message);
+        if (queue_committed && delivered.capability != 0) {
+            slot_committed = handle_table_commit_reservation(table, reserved_handle,
+                                                            delivered.capability);
+            if (slot_committed) {
+                r1_held = false; /* the slot now owns this reference */
+            } else {
+                slot_failed = true;
+                queue_restored =
+                    endpoint_receive_revert(endpoint, commit_head, &committed_message);
+                handle_table_abort_reservation(table, reserved_handle);
+                if (r1_held) {
+                    cap_node_unref(delivered.capability);
+                    r1_held = false;
+                }
+                handle_reserved = false;
+            }
+        }
     }
-    if (committed_message.capability != 0)
+    irq_restore(irq);
+
+    if (queue_committed && (delivered.capability == 0u || slot_committed)) {
+        if (committed_message.capability != 0)
+            cap_node_unref(committed_message.capability); /* queue reference */
+        handle_reserved = false;
+        queue_reserved = false;
+        result = (int64_t)total;
+        goto out;
+    }
+
+    /* Rollback: return an error with the message back in the queue (or
+     * still reserved) and no published handle. */
+    if (handle_reserved) {
+        handle_table_abort_reservation(table, reserved_handle);
+        handle_reserved = false;
+    }
+    if (r1_held) {
+        cap_node_unref(delivered.capability);
+        r1_held = false;
+    }
+    if (!queue_committed) {
+        endpoint_receive_abort(endpoint);
+    } else if (!queue_restored && committed_message.capability != 0) {
+        /* Defensive only: the slot commit cannot fail after the IRQ-checked
+         * reservation and revocation test. Drop the queue reference to
+         * avoid leaking the capability if that invariant were violated. */
         cap_node_unref(committed_message.capability);
-    transferred = RADISH_HANDLE_INVALID;
-    reserved = false;
-    result = (int64_t)total;
+    }
+    queue_reserved = false;
+    result = slot_failed ? RADISH_ERR_NOMEM
+                        : (can_commit ? RADISH_ERR_CLOSED : RADISH_ERR_DENIED);
     goto out;
 
 rollback:
-    if (transferred != RADISH_HANDLE_INVALID)
-        (void)handle_table_close(table, transferred);
-    if (reserved) {
+    if (handle_reserved) {
+        handle_table_abort_reservation(table, reserved_handle);
+        handle_reserved = false;
+    }
+    if (r1_held) {
+        cap_node_unref(delivered.capability);
+        r1_held = false;
+    }
+    if (queue_reserved) {
         endpoint_receive_abort(endpoint);
-        reserved = false;
+        queue_reserved = false;
     }
 out:
     cap_node_unref(endpoint_cap);

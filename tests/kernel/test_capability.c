@@ -227,11 +227,74 @@ static void test_cross_process_revocation(void)
     serial_write("RADISHOS:M6:IPC_HANDLE_ROLLBACK:PASS\n");
 }
 
+/* Reservation primitives: a reserved slot must be invisible to normal
+ * lookup, insert must skip it, commit must publish it, abort must
+ * invalidate the handle value and never reuse it, and commit with a
+ * revoked capability must fail. */
+static void test_handle_reservation_units(void)
+{
+    endpoint_t *endpoint = endpoint_create();
+    if (endpoint == 0) kernel_test_fail(0xe0u);
+    cap_node_t *cap = cap_node_create_root(
+        &endpoint->object, RADISH_RIGHT_SEND | RADISH_RIGHT_DELEGATE);
+    if (cap == 0) kernel_test_fail(0xe1u);
+    handle_table_t table;
+    handle_table_init(&table);
+
+    radish_handle_t reserved = RADISH_HANDLE_INVALID;
+    if (!handle_table_reserve(&table, &reserved)) kernel_test_fail(0xe2u);
+    if (handle_table_lookup(&table, reserved) != 0) kernel_test_fail(0xe3u);
+    if (handle_table_lookup_raw(&table, reserved) != 0) kernel_test_fail(0xe4u);
+
+    /* A normal insert must not take the reserved slot. */
+    cap_node_t *other = cap_node_create_root(&endpoint->object, RADISH_RIGHT_SEND);
+    if (other == 0) kernel_test_fail(0xe5u);
+    radish_handle_t other_handle = handle_table_insert(&table, other);
+    if (other_handle == RADISH_HANDLE_INVALID || other_handle == reserved)
+        kernel_test_fail(0xe6u);
+    if (handle_table_lookup(&table, reserved) != 0) kernel_test_fail(0xe7u);
+
+    /* Commit publishes the reserved handle and transfers the reference. */
+    if (!handle_table_commit_reservation(&table, reserved, cap))
+        kernel_test_fail(0xe8u);
+    if (handle_table_lookup(&table, reserved) != cap) kernel_test_fail(0xe9u);
+
+    /* Abort invalidates the handle value and the slot gets a new
+     * generation, so a later insert cannot reuse the same value. */
+    radish_handle_t aborted = RADISH_HANDLE_INVALID;
+    if (!handle_table_reserve(&table, &aborted)) kernel_test_fail(0xeau);
+    handle_table_abort_reservation(&table, aborted);
+    if (handle_table_lookup(&table, aborted) != 0) kernel_test_fail(0xebu);
+    cap_node_t *replacement = cap_node_create_root(&endpoint->object, RADISH_RIGHT_SEND);
+    if (replacement == 0) kernel_test_fail(0xecu);
+    radish_handle_t replacement_handle = handle_table_insert(&table, replacement);
+    if (replacement_handle == RADISH_HANDLE_INVALID || replacement_handle == aborted)
+        kernel_test_fail(0xedU);
+
+    /* Commit with a revoked capability fails; the reservation remains
+     * abortable and the handle never becomes resolvable. */
+    radish_handle_t revoked_reserved = RADISH_HANDLE_INVALID;
+    if (!handle_table_reserve(&table, &revoked_reserved)) kernel_test_fail(0xefu);
+    if (cap_node_revoke(cap) != 1u) kernel_test_fail(0xf0u);
+    if (handle_table_commit_reservation(&table, revoked_reserved, cap))
+        kernel_test_fail(0xf1u);
+    handle_table_abort_reservation(&table, revoked_reserved);
+    if (handle_table_lookup(&table, revoked_reserved) != 0) kernel_test_fail(0xf2u);
+
+    /* Teardown: the slots own the references passed to insert/commit. */
+    handle_table_close(&table, reserved);
+    handle_table_close(&table, other_handle);
+    handle_table_close(&table, replacement_handle);
+    kernel_object_unref(&endpoint->object);
+    serial_write("RADISHOS:M6:HANDLE_RESERVE_UNIT:PASS\n");
+}
+
 void kernel_capability_test_run(void)
 {
     log_info("M5 capability tests begin");
     test_object_type_rights();
     test_revocation_units();
+    test_handle_reservation_units();
     test_cross_process_revocation();
     log_info("M5 capability tests passed");
 }
