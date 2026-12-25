@@ -62,10 +62,17 @@ uint32_t supervisor_register_service(const char *name,
     return svc->id;
 }
 
-/* Avviare un singolo servizio. Per M6 (nessuna syscall di spawn),
- * il supervisor segna il servizio come RUNNING e registra
- * l'intenzione. In un'implementazione completa qui si userebbe
- * process_spawn(). */
+/* Avviare un singolo servizio.
+ *
+ * There is currently no way for a user-space process to start another
+ * process: RADISH_SYSCALL_PROCESS_SPAWN exists in the ABI numbering
+ * but its contract (image source, arguments, initial capabilities)
+ * is an open ADR-0020 question and the kernel handler returns
+ * RADISH_ERR_UNSUPPORTED. This function therefore does NOT mark the
+ * service RUNNING: no process was created, so claiming otherwise
+ * would be a simulation. The service transitions STARTING -> FAILED
+ * with the reason logged, and pid/started stay unset. When the spawn
+ * contract is approved, this is the single place that must call it. */
 bool supervisor_start_service(uint32_t id)
 {
     if (id >= g_service_count) return false;
@@ -84,13 +91,9 @@ bool supervisor_start_service(uint32_t id)
     svlog("starting service: ");
     svlog(svc->name);
 
-    /* Senza syscall di spawn, assumiamo che il servizio sia avviato
-     * dal kernel o sia già in esecuzione. Marcio come RUNNING. */
-    svc->state = SVC_STATE_RUNNING;
-    svc->started = true;
-    svlog("service running: ");
-    svlog(svc->name);
-    return true;
+    svlog("cannot spawn: PROCESS_SPAWN contract not yet defined");
+    svc->state = SVC_STATE_FAILED;
+    return false;
 }
 
 /* Avviare tutti i servizi le cui dipendenze sono soddisfatte,
@@ -151,13 +154,22 @@ void supervisor_main(void)
     supervisor_register_service(
         "shell", "boot/shell", SVC_RESTART_NO, 0u, deps, 1u);
 
-    /* Avviare tutti i servizi. */
+    /* Avviare tutti i servizi. With no spawn contract every service
+     * ends FAILED (see supervisor_start_service); that is reported
+     * verbatim instead of claiming a running system. */
     supervisor_start_all();
 
     svlog("supervisor ready, services running: ");
     svlog_u32("running", svc_count_in_state(SVC_STATE_RUNNING));
+    svlog("services not started: process spawn unavailable");
 
-    /* Loop di monitoraggio: gestire messaggi IPC e restart. */
+    /* Loop di monitoraggio: polling non-blocking so the restart scan
+     * below is actually reachable (a blocking recv would park here
+     * forever). There is no timer/backoff syscall yet, so restart
+     * attempts are paced only by radish_yield; ON_FAILURE/no-restart
+     * policies terminate, ALWAYS retries keep counting. Termination
+     * detection of spawned services remains impossible until a spawn
+     * + exit-notification contract exists. */
     radish_handle_t ep = radish_endpoint_create(0u);
     if (ep == RADISH_HANDLE_INVALID) {
         svlog("endpoint create failed");
@@ -168,7 +180,8 @@ void supervisor_main(void)
     for (;;) {
         uint8_t buf[RADISH_IPC_HEADER_SIZE + RADISH_IPC_PAYLOAD_MAX];
         radish_ipc_header_t *hdr = (radish_ipc_header_t *)buf;
-        long total = radish_ipc_recv(ep, buf, sizeof(buf), 0u, 0);
+        long total = radish_ipc_recv(ep, buf, sizeof(buf),
+                                     RADISH_IPC_NONBLOCK, 0);
         if (total < 0) {
             /* Controllare i servizi in stato FAILED per il restart. */
             for (uint32_t i = 0; i < g_service_count; ++i) {
@@ -182,7 +195,8 @@ void supervisor_main(void)
         }
         if ((uint32_t)total < RADISH_IPC_HEADER_SIZE) continue;
 
-        /* Gestire messaggi di stato dai servizi. */
+        /* Gestire messaggi di stato dai servizi. No service can send
+         * any: none was spawned. Consume and ignore for now. */
         uint16_t msg_type = hdr->type;
         (void)msg_type;
     }

@@ -1,58 +1,24 @@
 #include <radish.h>
 
-/* Shell built-in command handlers. */
-
-static int cmd_echo(int argc, char **argv)
-{
-    for (int i = 1; i < argc; ++i) {
-        if (i > 1) putchar(' ');
-        puts(argv[i]);
-    }
-    putchar('\n');
-    return 0;
-}
-
-static int cmd_cd(int argc, char **argv)
-{
-    (void)argc; (void)argv;
-    puts("/");
-    return 0;
-}
-
-static int cmd_ls(int argc, char **argv)
-{
-    (void)argc; (void)argv;
-    puts("boot/");
-    return 0;
-}
-
-static int cmd_exit(int argc, char **argv)
-{
-    int code = 0;
-    if (argc > 1)
-        code = atoi(argv[1]);
-    radish_process_exit(code);
-    return code;
-}
+/* RadishOS initial shell (M6) — NOT IMPLEMENTED in this build.
+ *
+ * There is no interactive input path in the current ABI: no terminal
+ * input driver and no read/console-input syscall exist, so a shell
+ * cannot receive commands. The previous version of this file hid that
+ * limitation by printing canned echo/cd/ls output and exiting 0,
+ * simulating a working shell. That simulation has been removed: this
+ * program now states the limitation explicitly and exits non-zero.
+ *
+ * Implementing the shell requires, in order:
+ *   1. a kernel-mediated console-input mechanism (new ABI decision),
+ *   2. a working PROCESS_SPAWN contract to run external commands,
+ *   3. a VFS client protocol caller for cd/ls (server side exists).
+ * Until then there are no built-in command handlers to invoke. */
 
 int main(void)
 {
-    puts("radish shell (m6)");
-    puts("builtins: echo cd ls exit");
-    puts("type 'exit' to stop");
-
-    for (;;) {
-        puts("$ ");
-        /* Without a terminal input driver, there is no way to read
-         * interactive commands in M6. The shell demonstrates its
-         * built-in commands by running a default demonstration. */
-        cmd_echo(2, (char *[]){ "echo", "shell-ready" });
-        cmd_cd(1, (char *[]){ "cd" });
-        cmd_ls(1, (char *[]){ "ls" });
-        /* cmd_exit is available as a built-in; it is not invoked here
-         * because radish_process_exit() is noreturn. */
-        (void)cmd_exit;
-        radish_process_exit(0);
-        return 0;
-    }
+    puts("radish shell (m6): NOT IMPLEMENTED");
+    puts("no interactive input path exists in this build");
+    puts("(no terminal driver / console-read syscall in the M6 ABI)");
+    return 1;
 }
