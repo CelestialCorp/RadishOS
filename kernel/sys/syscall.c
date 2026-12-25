@@ -474,7 +474,7 @@ static int64_t sys_ipc_recv(process_t *process, uint64_t handle, uint64_t pointe
     }
     irq_restore(irq);
 
-    if (queue_committed && (delivered.capability == 0u || slot_committed)) {
+    if (queue_committed && (delivered.capability == 0 || slot_committed)) {
         if (committed_message.capability != 0)
             cap_node_unref(committed_message.capability); /* queue reference */
         handle_reserved = false;
@@ -553,20 +553,22 @@ static int64_t sys_cap_derive(process_t *process, uint64_t handle,
         return still_delegable ? RADISH_ERR_NOMEM : RADISH_ERR_DENIED;
     }
     /* Keep interrupts masked through insertion: a parent revocation must
-     * not race between linking the child and publishing its handle. */
+     * not race between linking the child and publishing its handle. The
+     * user copy runs after restoring interrupts; on failure the just
+     * published handle is closed again (owned only by this process, so
+     * no other thread can observe or use it in between). */
     radish_handle_t new_handle = handle_table_insert(table, derived);
     if (new_handle == RADISH_HANDLE_INVALID) {
         cap_node_unref(derived);
         irq_restore(irq);
         return RADISH_ERR_NOMEM;
     }
+    irq_restore(irq);
     radish_u32 value = (radish_u32)new_handle;
     if (!copy_to_user((void *)(uintptr_t)out_pointer, &value, sizeof(value))) {
         (void)handle_table_close(table, new_handle);
-        irq_restore(irq);
         return RADISH_ERR_FAULT;
     }
-    irq_restore(irq);
     return RADISH_OK;
 }
 static int64_t sys_cap_revoke(process_t *process, uint64_t handle, uint64_t a2,
@@ -598,8 +600,8 @@ static int64_t sys_cap_query(process_t *process, uint64_t handle,
     info.rights = cap->rights;
     info.state = cap->revoked ? RADISH_CAP_STATE_REVOKED : RADISH_CAP_STATE_VALID;
     info.reserved = 0;
-    bool copied = copy_to_user((void *)(uintptr_t)out_pointer, &info, sizeof(info));
     irq_restore(irq);
+    bool copied = copy_to_user((void *)(uintptr_t)out_pointer, &info, sizeof(info));
     return copied ? RADISH_OK : RADISH_ERR_FAULT;
 }
 
@@ -630,8 +632,8 @@ static int64_t sys_device_query(process_t *process, uint64_t handle,
     info.flags = device->flags;
     info.block_size = device->block_size;
     info.block_count = device->block_count;
-    bool copied = copy_to_user((void *)(uintptr_t)out_pointer, &info, sizeof(info));
     irq_restore(irq);
+    bool copied = copy_to_user((void *)(uintptr_t)out_pointer, &info, sizeof(info));
     return copied ? RADISH_OK : RADISH_ERR_FAULT;
 }
 
@@ -647,65 +649,103 @@ static int64_t sys_device_enumerate(process_t *process, uint64_t entries_pointer
     RADISHOS_UNUSED(a5); RADISHOS_UNUSED(a6);
     if (entries_pointer == 0 || max_entries == 0u)
         return RADISH_ERR_INVALID;
-    /* Check for overflow in max_entries * sizeof(radish_device_entry_t).
-     * radish_device_entry_t is 96 bytes (see ABI static_assert). */
-    if (max_entries > (UINT64_MAX / sizeof(radish_device_entry_t)))
+
+    /* Enumerare i dispositivi PCI già scoperti da pci_init(). The
+     * candidate count is bounded by the PCI table (<= 256), so the
+     * output-range check below walks at most 256 entries worth of
+     * user pages regardless of the caller-supplied max_entries. */
+    size_t pci_count = pci_device_count();
+    uint64_t candidate = max_entries < (uint64_t)pci_count
+                             ? max_entries
+                             : (uint64_t)pci_count;
+    if (candidate > (UINT64_MAX / sizeof(radish_device_entry_t)))
         return RADISH_ERR_INVALID;
     if (!uaccess_output_ok((void *)(uintptr_t)entries_pointer,
-                           max_entries * sizeof(radish_device_entry_t)))
+                           (size_t)(candidate * sizeof(radish_device_entry_t))))
         return RADISH_ERR_FAULT;
 
-    radish_device_entry_t *entries =
-        (radish_device_entry_t *)(uintptr_t)entries_pointer;
-    uint32_t written = 0;
-
-    /* Enumerare i dispositivi PCI già scoperti da pci_init(). */
-    size_t pci_count = pci_device_count();
-    for (size_t i = 0; i < pci_count && written < max_entries; ++i) {
+    uint64_t written = 0;
+    for (size_t i = 0; i < pci_count && written < candidate; ++i) {
         const pci_device_t *pdev = pci_device_get(i);
         if (pdev == 0) continue;
-        radish_device_entry_t *e = &entries[written];
-        __builtin_memset(e, 0, sizeof(*e));
-        e->type = RADISH_DEVICE_NONE;
-        e->pci_bus = pdev->bus;
-        e->pci_device = pdev->device;
-        e->pci_function = pdev->function;
-        e->pci_vendor_id = pdev->vendor_id;
-        e->pci_device_id = pdev->device_id;
-        e->pci_class_code = pdev->class_code;
-        e->pci_subclass = pdev->subclass;
 
-        /* Classifica il tipo dispositivo. */
+        /* Build the entry entirely in kernel memory; user memory is
+         * only touched by copy_to_user below, never dereferenced. */
+        radish_device_entry_t entry;
+        __builtin_memset(&entry, 0, sizeof(entry));
+        entry.type = RADISH_DEVICE_NONE;
+        entry.pci_bus = pdev->bus;
+        entry.pci_device = pdev->device;
+        entry.pci_function = pdev->function;
+        entry.pci_vendor_id = pdev->vendor_id;
+        entry.pci_device_id = pdev->device_id;
+        entry.pci_class_code = pdev->class_code;
+        entry.pci_subclass = pdev->subclass;
+
+        /* Classifica il tipo dispositivo (PCI base classes). */
         if (pdev->vendor_id == 0x1af4u && pdev->device_id == 0x1042u)
-            e->type = RADISH_DEVICE_VIRTIO_BLOCK;
-        else if ((pdev->class_code & 0xf0u) == 0x00u ||
-                 (pdev->class_code & 0xf0u) == 0x10u)
-            e->type = RADISH_DEVICE_PCI_BRIDGE;
+            entry.type = RADISH_DEVICE_VIRTIO_BLOCK;
+        else if (pdev->class_code == 0x06u)
+            entry.type = RADISH_DEVICE_PCI_BRIDGE;
+        else if (pdev->class_code == 0x01u && pdev->subclass == 0x01u)
+            entry.type = RADISH_DEVICE_ATA;
 
-        /* Leggi i primi 2 BAR (32-bit). */
-        for (uint32_t b = 0; b < 2u; ++b) {
+        /* BAR memory decode: 32-bit and 64-bit (type 2) BARs. I/O
+         * BARs and empty/unimplemented BARs are reported as 0. */
+        for (uint32_t b = 0; b < 6u; ++b) {
             uint8_t offset = (uint8_t)(0x10u + 4u * b);
             uint32_t low = pci_config_read32(pdev->bus, pdev->device,
                                              pdev->function, offset);
-            if ((low & 1u) == 0u && low != 0u && low != 0xffffffffu)
-                e->bar[b] = (uint64_t)(low & 0xfffffff0u);
+            if (low == 0u || low == 0xffffffffu || (low & 1u) != 0u)
+                continue;
+            uint32_t bar_type = (low >> 1) & 0x3u;
+            if (bar_type == 2u && b < 5u) {
+                uint32_t high = pci_config_read32(
+                    pdev->bus, pdev->device, pdev->function,
+                    (uint8_t)(offset + 4u));
+                if (high != 0xffffffffu)
+                    entry.bar[b] =
+                        ((uint64_t)high << 32) | (uint64_t)(low & 0xfffffff0u);
+                ++b; /* the high half consumed the next BAR slot */
+            } else {
+                entry.bar[b] = (uint64_t)(low & 0xfffffff0u);
+            }
         }
 
-        /* GSI: per i dispositivi PCI su QEMU q35, il GSI è tipicamente
-         * pari all'IRQ pin; qui lo lasciamo a 0 (non noto da ACPI MADT
-         * senza parsing completo delle ISO). L'IOAPIC fornisce il
-         * routing quando inizializzato. */
-        e->gsi = 0u;
+        /* GSI source is not resolved here: no Interrupt Source
+         * Override routing table is retained yet, so the field stays
+         * 0 ("unknown") rather than guessing from the INTx pin. */
+        entry.gsi = 0u;
 
+        uint64_t destination = entries_pointer +
+                               written * sizeof(radish_device_entry_t);
+        if (!copy_to_user((void *)(uintptr_t)destination, &entry,
+                          sizeof(entry)))
+            return RADISH_ERR_FAULT;
         ++written;
     }
 
-    /* Copia in user-space con validazione pagina per pagina. */
-    if (!copy_to_user((void *)(uintptr_t)entries_pointer, entries,
-                      written * sizeof(radish_device_entry_t)))
-        return RADISH_ERR_FAULT;
-
     return (int64_t)written;
+}
+
+/* Slot16 (process_spawn) is allocated in the ABI (RADISH_SYSCALL_COUNT
+ * includes it) but NOT implemented: ADR 0020 lists the PROCESS_SPAWN
+ * contract (image source, arguments, initial capabilities, atomicity)
+ * among the open questions requiring a separate decision, and no spawn
+ * argument structure exists in include/abi/syscall.h. Inventing one here
+ * would create an ABI by stealth, so the handler honestly returns
+ * RADISH_ERR_UNSUPPORTED until that decision is approved. The kernel-side
+ * primitives a future implementation needs already exist
+ * (process_create_user/process_load_elf/process_map_anonymous/
+ * process_set_image/process_start, used by the initrd bootstrap). */
+static int64_t sys_process_spawn(process_t *process, uint64_t info_pointer,
+                                 uint64_t a2, uint64_t a3,
+                                 uint64_t a4, uint64_t a5, uint64_t a6)
+{
+    RADISHOS_UNUSED(process); RADISHOS_UNUSED(info_pointer);
+    RADISHOS_UNUSED(a2); RADISHOS_UNUSED(a3); RADISHOS_UNUSED(a4);
+    RADISHOS_UNUSED(a5); RADISHOS_UNUSED(a6);
+    return RADISH_ERR_UNSUPPORTED;
 }
 
 static const syscall_fn_t syscall_table[RADISH_SYSCALL_COUNT] = {
@@ -725,25 +765,6 @@ static const syscall_fn_t syscall_table[RADISH_SYSCALL_COUNT] = {
     [RADISH_SYSCALL_CAP_QUERY] = sys_cap_query,
     [RADISH_SYSCALL_DEVICE_QUERY] = sys_device_query,
     [RADISH_SYSCALL_DEVICE_ENUMERATE] = sys_device_enumerate,
-/* Slot16 (process_spawn) ... */
-\n/* Slot16 (process_spawn): creates a user-space process from an ELF image.
- * Arguments: (info_pointer = pointer to spawn info struct), a2-a6 = reserved for future use.
- * Returns: handle to the new process, or negative error code.
- * Note: M6 minimal implementation returns ERR_UNSUPPORTED; full implementation
- *        would allocate a process, map the ELF, set up stack, and start scheduling.
- * This enables the supervisor to actually start processes instead of merely
- * marking them RUNNING without spawning. */
-
-static int64_t sys_process_spawn(process_t *process, uint64_t info_pointer,
-                                 uint64_t a2, uint64_t a3,
-                                 uint64_t a4, uint64_t a5, uint64_t a6)
-{
-    RADISHOS_UNUSED(a2); RADISHOS_UNUSED(a3); RADISHOS_UNUSED(a4);
-    RADISHOS_UNUSED(a5); RADISHOS_UNUSED(a5); RADISHOS_UNUSED(a6);
-    /* Minimal implementation: return unsupported for now.
-     * Full implementation would: allocate process, map ELF, setup stack, start scheduler. */
-    return RADISH_ERR_UNSUPPORTED;
-}
     [RADISH_SYSCALL_PROCESS_SPAWN] = sys_process_spawn,
 };
 

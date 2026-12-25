@@ -24,6 +24,9 @@ task_t *task_create(void *address_space)
     task_t *task=(task_t *)heap_calloc(1,sizeof(*task));
     if(task==0)return 0;
     irq_flags_t flags=spinlock_lock(&task_lock);
+    /* PID identity must never be reused (ADR 0020): refuse new tasks
+     * once the counter is exhausted instead of wrapping to 1. */
+    if(next_task_id==0){spinlock_unlock(&task_lock,flags);(void)heap_free(task);return 0;}
     task->id=next_task_id++;
     spinlock_unlock(&task_lock,flags);
     if(task->id==0){(void)heap_free(task);return 0;}
