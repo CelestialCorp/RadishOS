@@ -1,0 +1,163 @@
+name: RadishOS M1 verification — build, BIOS and UEFI
+on:
+  push:
+    branches: [main, feature/m1-kernel-canary, 'arena/*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: radishos-build-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  canary:
+    name: M1 build, host tests, BIOS and UEFI QEMU boot
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Install pinned build and firmware packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://apt.llvm.org/llvm-snapshot.gpg.key | gpg --dearmor | sudo tee /usr/share/keyrings/llvm-archive-keyring.gpg >/dev/null
+          echo "deb [signed-by=/usr/share/keyrings/llvm-archive-keyring.gpg] https://apt.llvm.org/noble/ llvm-toolchain-noble-23 main" | sudo tee /etc/apt/sources.list.d/llvm-23.list >/dev/null
+          sudo apt-get update
+          LLVM_DEB_VERSION="$(sed -n 's/^LLVM_DEB_VERSION := //p' toolchain/versions.mk)"
+          HOST_BINUTILS_DEB_VERSION="$(sed -n 's/^HOST_BINUTILS_DEB_VERSION := //p' toolchain/versions.mk)"
+          HOST_MAKE_DEB_VERSION="$(sed -n 's/^HOST_MAKE_DEB_VERSION := //p' toolchain/versions.mk)"
+          HOST_GCC_DEB_VERSION="$(sed -n 's/^HOST_GCC_DEB_VERSION := //p' toolchain/versions.mk)"
+          HOST_NASM_DEB_VERSION="$(sed -n 's/^HOST_NASM_DEB_VERSION := //p' toolchain/versions.mk)"
+          HOST_MTOOLS_DEB_VERSION="$(sed -n 's/^HOST_MTOOLS_DEB_VERSION := //p' toolchain/versions.mk)"
+          HOST_XORRISO_DEB_VERSION="$(sed -n 's/^HOST_XORRISO_DEB_VERSION := //p' toolchain/versions.mk)"
+          HOST_QEMU_DEB_VERSION="$(sed -n 's/^HOST_QEMU_DEB_VERSION := //p' toolchain/versions.mk)"
+          OVMF_DEB_VERSION="$(sed -n 's/^OVMF_DEB_VERSION := //p' toolchain/versions.mk)"
+          test -n "$LLVM_DEB_VERSION"
+          test -n "$HOST_BINUTILS_DEB_VERSION"
+          test -n "$HOST_MAKE_DEB_VERSION"
+          test -n "$HOST_GCC_DEB_VERSION"
+          test -n "$HOST_NASM_DEB_VERSION"
+          test -n "$HOST_MTOOLS_DEB_VERSION"
+          test -n "$HOST_XORRISO_DEB_VERSION"
+          test -n "$HOST_QEMU_DEB_VERSION"
+          test -n "$OVMF_DEB_VERSION"
+          sudo apt-get install -y --no-install-recommends \
+            "clang-23=$LLVM_DEB_VERSION" \
+            "lld-23=$LLVM_DEB_VERSION" \
+            "llvm-23=$LLVM_DEB_VERSION" \
+            "binutils=$HOST_BINUTILS_DEB_VERSION" \
+            "make=$HOST_MAKE_DEB_VERSION" \
+            "gcc=$HOST_GCC_DEB_VERSION" \
+            "nasm=$HOST_NASM_DEB_VERSION" \
+            "mtools=$HOST_MTOOLS_DEB_VERSION" \
+            "xorriso=$HOST_XORRISO_DEB_VERSION" \
+            "qemu-system-x86=$HOST_QEMU_DEB_VERSION" \
+            "ovmf=$OVMF_DEB_VERSION"
+      - name: Verify pinned toolchain version
+        env:
+          CLANG: clang-23
+          LLD: ld.lld-23
+          READELF: readelf
+          RADISHOS_TOOLCHAIN_MODE: official
+        run: bash tools/check-toolchain.sh
+      - name: Build and test M1
+        shell: bash
+        env:
+          CLANG: clang-23
+          LLD: ld.lld-23
+          READELF: readelf
+          OBJDUMP: objdump
+          RADISHOS_TOOLCHAIN_MODE: official
+          SOURCE_DATE_EPOCH: "0"
+        run: |
+          set -euo pipefail
+          trap 'rc=$?; if [ "$rc" -ne 0 ]; then msg="$(tail -c 2500 build/ci-evidence.txt 2>/dev/null | tr "\n" "|")"; echo "::error::BUILDSTEP-FAIL rc=$rc tail: $msg"; fi' EXIT
+          mkdir -p build
+          make clean
+          mkdir -p build
+          {
+            echo "Commit: $(git rev-parse HEAD)"
+            echo "Runner: $(uname -a)"
+            echo "Package versions:"
+            dpkg-query -W -f='${Package}=${Version}\\n' clang-23 lld-23 llvm-23 binutils make gcc nasm mtools xorriso qemu-system-x86 ovmf
+            echo "OVMF firmware files:"
+            OVMF_FILES="$(dpkg-query -L ovmf)"
+            OVMF_CODE="$(printf '%s\n' "$OVMF_FILES" | awk '/\/OVMF_CODE_4M[.]fd$/ { print; exit }')"
+            OVMF_VARS_TEMPLATE="$(printf '%s\n' "$OVMF_FILES" | awk '/\/OVMF_VARS_4M[.]fd$/ { print; exit }')"
+            test -n "$OVMF_CODE" && test -r "$OVMF_CODE"
+            test -n "$OVMF_VARS_TEMPLATE" && test -r "$OVMF_VARS_TEMPLATE"
+            printf 'OVMF_CODE=%s\nOVMF_VARS_TEMPLATE=%s\n' "$OVMF_CODE" "$OVMF_VARS_TEMPLATE"
+            echo
+            echo "=== Toolchain ==="
+            bash tools/check-toolchain.sh
+            bash tools/test-check-toolchain.sh
+            echo
+            echo "=== Script and structure checks ==="
+            test -f boot/limine/README.md
+            test -f tests/kernel/test.c
+            test -f tests/kernel/test.h
+            test -f tests/kernel/test_serial.c
+            test -f tests/kernel/test_exit.c
+            grep -Fq '0017-cpu-baseline.md' docs/adr/README.md
+            grep -Fq 'OVMF_CODE_4M.fd' boot/limine/README.md
+            grep -Fq 'Stato: COMPLETATA' docs/roadmap/m1-boot.md
+            find tools -type f -name "*.sh" -print0 | xargs -0 -r -n1 bash -n
+            python3 -c 'import ast, pathlib; [ast.parse(p.read_text()) for p in pathlib.Path("tools/test").glob("*.py")]'
+            echo
+            echo "=== Source format ==="
+            make check-format
+            echo
+            echo "=== T1 ==="
+            make all verify
+            echo
+            echo "=== M5 userland and initrd ==="
+            make userland initrd
+            echo
+            echo "=== M1 kernel and host libk ==="
+            make boot-kernel verify-boot verify-boot-negative test-libk test-initrd test-devmgr test-vfs test-supervisor
+            echo
+            echo "=== LLVM 23 readelf verification ==="
+            command -v llvm-readelf-23
+            llvm-readelf-23 --version | tee build/llvm-readelf-version.txt
+            grep -Fq '23.1.8' build/llvm-readelf-version.txt
+            make READELF=llvm-readelf-23 verify verify-boot verify-boot-negative
+            sha256sum build/kernel.elf
+            sha256sum tests/kernel/test.c tests/kernel/test.h tests/kernel/test_serial.c tests/kernel/test_exit.c
+            echo
+            echo "=== T1 negative control ==="
+            make verify-negative
+            echo
+            echo "=== T2 ==="
+            bash tools/test-reproducible-build.sh
+            echo
+            echo "=== T3/T4 BIOS and T3 UEFI ==="
+            qemu-system-x86_64 --version
+            make qemu-test
+            sha256sum build/radishos-test.iso build/radishos-negative.iso
+          } 2>&1 | tee build/ci-evidence.txt
+      - name: Upload build and boot evidence
+        if: always()
+        uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08
+        with:
+          name: radishos-m1-boot-evidence
+          path: |
+            build/ci-evidence.txt
+            build/kernel.elf
+            build/kernel-boot.elf
+            build/kernel-test.elf
+            build/kernel-negative.elf
+            build/kernel-exception-negative.elf
+            build/radishos-test.iso
+            build/radishos-negative.iso
+            build/radishos-exception-negative.iso
+            build/radishos-page-fault-negative.iso
+            build/qemu-page-fault-negative.log
+            build/qemu-exception-negative.log
+            build/qemu-positive.log
+            build/qemu-negative.log
+            build/qemu-uefi-positive.log
+            build/OVMF_VARS.fd
+          if-no-files-found: warn
+          retention-days: 30

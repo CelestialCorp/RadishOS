@@ -1,0 +1,103 @@
+name: RadishOS M2–M4 CPU, scheduler and interrupt regression tests
+on:
+  push:
+    branches: [main, feature/m1-kernel-canary, 'arena/*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: radishos-m2-tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  m2:
+    name: M2 CPU, exception, PIC and APIC timer tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Install pinned build and firmware packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://apt.llvm.org/llvm-snapshot.gpg.key | gpg --dearmor | sudo tee /usr/share/keyrings/llvm-archive-keyring.gpg >/dev/null
+          echo "deb [signed-by=/usr/share/keyrings/llvm-archive-keyring.gpg] https://apt.llvm.org/noble/ llvm-toolchain-noble-23 main" | sudo tee /etc/apt/sources.list.d/llvm-23.list >/dev/null
+          sudo apt-get update
+          LLVM_DEB_VERSION="$(sed -n 's/^LLVM_DEB_VERSION := //p' toolchain/versions.mk)"
+          HOST_BINUTILS_DEB_VERSION="$(sed -n 's/^HOST_BINUTILS_DEB_VERSION := //p' toolchain/versions.mk)"
+          HOST_MAKE_DEB_VERSION="$(sed -n 's/^HOST_MAKE_DEB_VERSION := //p' toolchain/versions.mk)"
+          HOST_GCC_DEB_VERSION="$(sed -n 's/^HOST_GCC_DEB_VERSION := //p' toolchain/versions.mk)"
+          HOST_NASM_DEB_VERSION="$(sed -n 's/^HOST_NASM_DEB_VERSION := //p' toolchain/versions.mk)"
+          HOST_MTOOLS_DEB_VERSION="$(sed -n 's/^HOST_MTOOLS_DEB_VERSION := //p' toolchain/versions.mk)"
+          HOST_XORRISO_DEB_VERSION="$(sed -n 's/^HOST_XORRISO_DEB_VERSION := //p' toolchain/versions.mk)"
+          HOST_QEMU_DEB_VERSION="$(sed -n 's/^HOST_QEMU_DEB_VERSION := //p' toolchain/versions.mk)"
+          OVMF_DEB_VERSION="$(sed -n 's/^OVMF_DEB_VERSION := //p' toolchain/versions.mk)"
+          sudo apt-get install -y --no-install-recommends \
+            "clang-23=$LLVM_DEB_VERSION" \
+            "lld-23=$LLVM_DEB_VERSION" \
+            "llvm-23=$LLVM_DEB_VERSION" \
+            "binutils=$HOST_BINUTILS_DEB_VERSION" \
+            "make=$HOST_MAKE_DEB_VERSION" \
+            "gcc=$HOST_GCC_DEB_VERSION" \
+            "nasm=$HOST_NASM_DEB_VERSION" \
+            "mtools=$HOST_MTOOLS_DEB_VERSION" \
+            "xorriso=$HOST_XORRISO_DEB_VERSION" \
+            "qemu-system-x86=$HOST_QEMU_DEB_VERSION" \
+            "ovmf=$OVMF_DEB_VERSION"
+      - name: Verify pinned toolchain
+        env:
+          CLANG: clang-23
+          LLD: ld.lld-23
+          READELF: readelf
+          RADISHOS_TOOLCHAIN_MODE: official
+        run: bash tools/check-toolchain.sh
+      - name: Test toolchain mode policy
+        run: bash tools/test-check-toolchain.sh
+      - name: Run M2 BIOS, exception and UEFI tests
+        shell: bash
+        env:
+          CLANG: clang-23
+          LLD: ld.lld-23
+          READELF: readelf
+          OBJDUMP: objdump
+          RADISHOS_TOOLCHAIN_MODE: official
+          SOURCE_DATE_EPOCH: "0"
+        run: |
+          set -euo pipefail
+          trap 'rc=$?; if [ "$rc" -ne 0 ]; then msg="$(tail -c 2500 build/m2-test-evidence.txt 2>/dev/null | tr "\n" "|")"; echo "::error::M2STEP-FAIL rc=$rc tail: $msg"; fi' EXIT
+          make clean
+          mkdir -p build
+          make qemu-test 2>&1 | tee build/m2-test-evidence.txt
+      - name: Smoke-test the QEMU GDB remote stub
+        shell: bash
+        env:
+          CLANG: clang-23
+          LLD: ld.lld-23
+          READELF: readelf
+          OBJDUMP: objdump
+          QEMU: qemu-system-x86_64
+        run: bash tools/debug-smoke-test.sh
+      - name: Upload M2 evidence
+        if: always()
+        uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08
+        with:
+          name: radishos-m2-test-evidence
+          path: |
+            build/m2-test-evidence.txt
+            build/kernel-test.elf
+            build/kernel-negative.elf
+            build/kernel-exception-negative.elf
+            build/radishos-test.iso
+            build/radishos-negative.iso
+            build/radishos-exception-negative.iso
+            build/radishos-page-fault-negative.iso
+            build/qemu-page-fault-negative.log
+            build/qemu-positive.log
+            build/qemu-negative.log
+            build/qemu-exception-negative.log
+            build/qemu-uefi-positive.log
+            build/qemu-debug-smoke.log
+          if-no-files-found: warn
+          retention-days: 30
