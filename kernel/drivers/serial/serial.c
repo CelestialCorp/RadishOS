@@ -49,3 +49,15 @@ void serial_write(const char *text)
         serial_putc(*text++);
     }
 }
+
+bool serial_read_ready(void)
+{
+    return (inb(COM1 + 5) & 0x01u) != 0u;
+}
+
+bool serial_read(uint8_t *value)
+{
+    if (value == 0 || !serial_read_ready()) return false;
+    *value = inb(COM1);
+    return true;
+}

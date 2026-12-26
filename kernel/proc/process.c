@@ -14,6 +14,8 @@
 #define PROCESS_PAGE_BATCH 8u
 #define PROCESS_MAP_SCAN_LIMIT (1u << 20)
 
+static process_t *process_list_head;
+
 static bool track_page_locked(process_t *process, uint64_t virtual_address,
                               uint64_t physical_address)
 {
@@ -73,6 +75,10 @@ process_t *process_create_user(void)
     process->task = task;
     process->space = space;
     task->process = process;
+    irq_flags_t flags = irq_save();
+    process->process_list_next = process_list_head;
+    process_list_head = process;
+    irq_restore(flags);
     return process;
 }
 
@@ -246,6 +252,27 @@ process_t *process_current(void)
     return (process_t *)thread->task->process;
 }
 
+process_t *process_lookup_pid(uint64_t pid)
+{
+    if (pid == 0u) return 0;
+    irq_flags_t flags = irq_save();
+    for (process_t *process = process_list_head; process != 0;
+         process = process->process_list_next) {
+        if (process_pid(process) == pid) {
+            irq_restore(flags);
+            return process;
+        }
+    }
+    irq_restore(flags);
+    return 0;
+}
+
+uint64_t process_wait_authorized(process_t *waiter, process_t *target)
+{
+    if (waiter == 0 || target == 0) return false;
+    return target->parent_pid == process_pid(waiter);
+}
+
 bool process_grant_capability(process_t *process, kernel_object_t *object,
                               uint32_t rights)
 {
@@ -339,6 +366,52 @@ bool process_wait_exit(process_t *process, int64_t *exit_code,
     return true;
 }
 
+bool process_wait_collect(process_t *process, int64_t *exit_code,
+                          process_reason_t *reason, uint64_t *fault_detail)
+{
+    if (process == 0) return false;
+    if (!scheduler_is_started()) return false;
+    irq_flags_t flags = irq_save();
+    if (process->wait_collected) {
+        irq_restore(flags);
+        return false;
+    }
+    while (!process->exited)
+        wait_queue_block_current_locked(&process->exit_waiters);
+    if (process->wait_collected) {
+        irq_restore(flags);
+        return false;
+    }
+    process->wait_collected = true;
+    irq_restore(flags);
+    if (exit_code != 0) *exit_code = process->exit_code;
+    if (reason != 0) *reason = process->reason;
+    if (fault_detail != 0) *fault_detail = process->fault_detail;
+    return true;
+}
+
+bool process_wait_collect_nonblock(process_t *process, int64_t *exit_code,
+                                   process_reason_t *reason,
+                                   uint64_t *fault_detail)
+{
+    if (process == 0) return false;
+    irq_flags_t flags = irq_save();
+    if (process->wait_collected) {
+        irq_restore(flags);
+        return false;
+    }
+    if (!process->exited) {
+        irq_restore(flags);
+        return false;
+    }
+    process->wait_collected = true;
+    irq_restore(flags);
+    if (exit_code != 0) *exit_code = process->exit_code;
+    if (reason != 0) *reason = process->reason;
+    if (fault_detail != 0) *fault_detail = process->fault_detail;
+    return true;
+}
+
 bool process_destroy(process_t *process)
 {
     if (process == 0 || process->task == 0) return false;
@@ -347,6 +420,13 @@ bool process_destroy(process_t *process)
      * normal lifecycle so no live thread loses its address space. */
     bool unstarted = !process->exited && process->thread == 0;
     if (!process->exited && !unstarted) return false;
+    irq_flags_t flags = irq_save();
+    process_t **cursor = &process_list_head;
+    while (*cursor != 0 && *cursor != process)
+        cursor = &(*cursor)->process_list_next;
+    if (*cursor == process) *cursor = process->process_list_next;
+    process->process_list_next = 0;
+    irq_restore(flags);
     /* Idempotent cleanup also supports failed ELF/stack/capability setup. */
     process_release_resources(process, false);
     thread_t *thread = process->thread;

@@ -33,7 +33,9 @@
 #define RADISH_SYSCALL_DEVICE_QUERY 14u
 #define RADISH_SYSCALL_DEVICE_ENUMERATE 15u
 #define RADISH_SYSCALL_PROCESS_SPAWN 16u
-#define RADISH_SYSCALL_COUNT 17u
+#define RADISH_SYSCALL_PROCESS_WAIT 17u
+#define RADISH_SYSCALL_CONSOLE_READ 18u
+#define RADISH_SYSCALL_COUNT 19u
 
 /* radish_syscall_log levels */
 #define RADISH_LOG_DEBUG 0u
@@ -49,6 +51,8 @@
 
 /* radish_syscall_ipc_send/recv flags */
 #define RADISH_IPC_NONBLOCK 0x1u
+
+#define RADISH_CONSOLE_READ_NONBLOCK 0x1u
 
 /* User address-space layout constants (x86-64 ABI v1). */
 #define RADISH_USER_HALF_LIMIT 0x0000800000000000ull
@@ -103,9 +107,43 @@ typedef struct radish_device_entry {
     radish_u32 pad1;
 } radish_device_entry_t;
 
+/* PROCESS_SPAWN image source: initrd path only.  The reserved fields
+ * are ABI v1 validation fields and must all be zero. */
+typedef struct radish_spawn_info {
+    radish_u64 image_path_pointer;
+    radish_u64 image_path_length;
+    radish_handle_t process_manager_handle;
+    radish_u32 reserved0;
+    radish_u64 reserved1;
+    radish_u64 reserved2;
+    radish_u64 reserved3;
+} radish_spawn_info_t;
+
+/* PROCESS_WAIT result.  `reason` uses PROCESS_REASON_* below. */
+#define RADISH_PROCESS_REASON_NONE 0u
+#define RADISH_PROCESS_REASON_EXIT 1u
+#define RADISH_PROCESS_REASON_FAULT 2u
+#define RADISH_PROCESS_REASON_UNSAFE 3u
+
+#define RADISH_PROCESS_WAIT_COLLECT 0x0u
+#define RADISH_PROCESS_WAIT_NONBLOCK 0x1u
+#define RADISH_PROCESS_WAIT_FLAGS_MASK 0x1u
+
+typedef struct radish_wait_info {
+    radish_u64 pid;
+    radish_i64 exit_code;
+    radish_u32 reason;
+    radish_u32 reserved0;
+    radish_u64 fault_detail;
+    radish_u32 state;
+    radish_u32 reserved1;
+} radish_wait_info_t;
+
 RADISH_ABI_STATIC_ASSERT(sizeof(radish_abi_info_t) == 16, abi_info);
 RADISH_ABI_STATIC_ASSERT(sizeof(radish_mem_region_t) == 24, mem_region);
 RADISH_ABI_STATIC_ASSERT(sizeof(radish_device_info_t) == 24, device_info);
 RADISH_ABI_STATIC_ASSERT(sizeof(radish_device_entry_t) == 96, device_entry);
+RADISH_ABI_STATIC_ASSERT(sizeof(radish_spawn_info_t) == 48, spawn_info);
+RADISH_ABI_STATIC_ASSERT(sizeof(radish_wait_info_t) == 40, wait_info);
 
 #endif /* RADISHOS_ABI_SYSCALL_H */

@@ -6,6 +6,7 @@
 #include "debug/serial.h"
 #include "proc/elf.h"
 #include "proc/process.h"
+#include "proc/process_manager.h"
 #include "proc/scheduler.h"
 #include "drivers/block/virtio_blk.h"
 #include <abi/capability.h>
@@ -100,6 +101,14 @@ bool initrd_boot_first_init(void)
         (void)process_destroy(init);
         return false;
     }
+    kernel_object_t *process_manager = process_manager_object();
+    if (process_manager == 0 ||
+        !process_grant_capability(init, process_manager,
+                                  RADISH_RIGHT_SPAWN | RADISH_RIGHT_DELEGATE)) {
+        log_error("RADISHOS:M6:INIT:PROCESS_MANAGER_GRANT_FAIL");
+        (void)process_destroy(init);
+        return false;
+    }
     if (!scheduler_is_started()) {
         log_error("RADISHOS:M5:INIT:SCHEDULER_NOT_READY");
         (void)process_destroy(init);
@@ -110,15 +119,8 @@ bool initrd_boot_first_init(void)
         (void)process_destroy(init);
         return false;
     }
-    int64_t exit_code = -1;
-    process_reason_t reason = PROCESS_REASON_NONE;
-    bool waited = process_wait_exit(init, &exit_code, &reason);
-    bool ok = waited && reason == PROCESS_REASON_EXIT &&
-              exit_code == (int64_t)RADISH_INIT_EXIT_SUCCESS;
-    if (!ok)
-        log_error("RADISHOS:M5:INIT:EXIT_FAIL");
-    (void)process_destroy(init);
-    return ok;
+    serial_write("RADISHOS:M5:INIT:STARTED\n");
+    return true;
 }
 
 bool initrd_boot_devmgr_init(void)

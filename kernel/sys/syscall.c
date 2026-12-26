@@ -6,8 +6,11 @@
 #include "mm/uaccess.h"
 #include "panic.h"
 #include "proc/process.h"
+#include "proc/process_manager.h"
 #include "proc/scheduler.h"
 #include "proc/sync.h"
+#include "proc/elf.h"
+#include "initrd/initrd.h"
 #include <kernel/limits.h>
 #include <kernel/types.h>
 #include <abi/capability.h>
@@ -19,6 +22,7 @@
 #include <abi/syscall.h>
 #include "arch/x86_64/firmware/acpi.h"
 #include <shared/protocol.h>
+#include "drivers/serial/serial.h"
 
 /* RadishOS native ABI v1 syscall dispatcher (ADR 0011).
  *
@@ -728,24 +732,181 @@ static int64_t sys_device_enumerate(process_t *process, uint64_t entries_pointer
     return (int64_t)written;
 }
 
-/* Slot16 (process_spawn) is allocated in the ABI (RADISH_SYSCALL_COUNT
- * includes it) but NOT implemented: ADR 0020 lists the PROCESS_SPAWN
- * contract (image source, arguments, initial capabilities, atomicity)
- * among the open questions requiring a separate decision, and no spawn
- * argument structure exists in include/abi/syscall.h. Inventing one here
- * would create an ABI by stealth, so the handler honestly returns
- * RADISH_ERR_UNSUPPORTED until that decision is approved. The kernel-side
- * primitives a future implementation needs already exist
- * (process_create_user/process_load_elf/process_map_anonymous/
- * process_set_image/process_start, used by the initrd bootstrap). */
 static int64_t sys_process_spawn(process_t *process, uint64_t info_pointer,
                                  uint64_t a2, uint64_t a3,
                                  uint64_t a4, uint64_t a5, uint64_t a6)
 {
-    RADISHOS_UNUSED(process); RADISHOS_UNUSED(info_pointer);
     RADISHOS_UNUSED(a2); RADISHOS_UNUSED(a3); RADISHOS_UNUSED(a4);
     RADISHOS_UNUSED(a5); RADISHOS_UNUSED(a6);
-    return RADISH_ERR_UNSUPPORTED;
+    if (process == 0) return RADISH_ERR_STATE;
+    radish_spawn_info_t info;
+    if (!copy_from_user(&info, (const void *)(uintptr_t)info_pointer,
+                        sizeof(info)))
+        return RADISH_ERR_FAULT;
+    if (info.reserved0 != 0u || info.reserved1 != 0u ||
+        info.reserved2 != 0u || info.reserved3 != 0u)
+        return RADISH_ERR_INVALID;
+    if (info.image_path_length == 0u ||
+        info.image_path_length >= 128u)
+        return RADISH_ERR_INVALID;
+    char image_path[128];
+    if (!copy_from_user(image_path,
+                        (const void *)(uintptr_t)info.image_path_pointer,
+                        (size_t)info.image_path_length))
+        return RADISH_ERR_FAULT;
+    bool nul_terminated = false;
+    for (uint64_t i = 0; i < info.image_path_length; ++i) {
+        if (image_path[i] == 0) {
+            if (i != info.image_path_length - 1u) return RADISH_ERR_INVALID;
+            nul_terminated = true;
+            break;
+        }
+    }
+    if (!nul_terminated) return RADISH_ERR_INVALID;
+
+    cap_node_t *manager = handle_table_lookup_rights(
+        process_handles(process), info.process_manager_handle,
+        RADISH_RIGHT_SPAWN);
+    if (manager == 0) return RADISH_ERR_DENIED;
+    if (manager->object == 0 ||
+        manager->object->type != RADISH_OBJECT_PROCESS_MANAGER)
+        return RADISH_ERR_TYPE;
+
+    uint64_t image_size = 0;
+    const uint8_t *image = initrd_lookup_file(image_path, &image_size);
+    if (image == 0 || image_size == 0u) return RADISH_ERR_NOT_FOUND;
+
+    process_t *child = process_create_user();
+    if (child == 0) return RADISH_ERR_NOMEM;
+    child->parent_pid = process_pid(process);
+    uint64_t entry = 0;
+    if (!process_load_elf(child, image, (size_t)image_size, &entry)) {
+        (void)process_destroy(child);
+        return RADISH_ERR_INVALID;
+    }
+    uint64_t stack = process_map_anonymous(
+        child, RADISH_USER_STACK_TOP - RADISH_USER_STACK_SIZE,
+        (uint32_t)(RADISH_USER_STACK_SIZE / KERNEL_PAGE_SIZE),
+        RADISH_MEM_READ | RADISH_MEM_WRITE);
+    if (stack != RADISH_USER_STACK_TOP - RADISH_USER_STACK_SIZE ||
+        !process_set_image(child, entry, RADISH_USER_STACK_TOP)) {
+        (void)process_destroy(child);
+        return RADISH_ERR_NOMEM;
+    }
+
+    /* The Supervisor is the only service bootstrap child that receives
+     * the kernel-owned process-manager authority.  Other services receive
+     * no spawn authority. */
+    bool is_supervisor = info.image_path_length == 16u;
+    if (is_supervisor) {
+        const char *name = "boot/supervisor";
+        for (uint64_t i = 0; i < 16u; ++i) {
+            if (image_path[i] != name[i]) {
+                is_supervisor = false;
+                break;
+            }
+        }
+    }
+    if (is_supervisor) {
+        kernel_object_t *object = process_manager_object();
+        if (object == 0 ||
+            !process_grant_capability(child, object,
+                                      RADISH_RIGHT_SPAWN |
+                                      RADISH_RIGHT_DELEGATE)) {
+            (void)process_destroy(child);
+            return RADISH_ERR_NOMEM;
+        }
+    }
+    bool is_shell = info.image_path_length == 11u;
+    if (is_shell) {
+        const char *name = "boot/shell";
+        for (uint64_t i = 0; i < 11u; ++i) {
+            if (image_path[i] != name[i]) {
+                is_shell = false;
+                break;
+            }
+        }
+    }
+    if (is_shell) {
+        kernel_object_t *object = process_manager_object();
+        if (object == 0 ||
+            !process_grant_capability(child, object, RADISH_RIGHT_SPAWN)) {
+            (void)process_destroy(child);
+            return RADISH_ERR_NOMEM;
+        }
+    }
+    if (!process_start(child)) {
+        (void)process_destroy(child);
+        return RADISH_ERR_STATE;
+    }
+    return (int64_t)process_pid(child);
+}
+
+static int64_t sys_process_wait(process_t *process, uint64_t target_pid,
+                                uint64_t flags, uint64_t info_pointer,
+                                uint64_t a4, uint64_t a5, uint64_t a6)
+{
+    RADISHOS_UNUSED(a4); RADISHOS_UNUSED(a5); RADISHOS_UNUSED(a6);
+    if ((flags & ~RADISH_PROCESS_WAIT_FLAGS_MASK) != 0u ||
+        !uaccess_output_ok((void *)(uintptr_t)info_pointer,
+                           sizeof(radish_wait_info_t)))
+        return RADISH_ERR_INVALID;
+    process_t *target = process_lookup_pid(target_pid);
+    if (target == 0) return RADISH_ERR_NOT_FOUND;
+    if (!process_wait_authorized(process, target))
+        return RADISH_ERR_DENIED;
+    int64_t exit_code = 0;
+    process_reason_t reason = PROCESS_REASON_NONE;
+    uint64_t fault_detail = 0;
+    bool waited;
+    if ((flags & RADISH_PROCESS_WAIT_NONBLOCK) != 0u)
+        waited = process_wait_collect_nonblock(target, &exit_code, &reason,
+                                               &fault_detail);
+    else
+        waited = process_wait_collect(target, &exit_code, &reason,
+                                      &fault_detail);
+    if (!waited)
+        return (target->wait_collected) ? RADISH_ERR_STATE : RADISH_ERR_AGAIN;
+
+    radish_wait_info_t info;
+    info.pid = target_pid;
+    info.exit_code = exit_code;
+    info.reason = (radish_u32)reason;
+    info.reserved0 = 0u;
+    info.fault_detail = fault_detail;
+    info.state = 1u;
+    info.reserved1 = 0u;
+    if (!copy_to_user((void *)(uintptr_t)info_pointer, &info, sizeof(info))) {
+        return RADISH_ERR_FAULT;
+    }
+    if (!process_destroy(target))
+        return RADISH_ERR_STATE;
+    return RADISH_OK;
+}
+
+static int64_t sys_console_read(process_t *process, uint64_t output_pointer,
+                                uint64_t flags, uint64_t a3, uint64_t a4,
+                                uint64_t a5, uint64_t a6)
+{
+    RADISHOS_UNUSED(process); RADISHOS_UNUSED(a3); RADISHOS_UNUSED(a4);
+    RADISHOS_UNUSED(a5); RADISHOS_UNUSED(a6);
+    if ((flags & ~RADISH_CONSOLE_READ_NONBLOCK) != 0u)
+        return RADISH_ERR_INVALID;
+    if (!uaccess_output_ok((void *)(uintptr_t)output_pointer, 1u))
+        return RADISH_ERR_FAULT;
+    if (!serial_read_ready()) {
+        if ((flags & RADISH_CONSOLE_READ_NONBLOCK) != 0u)
+            return RADISH_ERR_AGAIN;
+        for (;;) {
+            scheduler_yield();
+            if (serial_read_ready()) break;
+        }
+    }
+    uint8_t value = 0;
+    if (!serial_read(&value)) return RADISH_ERR_AGAIN;
+    if (!copy_to_user((void *)(uintptr_t)output_pointer, &value, 1u))
+        return RADISH_ERR_FAULT;
+    return RADISH_OK;
 }
 
 static const syscall_fn_t syscall_table[RADISH_SYSCALL_COUNT] = {
@@ -766,6 +927,8 @@ static const syscall_fn_t syscall_table[RADISH_SYSCALL_COUNT] = {
     [RADISH_SYSCALL_DEVICE_QUERY] = sys_device_query,
     [RADISH_SYSCALL_DEVICE_ENUMERATE] = sys_device_enumerate,
     [RADISH_SYSCALL_PROCESS_SPAWN] = sys_process_spawn,
+    [RADISH_SYSCALL_PROCESS_WAIT] = sys_process_wait,
+    [RADISH_SYSCALL_CONSOLE_READ] = sys_console_read,
 };
 
 int64_t x86_syscall_dispatch(x86_interrupt_frame_t *frame)

@@ -21,10 +21,12 @@ typedef enum {
     PROCESS_REASON_UNSAFE = 3  /* unsafe syscall return context */
 } process_reason_t;
 
+typedef struct process process_t;
+
 /* Upper bound for a single mem_map/mem_unmap request (ABI limit). */
 #define PROCESS_MAP_MAX_BYTES (64ull * 1024ull * 1024ull)
 
-typedef struct process {
+struct process {
     task_t *task;                 /* owned owner reference */
     address_space_t *space;       /* owned */
     thread_t *thread;             /* set by process_start */
@@ -36,12 +38,15 @@ typedef struct process {
     process_reason_t reason;
     uint64_t fault_detail;
     wait_queue_t exit_waiters;    /* kernel-side waiters for exit */
+    uint64_t parent_pid;
+    bool wait_collected;
+    process_t *process_list_next;
     /* Tracked user pages (ELF + anonymous) freed at teardown. */
     uint64_t *page_virt;
     uint64_t *page_phys;
     uint32_t page_count;
     uint32_t page_capacity;
-} process_t;
+};
 
 process_t *process_create_user(void);
 bool process_set_image(process_t *process, uint64_t entry, uint64_t stack);
@@ -60,6 +65,8 @@ bool process_start(process_t *process);
 bool process_grant_capability(process_t *process, kernel_object_t *object,
                               uint32_t rights);
 process_t *process_current(void);
+process_t *process_lookup_pid(uint64_t pid);
+uint64_t process_wait_authorized(process_t *waiter, process_t *target);
 /* Terminate the current process: resources released, waiters woken,
  * current thread exits. Never returns. */
 void process_exit(int64_t code) __attribute__((noreturn));
@@ -69,6 +76,11 @@ void process_kill_current(process_reason_t reason, uint64_t detail)
  * possible (scheduler not started) or arguments are invalid. */
 bool process_wait_exit(process_t *process, int64_t *exit_code,
                        process_reason_t *reason);
+bool process_wait_collect(process_t *process, int64_t *exit_code,
+                          process_reason_t *reason, uint64_t *fault_detail);
+bool process_wait_collect_nonblock(process_t *process, int64_t *exit_code,
+                                   process_reason_t *reason,
+                                   uint64_t *fault_detail);
 /* Destroy a fully exited process, or abort an unstarted process with
  * no thread. Live/scheduled processes cannot be destroyed by this API. */
 bool process_destroy(process_t *process);

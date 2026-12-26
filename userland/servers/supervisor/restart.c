@@ -34,11 +34,11 @@ bool restart_service(service_t *svc)
     printf("[supervisor:restart] service %s attempt %u/%u\n",
            svc->name, svc->restart_count, svc->max_restart_attempts);
 
-    /* No process-spawn contract exists yet (ADR 0020, open questions),
-     * so a restart attempt cannot create a process. The attempt is
-     * counted and logged, and the service honestly stays FAILED:
-     * RESTARTING is transited through only as the attempt marker, no
-     * kernel/other component is waiting to start it. */
-    svc->state = SVC_STATE_FAILED;
-    return false;
+    svc->state = SVC_STATE_RESTARTING;
+    if (!supervisor_start_service(svc->id)) {
+        svc->state = SVC_STATE_FAILED;
+        return false;
+    }
+    svc->state = SVC_STATE_RUNNING;
+    return true;
 }

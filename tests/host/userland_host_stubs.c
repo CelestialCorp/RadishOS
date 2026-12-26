@@ -92,3 +92,27 @@ long radish_cap_query(radish_handle_t handle, radish_cap_info_t *info)
     (void)handle; (void)info;
     return RADISH_ERR_UNSUPPORTED;
 }
+
+long radish_process_spawn(radish_spawn_info_t *info)
+{
+    (void)info;
+    return RADISH_ERR_UNSUPPORTED;
+}
+
+long radish_process_wait_flags(radish_u64 pid, radish_u64 flags,
+                               radish_wait_info_t *info)
+{
+    (void)pid; (void)flags; (void)info;
+    return RADISH_ERR_UNSUPPORTED;
+}
+
+long radish_process_wait(radish_u64 pid, radish_wait_info_t *info)
+{
+    return radish_process_wait_flags(pid, RADISH_PROCESS_WAIT_COLLECT, info);
+}
+
+long radish_console_read(radish_u8 *character, radish_u64 flags)
+{
+    (void)character; (void)flags;
+    return RADISH_ERR_UNSUPPORTED;
+}

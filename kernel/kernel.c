@@ -23,6 +23,7 @@
 #include "mm/pmm.h"
 #include "mm/vmm.h"
 #include "mm/heap.h"
+#include "proc/process_manager.h"
 #include "mm/slab.h"
 #include "drivers/pci/pci.h"
 #include "drivers/block/virtio_blk.h"
@@ -232,6 +233,10 @@ void kernel_main(void)
 #endif
     }
     serial_write("RADISHOS:M4:INIT:PASS\n");
+    if (!process_manager_init()) {
+        log_error("M6 process manager initialization failed");
+        kernel_panic("M6 process manager initialization failed");
+    }
     /* M5f: bootstrap VirtIO Block probe (absence is a valid state). */
     if (!virtio_blk_init()) log_warn("virtio-blk: device absent");
 
@@ -269,22 +274,6 @@ void kernel_main(void)
     kernel_initrd_test_run();
     kernel_dma_test_run();
 
-    /* M6: boot devmgr and Supervisor from the initrd after init. */
-    if (initrd_is_ready() && initrd_boot_devmgr_init())
-        serial_write("RADISHOS:M6:DEVMGR:PASS\n");
-    else
-        serial_write("RADISHOS:M6:DEVMGR:FAIL\n");
-
-    if (initrd_is_ready() && initrd_boot_vfs_init())
-        serial_write("RADISHOS:M6:VFS:PASS\n");
-    else
-        serial_write("RADISHOS:M6:VFS:FAIL\n");
-
-    if (initrd_is_ready() && initrd_boot_supervisor_init())
-        serial_write("RADISHOS:M6:SUPERVISOR:PASS\n");
-    else
-        serial_write("RADISHOS:M6:SUPERVISOR:FAIL\n");
-
     kernel_test_pass();
 #else
     if (!x86_timer_init()) kernel_panic("local APIC timer unavailable");
@@ -298,24 +287,6 @@ void kernel_main(void)
         serial_write("RADISHOS:M5:INIT:PASS\n");
     else
         serial_write("RADISHOS:M5:INIT:FAIL\n");
-
-    /* M6: boot the devmgr service from the initrd after init. */
-    if (initrd_is_ready() && initrd_boot_devmgr_init())
-        serial_write("RADISHOS:M6:DEVMGR:PASS\n");
-    else
-        serial_write("RADISHOS:M6:DEVMGR:FAIL\n");
-
-    /* M6: boot the VFS before the services that depend on it. */
-    if (initrd_is_ready() && initrd_boot_vfs_init())
-        serial_write("RADISHOS:M6:VFS:PASS\n");
-    else
-        serial_write("RADISHOS:M6:VFS:FAIL\n");
-
-    /* M6: boot the Supervisor from the initrd after devmgr. */
-    if (initrd_is_ready() && initrd_boot_supervisor_init())
-        serial_write("RADISHOS:M6:SUPERVISOR:PASS\n");
-    else
-        serial_write("RADISHOS:M6:SUPERVISOR:FAIL\n");
 
     halt_forever();
 #endif

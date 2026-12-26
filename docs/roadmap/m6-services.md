@@ -71,7 +71,11 @@ Per M6 non si dichiara isolamento DMA hardware (nessuna IOMMU configurata né ve
 
 - Nuova syscall `RADISH_SYSCALL_DEVICE_ENUMERATE` (numero 15); `RADISH_SYSCALL_COUNT` da 15 a 16.
 - `RADISH_RIGHT_MASK` **resta `0xful`** (ADR 0019 §3, codice invariato): i diritti device MMIO/IRQ/DMA sono kernel-internal (`RADISH_DEV_RIGHT_*`), non capability rights derivabili.
-- Numero 16 `RADISH_SYSCALL_PROCESS_SPAWN` allocato in seguito, con contratto **non definito** e handler `ERR_UNSUPPORTED` (questione aperta ADR 0020); `RADISH_SYSCALL_COUNT` è 17.
+- Numero 16 `RADISH_SYSCALL_PROCESS_SPAWN`: implementato con sorgente
+  esclusivamente initrd e dati riservati zero.
+- Numero 17 `RADISH_SYSCALL_PROCESS_WAIT`: attesa autorizzata, raccolta
+  una tantum e cleanup del processo terminato.
+- Il conteggio syscall è 19 per includere anche `CONSOLE_READ` al slot 18.
 - Versione ABI resta 1; nessuna compatibilità POSIX generale.
 
 ## Test

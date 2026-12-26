@@ -6,6 +6,7 @@
 #include <abi/ipc.h>
 #include <abi/syscall.h>
 #include "radish.h"
+#include <shared/protocol.h>
 
 static void svlog(const char *msg)
 {
@@ -15,6 +16,19 @@ static void svlog(const char *msg)
 static void svlog_u32(const char *msg, uint32_t val)
 {
     printf("[supervisor] %s: %u\n", msg, val);
+}
+
+static radish_handle_t supervisor_process_manager(void)
+{
+    for (radish_handle_t handle = RADISH_BOOT_HANDLE_FIRST;
+         handle <= RADISH_BOOT_HANDLE(4u); ++handle) {
+        radish_cap_info_t cap;
+        if (radish_cap_query(handle, &cap) == RADISH_OK &&
+            cap.type == RADISH_OBJECT_PROCESS_MANAGER &&
+            (cap.rights & RADISH_RIGHT_SPAWN) != 0u)
+            return handle;
+    }
+    return RADISH_HANDLE_INVALID;
 }
 
 /* Registrare un servizio. */
@@ -91,9 +105,42 @@ bool supervisor_start_service(uint32_t id)
     svlog("starting service: ");
     svlog(svc->name);
 
-    svlog("cannot spawn: PROCESS_SPAWN contract not yet defined");
-    svc->state = SVC_STATE_FAILED;
-    return false;
+    radish_handle_t manager = supervisor_process_manager();
+    if (manager == RADISH_HANDLE_INVALID) {
+        svlog("process-manager capability missing");
+        svc->state = SVC_STATE_FAILED;
+        return false;
+    }
+    radish_spawn_info_t spawn;
+    spawn.image_path_pointer = (radish_u64)(uintptr_t)svc->image_path;
+    spawn.image_path_length = 0u;
+    for (uint64_t i = 0; i < sizeof(svc->image_path); ++i) {
+        if (svc->image_path[i] == 0) {
+            spawn.image_path_length = i + 1u;
+            break;
+        }
+    }
+    if (spawn.image_path_length == 0u ||
+        spawn.image_path_length > 128u) {
+        svc->state = SVC_STATE_FAILED;
+        return false;
+    }
+    spawn.process_manager_handle = manager;
+    spawn.reserved0 = 0u;
+    spawn.reserved1 = 0u;
+    spawn.reserved2 = 0u;
+    spawn.reserved3 = 0u;
+    long pid = radish_process_spawn(&spawn);
+    if (pid <= 0) {
+        svlog("process spawn failed");
+        svc->state = SVC_STATE_FAILED;
+        return false;
+    }
+    svc->pid = (uint64_t)pid;
+    svc->started = true;
+    svc->state = SVC_STATE_RUNNING;
+    svlog_u32("service pid", (uint32_t)pid);
+    return true;
 }
 
 /* Avviare tutti i servizi le cui dipendenze sono soddisfatte,
@@ -178,6 +225,22 @@ void supervisor_main(void)
     }
 
     for (;;) {
+        for (uint32_t i = 0; i < g_service_count; ++i) {
+            service_t *svc = &g_services[i];
+            if (svc->state != SVC_STATE_RUNNING || svc->pid == 0u)
+                continue;
+            radish_wait_info_t wait;
+            memset(&wait, 0, sizeof(wait));
+            long waited = radish_process_wait_flags(
+                svc->pid, RADISH_PROCESS_WAIT_NONBLOCK, &wait);
+            if (waited == RADISH_OK) {
+                svlog("service terminated");
+                svlog(svc->name);
+                svc->state = SVC_STATE_FAILED;
+                svc->started = false;
+                svc->pid = 0u;
+            }
+        }
         uint8_t buf[RADISH_IPC_HEADER_SIZE + RADISH_IPC_PAYLOAD_MAX];
         radish_ipc_header_t *hdr = (radish_ipc_header_t *)buf;
         long total = radish_ipc_recv(ep, buf, sizeof(buf),

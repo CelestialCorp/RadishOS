@@ -39,6 +39,7 @@ BOOT_C_SOURCES := kernel/boot/limine_requests.c kernel/boot/boot_info.c \
                   kernel/arch/x86_64/interrupt/timer.c kernel/mm/slab.c \
                   kernel/proc/task.c kernel/proc/thread.c kernel/proc/context.c \
                   kernel/proc/scheduler.c kernel/proc/wait.c kernel/proc/sync.c \
+                  kernel/proc/process_manager.c \
                   kernel/drivers/pci/pci.c \
                   kernel/drivers/dma/buffer.c kernel/drivers/device.c \
                   kernel/drivers/block/virtio_blk.c \

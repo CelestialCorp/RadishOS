@@ -30,6 +30,13 @@ Questo ADR prepara esclusivamente il modello capability. Non implementa ancora `
 
 ## Conseguenze
 
+## Stato di implementazione M6
+
+- `RADISH_SYSCALL_PROCESS_SPAWN` è implementata al slot ABI 16.
+- `RADISH_SYSCALL_PROCESS_WAIT` è implementata al slot ABI 17.
+- Il kernel concede PROCESS_MANAGER a init e al Supervisor tramite un
+  oggetto kernel-owned minimo; gli altri servizi non ricevono SPAWN.
+
 - Il kernel può rappresentare e validare authority di processo senza introdurre una nuova variante globale del bitmask.
 - La semantica di SPAWN dipende dal tipo della capability e non può essere confusa con SEND all'esterno del modello tipizzato.
 - La successiva implementazione di PROCESS_SPAWN dovrà richiedere una capability PROCESS_MANAGER con SPAWN e non potrà creare process-manager mediante endpoint create o altre syscall generiche.

@@ -2,11 +2,9 @@
 
 ## Scope
 
-**Status: NOT IMPLEMENTED (2026-12-25).** There is no interactive input
-path in the current ABI (no terminal driver, no console-read syscall),
-so `shell.c` currently only declares that limitation and exits non-zero.
-An earlier version printed canned `echo`/`cd`/`ls` output without any
-input; that simulation was removed rather than presented as a shell.
+**Status: IMPLEMENTED (M6 remediation).** The shell reads real serial
+input through `RADISH_SYSCALL_CONSOLE_READ`, parses built-in commands,
+and uses `RADISH_SYSCALL_PROCESS_SPAWN` for external initrd programs.
 
 Planned scope once the prerequisites below exist:
 
@@ -17,11 +15,10 @@ Planned scope once the prerequisites below exist:
 
 ## Input/output
 
-The shell writes to the serial console via the libc `printf`/`puts` wrapper
-(which routes through the kernel log). Interactive command-line input from a
-keyboard/terminal requires a terminal input driver and a console-read ABI
-decision; neither exists in M6 yet. External command execution additionally
-requires the PROCESS_SPAWN contract (open question in ADR 0020).
+The shell writes to the serial console via the libc `printf`/`puts`
+wrapper and reads one byte at a time through `RADISH_SYSCALL_CONSOLE_READ`.
+External command execution uses `RADISH_SYSCALL_PROCESS_SPAWN` with an
+initrd path.
 
 ## Commands
 
@@ -69,8 +66,7 @@ dependent on VFS.
 
 ## Limitations
 
-- No interactive command-line input (no terminal driver / read ABI in M6).
-- No commands at all in the current build (see Status above).
 - No script execution (outside M6 scope).
-- No external program execution (no spawn/exec contract in M6).
+- `cd` and `ls` use M6 status interfaces; persistent VFS namespace
+  integration remains covered by the VFS/IPC work package.
 - No PATH resolution.

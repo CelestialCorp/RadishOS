@@ -26,6 +26,11 @@ long radish_log(unsigned long level, const char *text, unsigned long length);
 long radish_process_exit(long code);
 long radish_process_id(void);
 long radish_yield(void);
+long radish_process_spawn(radish_spawn_info_t *info);
+long radish_process_wait(radish_u64 pid, radish_wait_info_t *info);
+long radish_process_wait_flags(radish_u64 pid, radish_u64 flags,
+                               radish_wait_info_t *info);
+long radish_console_read(radish_u8 *character, radish_u64 flags);
 
 /* --- memory --- */
 long radish_mem_map(radish_mem_region_t *region);
