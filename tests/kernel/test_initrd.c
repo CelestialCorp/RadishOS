@@ -9,6 +9,8 @@
 #include "test.h"
 #include <shared/protocol.h>
 
+void kernel_process_lifecycle_test_run(void);
+
 /* M5e acceptance: the strict parser rejects every corruption class
  * (ADR 0009) and the first init process boots from the validated
  * Limine module in Ring 3. */
@@ -224,6 +226,8 @@ static void test_module_and_init(void)
         initrd_lookup_file(RADISH_BOOT_INIT_ARCHIVE_NAME, &image_size);
     if (image == 0 || image_size == 0u) kernel_test_fail(0xe8u);
     serial_write("RADISHOS:M5:INITRD:PASS\n");
+
+    kernel_process_lifecycle_test_run();
 
     if (!initrd_boot_first_init()) kernel_test_fail(0xe9u);
     log_info("M5 first init process passed");

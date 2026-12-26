@@ -80,6 +80,9 @@ Per M6 non si dichiara isolamento DMA hardware (nessuna IOMMU configurata né ve
 
 ## Test
 
+- `tests/kernel/test_process.c` e fixture Ring 3 nell'initrd: PROCESS_SPAWN
+  e PROCESS_WAIT, capability e autorizzazioni, immagini non valide,
+  terminazioni normali/per fault, raccolta singola e cleanup su errore.
 - `tests/integration/test_devmgr.c`: registry, errori, dispositivi assenti, registrazioni duplicate, autorizzazioni negate, cleanup.
 - `tests/integration/test_vfs.c`: mount, root, creazione, lookup, lettura, scrittura, directory, percorsi, autorizzazioni, fd non validi, limiti memoria, errori, cleanup, casi limite.
 - `tests/integration/test_supervisor.c`: avvio, arresto, crash, restart, dipendenze, errori, cleanup.

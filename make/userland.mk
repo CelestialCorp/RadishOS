@@ -18,6 +18,10 @@ USER_LIBC_SOURCES := $(USERLAND_DIR)/libc/crt0.S \
                      $(USERLAND_DIR)/libc/stdio.c \
                      $(USERLAND_DIR)/libc/stdlib.c
 USER_TEST_SOURCES := $(USERLAND_DIR)/tests/usermode_test.c \
+                     $(USERLAND_DIR)/tests/process_lifecycle.c \
+                     $(USERLAND_DIR)/tests/process_exit.c \
+                     $(USERLAND_DIR)/tests/process_fault.c \
+                     $(USERLAND_DIR)/tests/process_denied.c \
                      $(USERLAND_DIR)/tests/fault_kernel.c \
                      $(USERLAND_DIR)/tests/fault_null.c \
                      $(USERLAND_DIR)/tests/fault_write.c \
@@ -40,7 +44,12 @@ USER_TEST_SOURCES := $(USERLAND_DIR)/tests/usermode_test.c \
 USER_LIBC_OBJECTS := $(patsubst %,$(USER_BUILD)/%.o,$(USER_LIBC_SOURCES))
 USER_TEST_OBJECTS := $(patsubst %,$(USER_BUILD)/%.o,$(USER_TEST_SOURCES))
 
-USERLAND_ELFS := $(USER_BUILD)/usermode_test.elf $(USER_BUILD)/fault_kernel.elf \
+USERLAND_ELFS := $(USER_BUILD)/usermode_test.elf \
+                 $(USER_BUILD)/process_lifecycle.elf \
+                 $(USER_BUILD)/process_exit.elf \
+                 $(USER_BUILD)/process_fault.elf \
+                 $(USER_BUILD)/process_denied.elf \
+                 $(USER_BUILD)/fault_kernel.elf \
                  $(USER_BUILD)/fault_null.elf $(USER_BUILD)/fault_write.elf \
                  $(USER_BUILD)/ipc_sender.elf $(USER_BUILD)/ipc_receiver.elf \
                  $(USER_BUILD)/cap_owner.elf $(USER_BUILD)/cap_receiver.elf \
@@ -58,6 +67,18 @@ $(USER_BUILD)/%.c.o: %.c | $(BUILD_DIR)
 	$(CLANG) $(USER_CFLAGS) -c $< -o $@
 
 $(USER_BUILD)/usermode_test.elf: $(USER_BUILD)/userland/tests/usermode_test.c.o $(filter-out $(USER_BUILD)/userland/tests/%,$(USER_LIBC_OBJECTS))
+	$(LLD) $(USER_LDFLAGS) -o $@ $^
+
+$(USER_BUILD)/process_lifecycle.elf: $(USER_BUILD)/userland/tests/process_lifecycle.c.o $(filter-out $(USER_BUILD)/userland/tests/%,$(USER_LIBC_OBJECTS))
+	$(LLD) $(USER_LDFLAGS) -o $@ $^
+
+$(USER_BUILD)/process_exit.elf: $(USER_BUILD)/userland/tests/process_exit.c.o $(filter-out $(USER_BUILD)/userland/tests/%,$(USER_LIBC_OBJECTS))
+	$(LLD) $(USER_LDFLAGS) -o $@ $^
+
+$(USER_BUILD)/process_fault.elf: $(USER_BUILD)/userland/tests/process_fault.c.o $(filter-out $(USER_BUILD)/userland/tests/%,$(USER_LIBC_OBJECTS))
+	$(LLD) $(USER_LDFLAGS) -o $@ $^
+
+$(USER_BUILD)/process_denied.elf: $(USER_BUILD)/userland/tests/process_denied.c.o $(filter-out $(USER_BUILD)/userland/tests/%,$(USER_LIBC_OBJECTS))
 	$(LLD) $(USER_LDFLAGS) -o $@ $^
 
 $(USER_BUILD)/fault_kernel.elf: $(USER_BUILD)/userland/tests/fault_kernel.c.o $(filter-out $(USER_BUILD)/userland/tests/%,$(USER_LIBC_OBJECTS))
@@ -100,8 +121,8 @@ $(USER_BUILD)/init.elf: $(USER_BUILD)/userland/init/init.c.o $(filter-out $(USER
 # both the QEMU test images and the CI boot ISO.
 INITRD_TAR := $(BUILD_DIR)/initrd.tar
 
-$(INITRD_TAR): $(USER_BUILD)/init.elf $(USER_BUILD)/devmgr.elf $(USER_BUILD)/vfs.elf $(USER_BUILD)/supervisor.elf $(USER_BUILD)/shell.elf tools/mkinitrd.py | $(BUILD_DIR)
-	python3 tools/mkinitrd.py $@ boot/init=$(USER_BUILD)/init.elf boot/devmgr=$(USER_BUILD)/devmgr.elf boot/vfs=$(USER_BUILD)/vfs.elf boot/supervisor=$(USER_BUILD)/supervisor.elf boot/shell=$(USER_BUILD)/shell.elf
+$(INITRD_TAR): $(USER_BUILD)/init.elf $(USER_BUILD)/devmgr.elf $(USER_BUILD)/vfs.elf $(USER_BUILD)/supervisor.elf $(USER_BUILD)/shell.elf $(USER_BUILD)/process_lifecycle.elf $(USER_BUILD)/process_exit.elf $(USER_BUILD)/process_fault.elf $(USER_BUILD)/process_denied.elf tests/fixtures/not_elf.txt tools/mkinitrd.py | $(BUILD_DIR)
+	python3 tools/mkinitrd.py $@ boot/init=$(USER_BUILD)/init.elf boot/devmgr=$(USER_BUILD)/devmgr.elf boot/vfs=$(USER_BUILD)/vfs.elf boot/supervisor=$(USER_BUILD)/supervisor.elf boot/shell=$(USER_BUILD)/shell.elf test/process-lifecycle=$(USER_BUILD)/process_lifecycle.elf test/process-exit=$(USER_BUILD)/process_exit.elf test/process-fault=$(USER_BUILD)/process_fault.elf test/process-denied=$(USER_BUILD)/process_denied.elf test/process-invalid=tests/fixtures/not_elf.txt
 
 .PHONY: userland initrd
 userland: $(USERLAND_ELFS) $(USER_BUILD)/init.elf
