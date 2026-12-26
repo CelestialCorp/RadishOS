@@ -2,11 +2,29 @@
 
 ## Scope
 
-**Status: IMPLEMENTED (M6 remediation).** The shell reads real serial
-input through `RADISH_SYSCALL_CONSOLE_READ`, parses built-in commands,
-and uses `RADISH_SYSCALL_PROCESS_SPAWN` for external initrd programs.
+**Status: PARTIAL; not an operational VFS shell.** The current program
+reads bytes from the serial console through
+`RADISH_SYSCALL_CONSOLE_READ` and has basic line dispatch for `echo` and
+`exit`. `ls` prints a placeholder and `cd` does not change directory;
+neither command talks to the VFS. The external-command path uses
+`RADISH_SYSCALL_PROCESS_SPAWN`, but that does not make VFS-backed shell
+commands available.
 
-Planned scope once the prerequisites below exist:
+## Integration blockers
+
+- The VFS server creates a private IPC endpoint, but no VFS endpoint
+  capability is granted or otherwise discoverable by the shell.
+- The VFS IPC server has no client-facing lookup or directory-list
+  operation, and its current server API is not a shell client API.
+- Driver registration/probe/binding has no persistent driver channel,
+  and there is no process-termination notification for driver cleanup.
+- Resolving these blockers requires coordinated bootstrap and lifecycle
+  contracts from the process/supervisor work. This shell work does not
+  invent or change those interfaces.
+
+The command behavior below is the intended target once the VFS client
+and bootstrap contracts are available; it does not describe current
+functionality:
 
 - `echo` — print arguments to the serial console
 - `cd` — change the current directory (VFS namespace)
@@ -61,12 +79,12 @@ $ exit 0
 ## Build and integration
 
 The shell is built as a freestanding ELF (`userland/shell.elf`) and included
-in the initrd as `boot/shell`. The Supervisor registers it as a service
-dependent on VFS.
+in the initrd as `boot/shell`. Inclusion in the initrd and registration
+as a service do not currently provide the shell with a VFS connection.
 
 ## Limitations
 
 - No script execution (outside M6 scope).
-- `cd` and `ls` use M6 status interfaces; persistent VFS namespace
-  integration remains covered by the VFS/IPC work package.
+- No VFS-backed `cd` or `ls`, current-directory persistence, or
+  end-to-end interactive shell tests.
 - No PATH resolution.
